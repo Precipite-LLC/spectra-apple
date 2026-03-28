@@ -1,0 +1,82 @@
+# Changelog
+
+## Beta 0: Add the wallet app, its tests and resources
+
+- **A self-custodial multi-chain wallet for iOS in SwiftUI with 24 networks**
+  (`app/`, `app/Fetch/Services/`, `app/Fetch/ChainBackends.swift`):
+  Bitcoin, Bitcoin Cash, Bitcoin SV, Litecoin, Dogecoin, Ethereum, Ethereum
+  Classic, Arbitrum, Optimism, BNB Chain, Avalanche, Hyperliquid, Tron, Solana,
+  Stellar, XRP Ledger, Monero, Cardano, Sui, Aptos, TON, Internet Computer, NEAR
+  and Polkadot, each marked live for seed import, balance refresh, receive and
+  send.
+  - One engine (derive, sign, broadcast) and one balance service (balance,
+    history, provider fallback) per chain; Bitcoin signs with BitcoinDevKit, the
+    others with WalletCore, and Monero sends go through a user-configured
+    backend.
+  - Tokens are tracked on the EVM chains, Tron, Solana, Sui, Aptos, TON and NEAR
+    from an 84-entry `BuiltInTokenRegistry.json`, and custom tokens can be
+    added.
+- **Wallets are created, imported from a seed phrase or private key, or added
+  watch-only** (`app/Views/WalletFlowViews.swift`,
+  `app/Wallets/WalletImportDraft.swift`): 12–24-word BIP-39 phrases with backup
+  verification on create, an optional wallet password, per-chain watch addresses
+  (Bitcoin also by xpub), and derivation presets including legacy and
+  Electrum-legacy paths (`SeedDerivationChain`).
+- **Five tabs: Home, History, Staking, Donate, Settings**
+  (`app/ContentView.swift`, `app/`)
+  - Home: portfolio total, wallet cards, assets grouped across chains, pinned
+    assets and notices; wallet detail with send and receive (QR code, address
+    book).
+  - History: on-chain history per wallet kept in a local SQLite store
+    (`app/Fetch/Support/HistoryDatabaseStore.swift`), paginated, with transaction
+    detail and Dogecoin status retry and rebroadcast.
+  - Send: fee preview per chain; Bitcoin and Dogecoin fee priority; EVM custom
+    fees, manual nonce, and speed-up or cancel of a pending send; RBF and CPFP
+    switches; a Live Activity tracks a broadcast send
+    (`extensions/SpectraLiveActivityExtension/`).
+  - Staking is a "coming soon" page; Donate lists donation addresses.
+- **Settings**: prices from CoinGecko, Binance, Coinbase, CoinPaprika or
+  CoinLore and fiat rates from four providers in 12 currencies; price alerts,
+  large-movement alerts and transaction-status notifications; Face ID app lock
+  and biometric confirmation for sends; hidden balances; background-sync profile
+  and refresh interval; decimal display; endpoint and API-key settings (Ethereum
+  RPC, Etherscan, Monero backend, Esplora); token registry; a buy-crypto help
+  page linking external on-ramps; logs; wallet reset.
+- **Diagnostics hub** (`app/Diagnostics/DiagnosticsViews.swift`,
+  `app/Fetch/ChainSelfTestSuites.swift`): per-chain endpoint reachability,
+  history-source confidence, in-app self-tests for Dogecoin and Ethereum,
+  operational-log export and a diagnostics bundle.
+- **Seed phrases are stored AES-GCM-sealed in the Keychain**
+  (`app/App/SecureStores.swift`, `whenPasscodeSetThisDeviceOnly`), with a
+  verifier for wallet passwords.
+- **A 24-entry chain wiki and UI copy in English, Simplified Chinese and
+  Traditional Chinese** (`resources/`: `Localizable.xcstrings` plus
+  per-feature JSON content).
+- Tests: 66 new
+  - Chain balance services 26 (Bitcoin 5, Cardano 5, Solana 4; Dogecoin,
+    Litecoin, Monero, Sui, Tron and XRP 2 each): a provider payload misparsed,
+    no fallback to the next provider, or the wrong error when all fail.
+  - Network client and chain setup 22 (`TestSpectraNetworkClientTests.swift`):
+    replay queues not deterministic or not isolated by HTTP method; Ethereum
+    Classic, Avalanche, Hyperliquid, Aptos, Stellar or ICP imports not producing
+    their native coin or missing a wiki entry; NEAR history misparsed; Tron and
+    Bitcoin Cash legacy paths missing or resolving to the wrong flavor.
+  - Secure seed store 5: a seed not round-tripping or stored as plaintext; the
+    password verifier not saved or not cleared.
+  - Diagnostics bundle 1: the bundle schema or environment fields changing.
+  - In-app self-tests 12 (Dogecoin and Ethereum, run from Diagnostics): address
+    validation, multi-provider reconciliation, receive-address normalization,
+    seed derivation, transfer pagination.
+- **Spectra is licensed GPL-3.0** (`LICENSE`; `README.md` "License").
+- Docs: `README.md` (ethos, what Spectra is and is not, security philosophy);
+  `AGENTS.md` (ask before applying a change app-wide);
+  `tests/TESTING_WORKFLOW.md` (replay-client unit tests, happy, fallback
+  and failure paths per chain service, build and test gates).
+- Total: 89 .swift files changed (89 new), +63888 −0 lines; data and config
+  files: `app/Assets.xcassets/` (110), `resources/` (30),
+  `Spectra.xcodeproj/project.xcworkspace/` (2),
+  `Spectra.xcodeproj/xcshareddata/` (2), `Spectra.xcodeproj/` (1),
+  `Spectra.xctestplan`, `LICENSE`,
+  `extensions/SpectraLiveActivityExtension/` (1); dependencies: added bdk-swift 2.3.1, BigInt 5.7.0, KeychainAccess 4.2.2,
+  solana-swift 5.0.0 and wallet-core 4.6.0 (SwiftPM package references); test
+  functions 0 → 66.
