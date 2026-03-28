@@ -1,5 +1,32 @@
 # Changelog
 
+## Beta 2: Split WalletStore into coordinators and state objects
+
+- **`WalletStore` state and logic split into per-area coordinators and
+  observable state objects; behaviour unchanged** (new
+  `app/Fetch/WalletChainDiagnosticsState.swift`,
+  `app/Store/AppState/WalletSendState.swift`,
+  `WalletStoreMaintenanceCoordinator.swift`, `WalletStoreSendCoordinator.swift`;
+  `WalletStoreDiagnosticsCoordinator.swift` +755).
+- **Engine and balance-service errors use shared message templates**
+  (`CommonLocalization`, new `CommonContent.json` in Base, en, zh-Hans and
+  zh-Hant): per-chain strings such as "The Aptos address is not valid." come
+  from one "The %@ address is not valid." template.
+- **A degraded-chain banner stores only the failure detail; the "last good sync"
+  suffix is added when shown** (`WalletDiagnosticsState.degradedSyncSuffix`,
+  `DiagnosticsContent.json`).
+- **Chain sync state and operational logs are written to UserDefaults after a
+  short delay** (0.15 s and 0.35 s) instead of on every change.
+- **Dashboard, history, send and receive screens build their row text into
+  presentation structs** (`HistoryRowPresentation`,
+  `DashboardAssetRowPresentation`, `PrimaryPresentation`,
+  `ReceiveView.Presentation`); display unchanged.
+- Docs: new `resources/strings/LOCALIZATION_GUIDE.md` (string catalog
+  versus feature JSON, canonical chain and token names, review checklist) and
+  `LocalizationGlossary.json`.
+- Total: 57 .swift files changed (4 new), +2582 −1096 lines; data and config
+  files: `resources/` (10); test functions unchanged at 77.
+
 ## Beta 1: Split large source files by concern
 
 - **Large files split by concern; behaviour unchanged**: `WalletModels.swift`
