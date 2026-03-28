@@ -1,5 +1,41 @@
 # Changelog
 
+## Beta 1: Split large source files by concern
+
+- **Large files split by concern; behaviour unchanged**: `WalletModels.swift`
+  into `WalletCoreModels`, `WalletPersistenceModels`, `WalletPricingModels`,
+  `WalletRegistryModels` and `WalletIconUIHelpers`; `EthereumWalletEngine.swift`
+  into `app/Send/Engines/EVM/` (`+Account`, `+History`, `+Send`);
+  `WalletFlowViews.swift` into `app/` (setup, send, receive,
+  flow); dashboard and settings components split out; `app/` regrouped
+  into `app/{Diagnostics,Store,Localization}/`; the "File Overview"
+  headers and per-function boilerplate comments deleted.
+- **Chains are keyed by a registry id** (new `WalletChainID` in
+  `WalletRegistryModels.swift`, resolving a display name, id or symbol to the
+  `ChainRegistryEntry` id): the refresh planner, refresh coordinator,
+  pending-transaction maintenance and diagnostics use it, and the planner takes
+  `now` explicitly. Stored chain sync state (`chain.sync.state.v1`) is keyed
+  by registry id instead of display name.
+- **Chain-degraded banners and their log entries are localized**
+  (`WalletDiagnosticsState.localizedDegradedMessage`; 232 catalog lines).
+- **Versioned JSON snapshot export of wallets, addresses, holdings,
+  transactions, address book and live prices** (new
+  `app/Views/PlatformSnapshotModels.swift`,
+  `WalletStorePlatformBridge.swift`; `exportPlatformSnapshotJSON`, schema 1); no
+  screen calls it.
+- Tests: 11 new
+  - Diagnostics state 4: a degraded banner not persisted, recovery not clearing
+    it or not logged, logs not trimmed or not capped at 800, the export missing
+    its header or metadata.
+  - Refresh planner 5: pending or price refresh run when not due, background
+    maintenance without network or before its interval, forced, pending or
+    degraded chains left out, fresh history refreshed.
+  - Platform bridge 2: `WalletChainID` not resolving names and symbols to the
+    registry id; the snapshot envelope's shape changing.
+- Total: 82 .swift files changed (21 new, 3 deleted), +12119 −13110 lines; data
+  and config files: `resources/Localization/Localizable.xcstrings`; test
+  functions 66 → 77.
+
 ## Beta 0: Add the wallet app, its tests and resources
 
 - **A self-custodial multi-chain wallet for iOS in SwiftUI with 24 networks**
