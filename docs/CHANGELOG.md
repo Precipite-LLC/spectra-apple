@@ -1,5 +1,64 @@
 # Changelog
 
+## Beta 4: Track pending sends and rebroadcast on every chain
+
+- **Pending-send tracking, owned-address bookkeeping and rebroadcast work on
+  every chain** (before: Dogecoin only; `WalletStore.swift`)
+  - Pending sends are polled on every chain (`refreshPendingTronTransactions` …
+    `refreshPendingPolkadotTransactions`, `TransactionStatusTrackingState`),
+    with per-chain finality confirmations, back-off after a failed poll, and
+    stale pending sends marked failed.
+  - The signed payload and its format are stored on the transaction record
+    (`signedTransactionPayload`, `signedTransactionPayloadFormat`), and any
+    chain's send can be rebroadcast from it (`rebroadcastSignedTransaction`).
+  - Broadcast errors are classified as already broadcast, retryable or terminal
+    (`SendBroadcastFailureDisposition`).
+  - Receive and change indexes are reserved per wallet and chain
+    (`ChainKeypoolState`), owned addresses are recorded
+    (`ChainOwnedAddressRecord`), and UTXO chains scan for used addresses
+    (`refreshUTXOAddressDiscovery`); both are persisted.
+  - Per-chain operational events are recorded, and diagnostics show them with
+    the keypool state ("Owned Address Management", "Operational Events").
+- **Fee priority (economy, normal, priority) is stored per chain**
+  (`ChainFeePriorityOption`, `setFeePriorityOption`); Bitcoin and Litecoin apply
+  it to fee estimation, other chains only store it.
+- **Broadcast providers can be chosen per chain in Settings**
+  (`ChainBackendRegistry.broadcastProviderOptions`, `setBroadcastProvider`; at
+  least one stays enabled), with per-provider success counts.
+- **RPC endpoints are tried in order of their recorded success rate** (new
+  `app/Fetch/ChainEndpointReliability.swift`, UserDefaults
+  `chain.endpoint.reliability.<namespace>.v1`) for the EVM chains, Solana, Sui,
+  Aptos, TON, NEAR, Polkadot, Tron, XRP, Cardano, Stellar and ICP; Bitcoin
+  Esplora endpoints and Litecoin providers get their own success counters.
+- **Send previews show fees and limits for more chains** (`SendPreviewDetails`,
+  `SendFlowViews.swift`): estimated network fee for Solana, Sui, Aptos, TON and
+  Monero, gas parameters, sequence number and nonce, and a "Preview Details"
+  block (spendable balance, fee rate, size, inputs, change output, max
+  sendable).
+- **Sends that break relay policy are refused before broadcast**
+  (`validatePolicyRules`): Bitcoin below the 546-sat dust threshold or above
+  100,000 vbytes; Litecoin below dust, below 1 sat/vB or oversize; a Solana
+  transaction above 1,232 bytes.
+- **More UTXO providers**: Bitcoin Cash falls back from Blockchair to ActorForth
+  REST, Bitcoin SV from WhatsOnChain to Blockchair, Bitcoin adds Maestro
+  Esplora, and Litecoin broadcasts through LitecoinSpace or BlockCypher and
+  caches UTXOs (`BitcoinCashBalanceService`, `BitcoinSVBalanceService`,
+  `LitecoinWalletEngine`, `ChainBackends.swift`).
+- **The Tron TRX balance is read from more TronScan and TronGrid response
+  shapes** (`TronBalanceService`): string balances, token rows, staked
+  resources, token overview and the TronGrid wallet RPC; TronGrid is preferred
+  when TronScan returns zero TRX.
+- **Each engine can list its derived addresses** (new
+  `app/Derivation/WalletAddressInventoryEngines.swift`,
+  `WalletAddressInventory`); the store does not call it yet.
+- Tests: 9 new
+  - Tron balance 9: a TRX balance missed when TronScan returns it as a string,
+    only in token rows, as staked resources, in the token overview or already in
+    decimal, or when TronGrid returns it as a string or only through the wallet
+    account; TronScan's zero preferred over TronGrid's balance.
+- Total: 48 .swift files changed (2 new), +9203 −1737 lines; data and config
+  files: `resources/Localization/Localizable.xcstrings`; test functions 80 → 89.
+
 ## Beta 3: Switch Bitcoin SV to WhatsOnChain
 
 - **Bitcoin SV reads and broadcasts through WhatsOnChain**
