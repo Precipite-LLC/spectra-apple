@@ -1,5 +1,51 @@
 # Changelog
 
+## Beta 3: Switch Bitcoin SV to WhatsOnChain
+
+- **Bitcoin SV reads and broadcasts through WhatsOnChain**
+  (`BitcoinSVBalanceService.swift`, `BitcoinSVWalletEngine.swift`,
+  `ChainBackends.swift`; before: Blockchair): balance, history, UTXOs,
+  transaction lookup and raw-transaction broadcast use
+  `api.whatsonchain.com/v1/bsv/main`.
+- **An account the network does not know yet reads as a zero balance** instead
+  of a refresh error: NEAR `unknown_account`, Polkadot and Stellar HTTP 404, XRP
+  missing account, Tron empty account rows; Stellar history for such an account
+  is empty.
+- **Solana SPL token balances try the next RPC endpoint when one fails or
+  returns nothing** (`SolanaBalanceService`); the last error is thrown only when
+  all fail.
+- **Chain and market-data requests send `Accept: application/json` and
+  `User-Agent: Spectra`** (Bitcoin, Polkadot, Stellar, Tron and XRP services;
+  `WalletPricingModels.fetchMarketData`).
+- **CoinLore prices match by coin id before symbol; CoinPaprika ids corrected
+  for BSV, XRP and DOT** (`WalletPricingModels.swift`).
+- **New derivation presets: Bitcoin Cash "Legacy" `m/44'/0'/0'/0/0`, Tron
+  "Simple BIP44" `m/44'/195'/0'`, XRP "Standard" and "Simple BIP44"
+  `m/44'/144'/0'`** (`WalletCoreModels.swift`); the import path editor lists
+  each chain's presets.
+- **Pull to refresh on a wallet refreshes only that wallet**
+  (`WalletStore.refreshWalletBalance`, `WalletDetailView`).
+- **Bitcoin SV gets history and endpoint-reachability diagnostics**
+  (`runBitcoinSVHistoryDiagnostics`, `StandardDiagnosticsChain.bitcoinSV`).
+- **Screens observe only the store properties they display** (new
+  `app/Shell/ViewRefreshSignal.swift`): settings, send, receive,
+  wallet detail, transaction detail and diagnostics views hold the store
+  unobserved and subscribe to chosen publishers or sub-states.
+- **Transaction status, import mode and other enum titles are localized**
+  (`localizedTitle`), with 167 lines of new catalog entries.
+- **Monero donation address filled in** (`DonationsContent.json`, all locales).
+- Tests: 4 new, 1 removed
+  - Derivation presets 4: Tron and XRP "Simple BIP44" paths missing from the
+    preset list or not resolving to the legacy flavor (replaces the Tron
+    Ethereum-style-path test).
+- Total: 33 .swift files changed (1 new), +1993 −740 lines; data and config
+  files: `resources/strings/DonationsContent.json`,
+  `resources/Localization/Localizable.xcstrings`,
+  `resources/strings/DonationsContent.en.json`,
+  `resources/strings/DonationsContent.zh-Hans.json`,
+  `resources/strings/DonationsContent.zh-Hant.json`; test functions
+  77 → 80.
+
 ## Beta 2: Split WalletStore into coordinators and state objects
 
 - **`WalletStore` state and logic split into per-area coordinators and
