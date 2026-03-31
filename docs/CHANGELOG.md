@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 5: Route sends through enabled broadcast providers
+
+- **Sends go only through the broadcast providers enabled for the chain, and
+  the provider lists grow**
+  - `providerIDs` are passed into the sends of Bitcoin, Bitcoin Cash, Bitcoin
+    SV, Litecoin, Tron, Solana, Cardano, XRP, Stellar, Monero, Sui, Aptos and
+    NEAR; Dogecoin goes through
+    `synchronizeDogecoinBroadcastProviderSelection`.
+  - Provider lists (`ChainBackends.swift`; before: one per chain): Solana
+    Mainnet and Ankr RPC; Koios, Xray and HappyStake Koios; Ripple S1, S2 and
+    XRPL Cluster; Stellar and LOBSTR Horizon; three Edge Monero LWS servers;
+    five Sui, three Aptos and three NEAR RPCs.
+- **Dogecoin's own provider switches and event log are folded into the per-chain
+  ones** (`WalletStore`, `DogecoinBalanceService`): the Blockchair/BlockCypher
+  broadcast and status toggles, `dogecoinOperationalEvents` and
+  `checkProviderHealth` are removed; status reads use Blockchair, then
+  BlockCypher.
+- **Status retry from History works for all UTXO chains**
+  (`retryUTXOTransactionStatus` replaces `retryDogecoinTransactionStatus`;
+  offered for Bitcoin, Bitcoin Cash, Bitcoin SV, Litecoin and Dogecoin).
+- **Diagnostics gain self-tests and a rescan for Bitcoin, Bitcoin Cash, Bitcoin
+  SV and Litecoin** (new `BitcoinSVSelfTestSuite`; `runBitcoinRescan` and
+  siblings refresh balances, at least 40 history entries and pending sends,
+  logging start and end).
+- **The TRX balance fallbacks to TronScan staked resources, TronScan token
+  overview and TronGrid wallet RPC are removed** (`TronBalanceService`); the
+  token-row fallback stays.
+- **Strings built from computed keys are registered in the catalog**
+  (`StaticContentCatalog.swift` +232), with 688 lines of catalog changes.
+- Total: 26 .swift files changed, +1304 −1002 lines; data and config files:
+  `resources/Localization/Localizable.xcstrings`; test functions unchanged at
+  89.
+
 ## Beta 4: Track pending sends and rebroadcast on every chain
 
 - **Pending-send tracking, owned-address bookkeeping and rebroadcast work on
