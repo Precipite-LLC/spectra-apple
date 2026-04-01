@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 7: Limit wallet editing to rename and page history
+
+- **Editing a wallet only renames it** (`WalletStore.renameWallet`,
+  `ImportDraft.configureForEditing`; "Edit Wallet" → "Edit Name"): addresses,
+  watch addresses, derivation paths and secrets are no longer re-entered or
+  re-derived on edit.
+- **Wallet import uses the default derivation paths; the "Advanced" derivation
+  page and path editor are removed** (`WalletSetupViews.swift`,
+  `SeedPathSlotEditor`, `ImportDraft.applyDerivationPreset`); the Solana wiki
+  entry no longer offers the `m/44'/501'/0'` legacy path.
+- **History shows 10 rows per page and loads more only for the wallets on the
+  current page** (`HistoryView.prefetchHistoryIfNeeded`,
+  `loadMoreOnChainHistory(for:)`; before: 20 rows, all wallets), with a one-row
+  pager.
+- **The per-chain history page-size steppers in Settings are removed**
+  (`bitcoinHistoryFetchLimit` … `moneroHistoryFetchLimit`); UTXO-chain
+  refreshes fetch 20 entries per request (`HistoryPaging.endpointBatchSize`).
+- **The string catalog is written back in Xcode's formatting** (5 keys added,
+  2 removed).
+- Tests: 1 new
+  - Wallet rename 1: a rename dropping the wallet's holdings.
+- Total: 11 .swift files changed, +425 −748 lines; data and config files:
+  `resources/` (9); test functions 90 → 91.
+
 ## Beta 6: Shorten file names and fix Tron history direction
 
 - **Files renamed to shorter names; behaviour unchanged**: engines drop `Wallet`
