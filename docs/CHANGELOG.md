@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 6: Shorten file names and fix Tron history direction
+
+- **Files renamed to shorter names; behaviour unchanged**: engines drop `Wallet`
+  (`BitcoinWalletEngine.swift` → `BitcoinEngine.swift`), services drop `Service`
+  (`BitcoinBalanceService.swift` → `BitcoinBalance.swift`), models and store
+  files drop the `Wallet` and `WalletStore` prefixes (`WalletCoreModels.swift` →
+  `CoreModels.swift`, `WalletStoreSendCoordinator.swift` → `SendStore.swift`,
+  `WalletRefreshPlanner.swift` → `RefreshPlan.swift`); formatting and
+  notification code moved out of `WalletStore.swift` into
+  `app/Models/Store+Formatting.swift` and `Store+Notifications.swift`.
+- **Tron history tells sends from receipts by comparing base58 and hex forms of
+  the addresses** (`TronBalance.swift`, `tronAddressComparisonKeys`; before:
+  lowercased strings, so rows whose raw data carries hex `41…` addresses matched
+  neither side).
+- **The chain wiki can be filtered by tag** (`ChainWikiViews.swift`; `tags`
+  added to every entry in `ChainWikiEntries.json`: UTXO, EVM, L2, Move, PoW,
+  PoS, Privacy, Payments and others).
+- **Every string-catalog entry has Simplified and Traditional Chinese** (57
+  translations added per locale, 1,120 keys); the catalog file is reformatted.
+- Tests: 1 new
+  - Tron history 1: an outgoing TRX transfer with hex addresses in its raw data
+    not classified as a send.
+- Total: 82 .swift files changed (2 new), +1035 −846 lines; data and config
+  files: `resources/strings/base/ChainWikiEntries.json`,
+  `resources/Localization/Localizable.xcstrings`,
+  `resources/strings/en/ChainWikiEntries.en.json`,
+  `resources/strings/zh-Hans/ChainWikiEntries.zh-Hans.json`,
+  `resources/strings/zh-Hant/ChainWikiEntries.zh-Hant.json`; test functions 89 →
+  90.
+
 ## Beta 5: Route sends through enabled broadcast providers
 
 - **Sends go only through the broadcast providers enabled for the chain, and
