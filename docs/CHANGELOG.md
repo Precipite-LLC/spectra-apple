@@ -1,5 +1,45 @@
 # Changelog
 
+## Beta 8: Add advanced import page and testnets
+
+- **Wallet import has an "Advanced" page with network choice and
+  derivation paths** (`WalletSetupViews.swift`, `ImportFlowContent.json`
+  `advancedTitle`): Bitcoin network (mainnet, testnet, testnet4, signet),
+  Ethereum network (mainnet, Sepolia, Hoodi), Dogecoin network (mainnet,
+  testnet) and the per-chain path editor with presets; import uses the chosen
+  preset and paths (before: defaults only).
+- **Ethereum Sepolia and Hoodi** (`EthereumNetworkMode`,
+  `EVMChainContext.ethereumSepolia` and `.ethereumHoodi`, chain ids 11155111 and
+  560048, PublicNode RPCs; history through Etherscan v2 with the chain id),
+  stored under `ethereum.network.mode`.
+- **Bitcoin testnet4** (`BitcoinNetworkMode.testnet4`,
+  `mempool.space/testnet4/api`).
+- **Dogecoin testnet reads balance, history and status from a testnet Electrs
+  server** (`DogecoinBalanceService.configureRuntime`,
+  `doge-electrs-testnet-demo.qed.me`).
+- **Wallet detail, asset rows and diagnostics titles show the selected network**
+  (`WalletStore.displayNetworkName`, `displayChainTitle`); Endpoints settings
+  list Bitcoin, Ethereum and Dogecoin endpoints grouped by network.
+- **A Bitcoin wallet's address is derived from its seed for the selected network
+  and stored at import** (`resolvedBitcoinAddress`; before: `nextReceiveAddress`
+  under a throwaway wallet id).
+- **NEAR broadcast verification asks the RPC `tx` method** (`NearEngine`, three
+  attempts across endpoints; before: searched recent history).
+- **`DogecoinEngine.swift` split into `+Account`, `+Codec`, `+Network` and
+  `+Send`; test files drop `Service`** (`BitcoinBalanceServiceTests.swift` →
+  `BitcoinBalanceTests.swift`, `WalletStorePlatformBridgeTests.swift` →
+  `WalletStoreTests.swift`).
+- Tests: 5 new
+  - Wallet store 5: a Bitcoin import not persisting its derived address; Bitcoin
+    or Ethereum network names not following the selected mode; testnet4
+    endpoints missing; Sepolia or Hoodi contexts and endpoints wrong.
+- Total: 50 .swift files changed (4 new), +2519 −1321 lines; data and config
+  files: `resources/strings/ImportFlowContent.json`,
+  `resources/Localization/Localizable.xcstrings`,
+  `resources/strings/ImportFlowContent.en.json`,
+  `resources/strings/ImportFlowContent.zh-Hans.json`,
+  `resources/strings/ImportFlowContent.zh-Hant.json`; test functions 91 → 96.
+
 ## Beta 7: Limit wallet editing to rename and page history
 
 - **Editing a wallet only renames it** (`WalletStore.renameWallet`,
