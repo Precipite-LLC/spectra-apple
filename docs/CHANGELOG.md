@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 9: Require live fee sources for send previews
+
+- **Send fees come from live sources or the preview fails; the fixed fallbacks
+  are removed**
+  - Bitcoin: no 2/5/10 sat/vB fallback when Esplora estimates are missing.
+  - Bitcoin Cash: fee rate from Blockchair stats or ActorForth; Bitcoin SV: from
+    WhatsOnChain chain info or Blockchair stats (before: fixed 1 sat/vB).
+  - Cardano: fee from the current epoch's parameters (before: 0.2 ADA); ICP:
+    from Rosetta construction metadata (before: 10,000 e8s); Solana: current
+    lamports fee from RPC (before: 0.000005 SOL); Tron: TRX and TRC-20 fees from
+    chain parameters (before: fixed TRX fee, energy price and bandwidth fee).
+  - TON: the send preview always fails with "TON live fee estimation is
+    unavailable with the current endpoint setup." (before: 0.005 TON).
+- **Each wallet stores its own Bitcoin network**
+  (`ImportedWallet.bitcoinNetworkMode`, persisted with a mainnet default;
+  `BitcoinWalletEngine` derives and signs for the wallet's network); testnet4
+  assets are not priced.
+- **Dogecoin testnet removed again** (network choice, testnet Electrs reads and
+  broadcast; `DogecoinBalance.swift` −383), along with Dogecoin
+  provider-reliability ordering.
+- **Diagnostics drop the broadcast-reliability section and the history-source
+  confidence page** (`DiagnosticsViews.swift`; `historySourceConfidenceText`,
+  `sourceConfidenceTag`, `sourceConfidenceScore` removed).
+- Tests: 3 new
+  - Bitcoin network per wallet 3: a testnet4 import not persisting its derived
+    address; a wallet titled with the global rather than its own network;
+    testnet4 assets getting a price.
+- Total: 38 .swift files changed, +1106 −1569 lines; data and config files:
+  `resources/strings/DiagnosticsContent.json`,
+  `resources/Localization/Localizable.xcstrings`,
+  `resources/strings/DiagnosticsContent.en.json`; test functions 96 →
+  99.
+
 ## Beta 8: Add advanced import page and testnets
 
 - **Wallet import has an "Advanced" page with network choice and
