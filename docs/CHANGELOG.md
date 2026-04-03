@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 12: Reorganize store and backend files
+
+- **Store and backend files reorganized; behaviour unchanged**: `ChainBackends.swift`
+  split into `ChainBackendRegistry.swift` and
+  `ChainBackendModels.swift`; `StaticContentCatalog.swift` split into
+  `StaticContentCatalog.swift` and `AppLocalization.swift`; `ChainRefresh.swift`
+  into `ChainRefreshDescriptors.swift` and `ChainRefreshRouter.swift`;
+  `FlowStore`, `MaintenanceStore`, `RuntimeStore` and `SendStore` into
+  `MaintenanceIntervals`, `ReceiveFlowStore`, `RuntimeSendPreparationStore`,
+  `SendExecutionStore` and `SendPreviewStore`.
+- Total: 15 .swift files changed (8 new), +1378 −1357 lines; data and config
+  files: none; test functions unchanged at 96.
+
 ## Beta 11: Read endpoint lists from the endpoint directory
 
 - **Settings endpoint lists and diagnostics reachability probes come from
