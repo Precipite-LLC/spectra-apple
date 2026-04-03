@@ -9,102 +9,27 @@ import UIKit
 import Network
 #endif
 
-func localizedStoreString(_ key: String) -> String {
-    AppLocalization.string(key)
-}
-
-func localizedStoreFormat(_ key: String, _ arguments: CVarArg...) -> String {
-    let format = AppLocalization.string(key)
-    return String(format: format, locale: AppLocalization.locale, arguments: arguments)
-}
-
-struct DiagnosticsEnvironmentMetadata: Codable {
-    let appVersion: String
-    let buildNumber: String
-    let osVersion: String
-    let localeIdentifier: String
-    let timeZoneIdentifier: String
-    let pricingProvider: String
-    let selectedFiatCurrency: String
-    let walletCount: Int
-    let transactionCount: Int
-}
-
-struct DiagnosticsBundlePayload: Codable {
-    let schemaVersion: Int
-    let generatedAt: Date
-    let environment: DiagnosticsEnvironmentMetadata
-    let chainDegradedMessages: [String: String]
-    let bitcoinDiagnosticsJSON: String
-    let bitcoinSVDiagnosticsJSON: String?
-    let litecoinDiagnosticsJSON: String?
-    let ethereumDiagnosticsJSON: String
-    let arbitrumDiagnosticsJSON: String?
-    let optimismDiagnosticsJSON: String?
-    let bnbDiagnosticsJSON: String?
-    let avalancheDiagnosticsJSON: String?
-    let hyperliquidDiagnosticsJSON: String?
-    let tronDiagnosticsJSON: String?
-    let solanaDiagnosticsJSON: String?
-    let stellarDiagnosticsJSON: String?
-}
-
-struct EthereumEndpointHealthResult: Identifiable {
-    let id = UUID()
-    let label: String
-    let endpoint: String
-    let reachable: Bool
-    let statusCode: Int?
-    let detail: String
-}
-
-struct BitcoinHistoryDiagnostics: Identifiable {
-    let id = UUID()
-    let walletID: UUID
-    let identifier: String
-    let sourceUsed: String
-    let transactionCount: Int
-    let nextCursor: String?
-    let error: String?
-}
-
-struct BitcoinEndpointHealthResult: Identifiable {
-    let id = UUID()
-    let endpoint: String
-    let reachable: Bool
-    let statusCode: Int?
-    let detail: String
-}
-
-enum MainAppTab: Hashable {
-    case home
-    case history
-    case staking
-    case donate
-    case settings
-}
-
 @MainActor
 class WalletStore: ObservableObject {
-    private enum HistoryPaging {
+    enum HistoryPaging {
         static let endpointBatchSize = 20
         static let uiPageSize = 10
     }
 
     static let persistenceEncoder = JSONEncoder()
     static let persistenceDecoder = JSONDecoder()
-    private static let diagnosticsBundleEncoder: JSONEncoder = {
+    static let diagnosticsBundleEncoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
         return encoder
     }()
-    private static let diagnosticsBundleDecoder: JSONDecoder = {
+    static let diagnosticsBundleDecoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
     }()
-    private static let exportFilenameTimestampFormatter: ISO8601DateFormatter = {
+    static let exportFilenameTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withDashSeparatorInDate, .withColonSeparatorInTime]
         return formatter
@@ -261,7 +186,7 @@ class WalletStore: ObservableObject {
         let metadata: String?
     }
 
-    private struct DogecoinKeypoolState: Codable {
+    struct DogecoinKeypoolState: Codable {
         var nextExternalIndex: Int
         var nextChangeIndex: Int
         var reservedReceiveIndex: Int?
@@ -273,14 +198,14 @@ class WalletStore: ObservableObject {
         var reservedReceiveIndex: Int?
     }
 
-    private struct PersistedDogecoinKeypoolStore: Codable {
+    struct PersistedDogecoinKeypoolStore: Codable {
         let version: Int
         let keypoolByWalletID: [UUID: DogecoinKeypoolState]
 
         static let currentVersion = 1
     }
 
-    private struct PersistedChainKeypoolStore: Codable {
+    struct PersistedChainKeypoolStore: Codable {
         let version: Int
         let keypoolByChain: [String: [UUID: ChainKeypoolState]]
 
@@ -329,14 +254,14 @@ class WalletStore: ObservableObject {
         let dogecoinNetworkFeeDOGE: Double?
     }
 
-    private struct PersistedDogecoinOwnedAddressStore: Codable {
+    struct PersistedDogecoinOwnedAddressStore: Codable {
         let version: Int
         let addressMap: [String: DogecoinOwnedAddressRecord]
 
         static let currentVersion = 1
     }
 
-    private struct PersistedChainOwnedAddressStore: Codable {
+    struct PersistedChainOwnedAddressStore: Codable {
         let version: Int
         let addressMapByChain: [String: [String: ChainOwnedAddressRecord]]
 
@@ -527,7 +452,7 @@ class WalletStore: ObservableObject {
             }
         }
     }
-    @Published private var fiatRatesFromUSD: [String: Double] = [FiatCurrency.usd.rawValue: 1.0]
+    @Published var fiatRatesFromUSD: [String: Double] = [FiatCurrency.usd.rawValue: 1.0]
     @Published var fiatRatesRefreshError: String?
     @Published var quoteRefreshError: String?
     let dashboardState = WalletDashboardState()
@@ -687,7 +612,7 @@ class WalletStore: ObservableObject {
             UserDefaults.standard.set(largeMovementAlertUSDThreshold, forKey: Self.largeMovementAlertUSDThresholdDefaultsKey)
         }
     }
-    @Published private var dogecoinKeypoolByWalletID: [UUID: DogecoinKeypoolState] = [:] {
+    @Published var dogecoinKeypoolByWalletID: [UUID: DogecoinKeypoolState] = [:] {
         didSet {
             persistDogecoinKeypoolState()
         }
@@ -707,32 +632,32 @@ class WalletStore: ObservableObject {
             persistChainOwnedAddressMap()
         }
     }
-    private var pendingEthereumSendPreviewRefresh: Bool = false
-    private var pendingDogecoinSendPreviewRefresh: Bool = false
-    @Published private var discoveredDogecoinAddressesByWallet: [UUID: [String]] = [:]
-    @Published private var discoveredUTXOAddressesByChain: [String: [UUID: [String]]] = [:]
-    @Published private var bitcoinHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedBitcoinHistoryWalletIDs: Set<UUID> = []
-    @Published private var bitcoinCashHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedBitcoinCashHistoryWalletIDs: Set<UUID> = []
-    @Published private var bitcoinSVHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedBitcoinSVHistoryWalletIDs: Set<UUID> = []
-    @Published private var litecoinHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedLitecoinHistoryWalletIDs: Set<UUID> = []
-    @Published private var dogecoinHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedDogecoinHistoryWalletIDs: Set<UUID> = []
-    @Published private var ethereumHistoryPageByWallet: [UUID: Int] = [:]
-    @Published private var exhaustedEthereumHistoryWalletIDs: Set<UUID> = []
-    @Published private var arbitrumHistoryPageByWallet: [UUID: Int] = [:]
-    @Published private var exhaustedArbitrumHistoryWalletIDs: Set<UUID> = []
-    @Published private var optimismHistoryPageByWallet: [UUID: Int] = [:]
-    @Published private var exhaustedOptimismHistoryWalletIDs: Set<UUID> = []
-    @Published private var bnbHistoryPageByWallet: [UUID: Int] = [:]
-    @Published private var exhaustedBNBHistoryWalletIDs: Set<UUID> = []
-    @Published private var hyperliquidHistoryPageByWallet: [UUID: Int] = [:]
-    @Published private var exhaustedHyperliquidHistoryWalletIDs: Set<UUID> = []
-    @Published private var tronHistoryCursorByWallet: [UUID: String] = [:]
-    @Published private var exhaustedTronHistoryWalletIDs: Set<UUID> = []
+    var pendingEthereumSendPreviewRefresh: Bool = false
+    var pendingDogecoinSendPreviewRefresh: Bool = false
+    @Published var discoveredDogecoinAddressesByWallet: [UUID: [String]] = [:]
+    @Published var discoveredUTXOAddressesByChain: [String: [UUID: [String]]] = [:]
+    @Published var bitcoinHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedBitcoinHistoryWalletIDs: Set<UUID> = []
+    @Published var bitcoinCashHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedBitcoinCashHistoryWalletIDs: Set<UUID> = []
+    @Published var bitcoinSVHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedBitcoinSVHistoryWalletIDs: Set<UUID> = []
+    @Published var litecoinHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedLitecoinHistoryWalletIDs: Set<UUID> = []
+    @Published var dogecoinHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedDogecoinHistoryWalletIDs: Set<UUID> = []
+    @Published var ethereumHistoryPageByWallet: [UUID: Int] = [:]
+    @Published var exhaustedEthereumHistoryWalletIDs: Set<UUID> = []
+    @Published var arbitrumHistoryPageByWallet: [UUID: Int] = [:]
+    @Published var exhaustedArbitrumHistoryWalletIDs: Set<UUID> = []
+    @Published var optimismHistoryPageByWallet: [UUID: Int] = [:]
+    @Published var exhaustedOptimismHistoryWalletIDs: Set<UUID> = []
+    @Published var bnbHistoryPageByWallet: [UUID: Int] = [:]
+    @Published var exhaustedBNBHistoryWalletIDs: Set<UUID> = []
+    @Published var hyperliquidHistoryPageByWallet: [UUID: Int] = [:]
+    @Published var exhaustedHyperliquidHistoryWalletIDs: Set<UUID> = []
+    @Published var tronHistoryCursorByWallet: [UUID: String] = [:]
+    @Published var exhaustedTronHistoryWalletIDs: Set<UUID> = []
     @Published var isLoadingMoreOnChainHistory: Bool = false
     let diagnostics = WalletDiagnosticsState()
     @Published var chainOperationalEventsByChain: [String: [ChainOperationalEvent]] = [:] {
@@ -755,10 +680,10 @@ class WalletStore: ObservableObject {
     @Published var litecoinRescanLastRunAt: Date?
     @Published var isRunningDogecoinRescan: Bool = false
     @Published var dogecoinRescanLastRunAt: Date?
-    private var suppressWalletSideEffects = false
+    var suppressWalletSideEffects = false
     var userInitiatedRefreshTask: Task<Void, Never>?
     private var importRefreshTask: Task<Void, Never>?
-    private var walletSideEffectsTask: Task<Void, Never>?
+    var walletSideEffectsTask: Task<Void, Never>?
     private var portfolioStateObservation: AnyCancellable?
     private var walletCollectionObservation: AnyCancellable?
     private var flowStateObservation: AnyCancellable?
@@ -778,47 +703,47 @@ class WalletStore: ObservableObject {
     private let networkPathMonitorQueue = DispatchQueue(label: "spectra.network.monitor")
 #endif
     
-    private static let pricingProviderDefaultsKey = "pricing.provider"
-    private static let selectedFiatCurrencyDefaultsKey = "pricing.selectedFiatCurrency"
-    private static let fiatRateProviderDefaultsKey = "pricing.fiatRateProvider"
-    private static let fiatRatesFromUSDDefaultsKey = "pricing.fiatRatesFromUSD.v1"
-    private static let coinGeckoAPIKeyAccount = "coingecko.api.key"
-    private static let ethereumRPCEndpointDefaultsKey = "ethereum.rpc.endpoint"
-    private static let etherscanAPIKeyDefaultsKey = "ethereum.etherscan.apiKey"
-    private static let ethereumNetworkModeDefaultsKey = "ethereum.network.mode"
-    private static let bitcoinNetworkModeDefaultsKey = "bitcoin.network.mode"
-    private static let dogecoinNetworkModeDefaultsKey = "dogecoin.network.mode"
-    private static let bitcoinEsploraEndpointsDefaultsKey = "bitcoin.esplora.endpoints"
-    private static let bitcoinStopGapDefaultsKey = "bitcoin.stopGap"
-    private static let bitcoinFeePriorityDefaultsKey = "bitcoin.feePriority"
+    static let pricingProviderDefaultsKey = "pricing.provider"
+    static let selectedFiatCurrencyDefaultsKey = "pricing.selectedFiatCurrency"
+    static let fiatRateProviderDefaultsKey = "pricing.fiatRateProvider"
+    static let fiatRatesFromUSDDefaultsKey = "pricing.fiatRatesFromUSD.v1"
+    static let coinGeckoAPIKeyAccount = "coingecko.api.key"
+    static let ethereumRPCEndpointDefaultsKey = "ethereum.rpc.endpoint"
+    static let etherscanAPIKeyDefaultsKey = "ethereum.etherscan.apiKey"
+    static let ethereumNetworkModeDefaultsKey = "ethereum.network.mode"
+    static let bitcoinNetworkModeDefaultsKey = "bitcoin.network.mode"
+    static let dogecoinNetworkModeDefaultsKey = "dogecoin.network.mode"
+    static let bitcoinEsploraEndpointsDefaultsKey = "bitcoin.esplora.endpoints"
+    static let bitcoinStopGapDefaultsKey = "bitcoin.stopGap"
+    static let bitcoinFeePriorityDefaultsKey = "bitcoin.feePriority"
     static let walletsAccount = "wallets.snapshot"
     static let priceAlertsDefaultsKey = "priceAlerts.snapshot"
     static let addressBookDefaultsKey = "addressBook.snapshot"
     static let tokenPreferencesDefaultsKey = "settings.tokenPreferences.v1"
     static let livePricesDefaultsKey = "pricing.livePrices.v1"
-    private static let hideBalancesDefaultsKey = "settings.hideBalances"
+    static let hideBalancesDefaultsKey = "settings.hideBalances"
     static let assetDisplayDecimalsByChainDefaultsKey = "settings.assetDisplayDecimalsByChain.v1"
-    private static let useFaceIDDefaultsKey = "settings.useFaceID"
-    private static let useAutoLockDefaultsKey = "settings.useAutoLock"
-    private static let useStrictRPCOnlyDefaultsKey = "settings.useStrictRPCOnly"
-    private static let requireBiometricForSendActionsDefaultsKey = "settings.requireBiometricForSendActions"
-    private static let usePriceAlertsDefaultsKey = "settings.usePriceAlerts"
-    private static let useTransactionStatusNotificationsDefaultsKey = "settings.useTransactionStatusNotifications"
-    private static let useLargeMovementNotificationsDefaultsKey = "settings.useLargeMovementNotifications"
-    private static let automaticRefreshFrequencyMinutesDefaultsKey = "settings.automaticRefreshFrequencyMinutes"
-    private static let backgroundSyncProfileDefaultsKey = "settings.backgroundSyncProfile"
-    private static let largeMovementAlertPercentThresholdDefaultsKey = "settings.largeMovementAlertPercentThreshold"
-    private static let largeMovementAlertUSDThresholdDefaultsKey = "settings.largeMovementAlertUSDThreshold"
-    private static let selectedFeePriorityOptionsByChainDefaultsKey = "settings.feePriorityOptionsByChain.v1"
-    private static let chainOperationalEventsDefaultsKey = "chain.operational.events.v1"
-    private static let operationalLogsDefaultsKey = "operational.logs.v1"
-    private static let dogecoinFeePriorityDefaultsKey = "settings.dogecoinFeePriority"
-    private static let dogecoinKeypoolDefaultsKey = "dogecoin.keypool.snapshot"
-    private static let dogecoinOwnedAddressMapDefaultsKey = "dogecoin.ownedAddressMap.snapshot"
-    private static let chainKeypoolDefaultsKey = "chain.keypool.snapshot.v1"
-    private static let chainOwnedAddressMapDefaultsKey = "chain.ownedAddressMap.snapshot.v1"
+    static let useFaceIDDefaultsKey = "settings.useFaceID"
+    static let useAutoLockDefaultsKey = "settings.useAutoLock"
+    static let useStrictRPCOnlyDefaultsKey = "settings.useStrictRPCOnly"
+    static let requireBiometricForSendActionsDefaultsKey = "settings.requireBiometricForSendActions"
+    static let usePriceAlertsDefaultsKey = "settings.usePriceAlerts"
+    static let useTransactionStatusNotificationsDefaultsKey = "settings.useTransactionStatusNotifications"
+    static let useLargeMovementNotificationsDefaultsKey = "settings.useLargeMovementNotifications"
+    static let automaticRefreshFrequencyMinutesDefaultsKey = "settings.automaticRefreshFrequencyMinutes"
+    static let backgroundSyncProfileDefaultsKey = "settings.backgroundSyncProfile"
+    static let largeMovementAlertPercentThresholdDefaultsKey = "settings.largeMovementAlertPercentThreshold"
+    static let largeMovementAlertUSDThresholdDefaultsKey = "settings.largeMovementAlertUSDThreshold"
+    static let selectedFeePriorityOptionsByChainDefaultsKey = "settings.feePriorityOptionsByChain.v1"
+    static let chainOperationalEventsDefaultsKey = "chain.operational.events.v1"
+    static let operationalLogsDefaultsKey = "operational.logs.v1"
+    static let dogecoinFeePriorityDefaultsKey = "settings.dogecoinFeePriority"
+    static let dogecoinKeypoolDefaultsKey = "dogecoin.keypool.snapshot"
+    static let dogecoinOwnedAddressMapDefaultsKey = "dogecoin.ownedAddressMap.snapshot"
+    static let chainKeypoolDefaultsKey = "chain.keypool.snapshot.v1"
+    static let chainOwnedAddressMapDefaultsKey = "chain.ownedAddressMap.snapshot.v1"
     static let chainSyncStateDefaultsKey = "chain.sync.state.v1"
-    private static let installMarkerDefaultsKey = "app.install.marker.v1"
+    static let installMarkerDefaultsKey = "app.install.marker.v1"
     private static let dogecoinDiscoveryGapLimit = 3
     private static let dogecoinDiscoveryMaxIndex = 40
     private static let utxoDiscoveryGapLimit = 3
@@ -840,7 +765,7 @@ class WalletStore: ObservableObject {
     static let lowPowerBackgroundMaintenanceInterval: TimeInterval = 45 * 60
     static let lowBatteryBackgroundMaintenanceInterval: TimeInterval = 60 * 60
     private static let foregroundFullRefreshStalenessInterval: TimeInterval = 2 * 60
-    private static let automaticChainRefreshStalenessInterval: TimeInterval = 10 * 60
+    static let automaticChainRefreshStalenessInterval: TimeInterval = 10 * 60
     // MARK: - Seed and Endpoint Utilities
     private static func seedPhraseAccount(for walletID: UUID) -> String {
         "wallet.seed.\(walletID.uuidString)"
@@ -856,7 +781,7 @@ class WalletStore: ObservableObject {
 
     // Reads seed phrase material for a wallet from the dedicated seed keychain namespace.
     // Returns nil when no seed exists, which is the expected state for some watched-address wallets.
-    private func storedSeedPhrase(for walletID: UUID) -> String? {
+    func storedSeedPhrase(for walletID: UUID) -> String? {
         let account = Self.seedPhraseAccount(for: walletID)
         guard let seedPhrase = try? SecureSeedStore.loadValue(for: account), !seedPhrase.isEmpty else {
             return nil
@@ -864,7 +789,7 @@ class WalletStore: ObservableObject {
         return seedPhrase
     }
 
-    private func storedPrivateKey(for walletID: UUID) -> String? {
+    func storedPrivateKey(for walletID: UUID) -> String? {
         let account = Self.privateKeyAccount(for: walletID)
         let privateKey = SecurePrivateKeyStore.loadValue(for: account)
         return privateKey.isEmpty ? nil : privateKey
@@ -874,7 +799,7 @@ class WalletStore: ObservableObject {
         SecureSeedPasswordStore.hasPassword(for: Self.seedPhrasePasswordAccount(for: walletID))
     }
 
-    private func signingMaterialAvailability(for walletID: UUID) -> (hasSigningMaterial: Bool, isPrivateKeyBacked: Bool) {
+    func signingMaterialAvailability(for walletID: UUID) -> (hasSigningMaterial: Bool, isPrivateKeyBacked: Bool) {
         let hasSeedPhrase = storedSeedPhrase(for: walletID) != nil
         let hasPrivateKey = storedPrivateKey(for: walletID) != nil
         return (hasSeedPhrase || hasPrivateKey, hasPrivateKey)
@@ -928,7 +853,7 @@ class WalletStore: ObservableObject {
     }
 
     // Applies runtime Bitcoin settings to the engine without requiring app restart.
-    private func applyBitcoinRuntimeConfiguration() {
+    func applyBitcoinRuntimeConfiguration() {
         BitcoinWalletEngine.configureRuntime(
             networkMode: self.bitcoinNetworkMode,
             esploraEndpoints: parsedBitcoinEsploraEndpoints(),
@@ -948,7 +873,7 @@ class WalletStore: ObservableObject {
         return nil
     }
 
-    private func parseDogecoinAmountInput(_ amountText: String) -> Double? {
+    func parseDogecoinAmountInput(_ amountText: String) -> Double? {
         let trimmed = amountText.trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^(\d+(\.\d{1,8})?|\.\d{1,8})$"#
         guard trimmed.range(of: pattern, options: .regularExpression) != nil,
@@ -959,24 +884,24 @@ class WalletStore: ObservableObject {
         return amount
     }
 
-    private func recordPendingSentTransaction(_ transaction: TransactionRecord) {
+    func recordPendingSentTransaction(_ transaction: TransactionRecord) {
         appendTransaction(transaction)
         lastSentTransaction = transaction
         noteSendBroadcastQueued(for: transaction)
         requestTransactionStatusNotificationPermission()
     }
 
-    private func clearSendVerificationNotice() {
+    func clearSendVerificationNotice() {
         sendVerificationNotice = nil
         sendVerificationNoticeIsWarning = false
     }
 
-    private func setDeferredSendVerificationNotice(for chainName: String) {
+    func setDeferredSendVerificationNotice(for chainName: String) {
         sendVerificationNotice = "Broadcast succeeded, but \(chainName) network verification is still catching up. Status will update shortly."
         sendVerificationNoticeIsWarning = false
     }
 
-    private func setFailedSendVerificationNotice(_ message: String) {
+    func setFailedSendVerificationNotice(_ message: String) {
         sendVerificationNotice = "Warning: \(message)"
         sendVerificationNoticeIsWarning = true
     }
@@ -992,7 +917,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func updateSendVerificationNoticeForLastSentTransaction() {
+    func updateSendVerificationNoticeForLastSentTransaction() {
         guard let lastSentTransaction, lastSentTransaction.kind == .send else {
             clearSendVerificationNotice()
             return
@@ -1025,7 +950,7 @@ class WalletStore: ObservableObject {
         setDeferredSendVerificationNotice(for: lastSentTransaction.chainName)
     }
 
-    private func runPostSendRefreshActions(for chainName: String, verificationStatus: SendBroadcastVerificationStatus) async {
+    func runPostSendRefreshActions(for chainName: String, verificationStatus: SendBroadcastVerificationStatus) async {
         applySendVerificationStatus(verificationStatus, chainName: chainName)
         noteSendBroadcastVerification(
             chainName: chainName,
@@ -1111,7 +1036,7 @@ class WalletStore: ObservableObject {
         updateSendVerificationNoticeForLastSentTransaction()
     }
 
-    private func resetSendComposerState(afterSend extraReset: (() -> Void)? = nil) {
+    func resetSendComposerState(afterSend extraReset: (() -> Void)? = nil) {
         sendAmount = ""
         sendAddress = ""
         extraReset?()
@@ -1174,133 +1099,7 @@ class WalletStore: ObservableObject {
         }
         sendStateObservation = sendState.objectWillChange.sink { _ in
         }
-        if let storedProvider = UserDefaults.standard.string(forKey: Self.pricingProviderDefaultsKey),
-           let pricingProvider = PricingProvider(rawValue: storedProvider) {
-            self.pricingProvider = pricingProvider
-        }
-        if let storedBitcoinNetworkMode = UserDefaults.standard.string(forKey: Self.bitcoinNetworkModeDefaultsKey),
-           let bitcoinNetworkMode = BitcoinNetworkMode(rawValue: storedBitcoinNetworkMode) {
-            self.bitcoinNetworkMode = bitcoinNetworkMode
-        }
-        if let storedDogecoinNetworkMode = UserDefaults.standard.string(forKey: Self.dogecoinNetworkModeDefaultsKey),
-           let dogecoinNetworkMode = DogecoinNetworkMode(rawValue: storedDogecoinNetworkMode) {
-            self.dogecoinNetworkMode = dogecoinNetworkMode
-        }
-        if let storedEthereumNetworkMode = UserDefaults.standard.string(forKey: Self.ethereumNetworkModeDefaultsKey),
-           let ethereumNetworkMode = EthereumNetworkMode(rawValue: storedEthereumNetworkMode) {
-            self.ethereumNetworkMode = ethereumNetworkMode
-        }
-        if let storedBitcoinFeePriority = UserDefaults.standard.string(forKey: Self.bitcoinFeePriorityDefaultsKey),
-           let bitcoinFeePriority = BitcoinFeePriority(rawValue: storedBitcoinFeePriority) {
-            self.bitcoinFeePriority = bitcoinFeePriority
-        }
-        if UserDefaults.standard.object(forKey: Self.bitcoinStopGapDefaultsKey) != nil {
-            self.bitcoinStopGap = UserDefaults.standard.integer(forKey: Self.bitcoinStopGapDefaultsKey)
-        }
-        self.bitcoinEsploraEndpoints = UserDefaults.standard.string(forKey: Self.bitcoinEsploraEndpointsDefaultsKey) ?? ""
-        if let storedFiatCurrency = UserDefaults.standard.string(forKey: Self.selectedFiatCurrencyDefaultsKey),
-           let selectedFiatCurrency = FiatCurrency(rawValue: storedFiatCurrency) {
-            self.selectedFiatCurrency = selectedFiatCurrency
-        }
-        if let storedFiatRateProvider = UserDefaults.standard.string(forKey: Self.fiatRateProviderDefaultsKey),
-           let fiatRateProvider = FiatRateProvider(rawValue: storedFiatRateProvider) {
-            self.fiatRateProvider = fiatRateProvider
-        }
-        if let storedFiatRates = UserDefaults.standard.dictionary(forKey: Self.fiatRatesFromUSDDefaultsKey) as? [String: Double] {
-            fiatRatesFromUSD = storedFiatRates
-        }
-        fiatRatesFromUSD[FiatCurrency.usd.rawValue] = 1.0
-        if let storedDogecoinFeePriority = UserDefaults.standard.string(forKey: Self.dogecoinFeePriorityDefaultsKey),
-           let dogecoinFeePriority = DogecoinWalletEngine.FeePriority(rawValue: storedDogecoinFeePriority) {
-            self.dogecoinFeePriority = dogecoinFeePriority
-        }
-        coinGeckoAPIKey = SecureStore.loadValue(for: Self.coinGeckoAPIKeyAccount)
-        ethereumRPCEndpoint = UserDefaults.standard.string(forKey: Self.ethereumRPCEndpointDefaultsKey) ?? ""
-        etherscanAPIKey = UserDefaults.standard.string(forKey: Self.etherscanAPIKeyDefaultsKey) ?? ""
-        moneroBackendBaseURL = UserDefaults.standard.string(forKey: MoneroBalanceService.backendBaseURLDefaultsKey) ?? ""
-        moneroBackendAPIKey = UserDefaults.standard.string(forKey: MoneroBalanceService.backendAPIKeyDefaultsKey) ?? ""
-        suppressWalletSideEffects = true
-        wallets = loadPersistedWallets()
-        withSuspendedTransactionSideEffects {
-            transactions = loadPersistedTransactions()
-            pruneTransactionsForActiveWallets()
-        }
-        transactionState.lastObservedTransactions = transactions
-        rebuildTransactionDerivedState()
-        priceAlerts = loadPersistedPriceAlerts()
-        addressBook = loadPersistedAddressBook()
-        tokenPreferences = loadPersistedTokenPreferences()
-        rebuildTokenPreferenceDerivedState()
-        livePrices = loadPersistedLivePrices()
-        dogecoinKeypoolByWalletID = loadDogecoinKeypoolState()
-        dogecoinOwnedAddressMap = loadDogecoinOwnedAddressMap()
-        chainKeypoolByChain = loadChainKeypoolState()
-        chainOwnedAddressMapByChain = loadChainOwnedAddressMap()
-        chainOperationalEventsByChain = loadChainOperationalEvents()
-        syncChainOwnedAddressManagementState()
-        applyBitcoinRuntimeConfiguration()
-        if UserDefaults.standard.object(forKey: Self.hideBalancesDefaultsKey) != nil {
-            hideBalances = UserDefaults.standard.bool(forKey: Self.hideBalancesDefaultsKey)
-        }
-        if let storedAssetDisplayDecimalsByChain = loadAssetDisplayDecimalsByChain() {
-            assetDisplayDecimalsByChain = storedAssetDisplayDecimalsByChain
-        }
-        
-        if UserDefaults.standard.object(forKey: Self.useFaceIDDefaultsKey) != nil {
-            useFaceID = UserDefaults.standard.bool(forKey: Self.useFaceIDDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.useAutoLockDefaultsKey) != nil {
-            useAutoLock = UserDefaults.standard.bool(forKey: Self.useAutoLockDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.useStrictRPCOnlyDefaultsKey) != nil {
-            useStrictRPCOnly = UserDefaults.standard.bool(forKey: Self.useStrictRPCOnlyDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.requireBiometricForSendActionsDefaultsKey) != nil {
-            requireBiometricForSendActions = UserDefaults.standard.bool(forKey: Self.requireBiometricForSendActionsDefaultsKey)
-        }
-        
-        if UserDefaults.standard.object(forKey: Self.usePriceAlertsDefaultsKey) != nil {
-            usePriceAlerts = UserDefaults.standard.bool(forKey: Self.usePriceAlertsDefaultsKey)
-        }
-
-        if UserDefaults.standard.object(forKey: Self.useTransactionStatusNotificationsDefaultsKey) != nil {
-            useTransactionStatusNotifications = UserDefaults.standard.bool(forKey: Self.useTransactionStatusNotificationsDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.useLargeMovementNotificationsDefaultsKey) != nil {
-            useLargeMovementNotifications = UserDefaults.standard.bool(forKey: Self.useLargeMovementNotificationsDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.automaticRefreshFrequencyMinutesDefaultsKey) != nil {
-            automaticRefreshFrequencyMinutes = UserDefaults.standard.integer(forKey: Self.automaticRefreshFrequencyMinutesDefaultsKey)
-        } else if let rawSyncProfile = UserDefaults.standard.string(forKey: Self.backgroundSyncProfileDefaultsKey),
-                  let profile = BackgroundSyncProfile(rawValue: rawSyncProfile) {
-            backgroundSyncProfile = profile
-            switch profile {
-            case .conservative:
-                automaticRefreshFrequencyMinutes = 10
-            case .balanced:
-                automaticRefreshFrequencyMinutes = 5
-            case .aggressive:
-                automaticRefreshFrequencyMinutes = 5
-            }
-        }
-        if UserDefaults.standard.object(forKey: Self.largeMovementAlertPercentThresholdDefaultsKey) != nil {
-            largeMovementAlertPercentThreshold = UserDefaults.standard.double(forKey: Self.largeMovementAlertPercentThresholdDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: Self.largeMovementAlertUSDThresholdDefaultsKey) != nil {
-            largeMovementAlertUSDThreshold = UserDefaults.standard.double(forKey: Self.largeMovementAlertUSDThresholdDefaultsKey)
-        }
-
-        if let storedFeePrioritySelections = UserDefaults.standard.dictionary(forKey: Self.selectedFeePriorityOptionsByChainDefaultsKey) as? [String: String] {
-            selectedFeePriorityOptionRawByChain = storedFeePrioritySelections
-        }
-        suppressWalletSideEffects = false
-        applyWalletCollectionSideEffects()
-
-        DispatchQueue.main.async {
-            UIDevice.current.isBatteryMonitoringEnabled = true
-        }
-        startNetworkPathMonitorIfNeeded()
-        resetLargeMovementAlertBaseline()
+        restorePersistedRuntimeConfigurationAndState()
 
         // Defer heavy startup work until first frame is rendered.
         Task { @MainActor in
@@ -1308,22 +1107,6 @@ class WalletStore: ObservableObject {
             startMaintenanceLoopIfNeeded()
             await refreshFiatExchangeRates()
         }
-    }
-
-    private func clearPersistedSecureDataOnFreshInstallIfNeeded() {
-        if UserDefaults.standard.bool(forKey: Self.installMarkerDefaultsKey) {
-            return
-        }
-
-        let persistedWalletIDs = storedWalletIDs()
-        for walletID in persistedWalletIDs {
-            deleteWalletSecrets(for: walletID)
-        }
-
-        SecureStore.deleteValue(for: Self.walletsAccount)
-        SecureStore.deleteValue(for: Self.coinGeckoAPIKeyAccount)
-
-        UserDefaults.standard.set(true, forKey: Self.installMarkerDefaultsKey)
     }
 
     deinit {
@@ -1338,7 +1121,7 @@ class WalletStore: ObservableObject {
 
     // Executes mutations while suppressing expensive transaction-derived side effects.
     // Used during startup/load paths to avoid N intermediate recomputations.
-    private func withSuspendedTransactionSideEffects(_ body: () -> Void) {
+    func withSuspendedTransactionSideEffects(_ body: () -> Void) {
         let previous = transactionState.suppressSideEffects
         transactionState.suppressSideEffects = true
         body()
@@ -1584,7 +1367,7 @@ class WalletStore: ObservableObject {
         return "0x" + canonicalHex
     }
 
-    private func enabledEthereumTrackedTokens() -> [EthereumSupportedToken] {
+    func enabledEthereumTrackedTokens() -> [EthereumSupportedToken] {
         enabledTokenPreferences(for: .ethereum).map { entry in
             EthereumSupportedToken(
                 name: entry.name,
@@ -1597,7 +1380,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func enabledBNBTrackedTokens() -> [EthereumSupportedToken] {
+    func enabledBNBTrackedTokens() -> [EthereumSupportedToken] {
         enabledTokenPreferences(for: .bnb).map { entry in
             EthereumSupportedToken(
                 name: entry.name,
@@ -1610,7 +1393,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func enabledArbitrumTrackedTokens() -> [EthereumSupportedToken] {
+    func enabledArbitrumTrackedTokens() -> [EthereumSupportedToken] {
         enabledTokenPreferences(for: .arbitrum).map { entry in
             EthereumSupportedToken(
                 name: entry.name,
@@ -1623,7 +1406,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func enabledOptimismTrackedTokens() -> [EthereumSupportedToken] {
+    func enabledOptimismTrackedTokens() -> [EthereumSupportedToken] {
         enabledTokenPreferences(for: .optimism).map { entry in
             EthereumSupportedToken(
                 name: entry.name,
@@ -1649,7 +1432,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func enabledHyperliquidTrackedTokens() -> [EthereumSupportedToken] {
+    func enabledHyperliquidTrackedTokens() -> [EthereumSupportedToken] {
         enabledTokenPreferences(for: .hyperliquid).map { entry in
             EthereumSupportedToken(
                 name: entry.name,
@@ -1662,7 +1445,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func enabledTronTrackedTokens() -> [TronBalanceService.TrackedTRC20Token] {
+    func enabledTronTrackedTokens() -> [TronBalanceService.TrackedTRC20Token] {
         enabledTokenPreferences(for: .tron).map { entry in
             TronBalanceService.TrackedTRC20Token(
                 symbol: entry.symbol,
@@ -1672,7 +1455,7 @@ class WalletStore: ObservableObject {
         }
     }
 
-    private func solanaTrackedTokens(includeDisabled: Bool = false) -> [String: SolanaBalanceService.KnownTokenMetadata] {
+    func solanaTrackedTokens(includeDisabled: Bool = false) -> [String: SolanaBalanceService.KnownTokenMetadata] {
         var result: [String: SolanaBalanceService.KnownTokenMetadata] = [:]
         let entries = includeDisabled ? tokenPreferences.filter { $0.chain == .solana } : enabledTokenPreferences(for: .solana)
         for entry in entries {
@@ -1687,7 +1470,7 @@ class WalletStore: ObservableObject {
         return result
     }
 
-    private func enabledSolanaTrackedTokens() -> [String: SolanaBalanceService.KnownTokenMetadata] {
+    func enabledSolanaTrackedTokens() -> [String: SolanaBalanceService.KnownTokenMetadata] {
         let configured = solanaTrackedTokens(includeDisabled: false)
         if configured.isEmpty {
             return SolanaBalanceService.knownTokenMetadataByMint
@@ -1695,7 +1478,7 @@ class WalletStore: ObservableObject {
         return configured
     }
 
-    private func enabledSuiTrackedTokens() -> [String: SuiBalanceService.KnownTokenMetadata] {
+    func enabledSuiTrackedTokens() -> [String: SuiBalanceService.KnownTokenMetadata] {
         Dictionary(
             uniqueKeysWithValues: enabledTokenPreferences(for: .sui).map { entry in
                 (
@@ -1713,7 +1496,7 @@ class WalletStore: ObservableObject {
         )
     }
 
-    private func enabledAptosTrackedTokens() -> [String: AptosBalanceService.KnownTokenMetadata] {
+    func enabledAptosTrackedTokens() -> [String: AptosBalanceService.KnownTokenMetadata] {
         Dictionary(
             uniqueKeysWithValues: enabledTokenPreferences(for: .aptos).map { entry in
                 (
@@ -1739,7 +1522,7 @@ class WalletStore: ObservableObject {
         return String(package)
     }
 
-    private func enabledNearTrackedTokens() -> [String: NearBalanceService.KnownTokenMetadata] {
+    func enabledNearTrackedTokens() -> [String: NearBalanceService.KnownTokenMetadata] {
         Dictionary(
             uniqueKeysWithValues: enabledTokenPreferences(for: .near).map { entry in
                 (
@@ -1757,7 +1540,7 @@ class WalletStore: ObservableObject {
         )
     }
 
-    private func enabledTONTrackedTokens() -> [String: TONBalanceService.KnownTokenMetadata] {
+    func enabledTONTrackedTokens() -> [String: TONBalanceService.KnownTokenMetadata] {
         Dictionary(
             uniqueKeysWithValues: enabledTokenPreferences(for: .ton).map { entry in
                 (
@@ -1775,7 +1558,7 @@ class WalletStore: ObservableObject {
         )
     }
 
-    private func isSupportedSolanaSendCoin(_ coin: Coin) -> Bool {
+    func isSupportedSolanaSendCoin(_ coin: Coin) -> Bool {
         guard coin.chainName == "Solana" else { return false }
         if coin.symbol == "SOL" {
             return true
@@ -2522,7 +2305,7 @@ func resetImportForm() {
         return nil
     }
 
-    private func customEthereumFeeConfiguration() -> EthereumCustomFeeConfiguration? {
+    func customEthereumFeeConfiguration() -> EthereumCustomFeeConfiguration? {
         guard useCustomEthereumFees else { return nil }
         guard customEthereumFeeValidationError == nil else { return nil }
         guard let maxFee = Double(customEthereumMaxFeeGwei.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -2550,7 +2333,7 @@ func resetImportForm() {
         return nil
     }
 
-    private func explicitEthereumNonce() -> Int? {
+    func explicitEthereumNonce() -> Int? {
         guard ethereumManualNonceEnabled else { return nil }
         guard customEthereumNonceValidationError == nil else { return nil }
         return Int(ethereumManualNonce.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -2665,13 +2448,13 @@ func resetImportForm() {
         await prepareEthereumReplacementContext(cancel: true)
     }
 
-    private func isCancelledRequest(_ error: Error) -> Bool {
+    func isCancelledRequest(_ error: Error) -> Bool {
         if error is CancellationError { return true }
         if let urlError = error as? URLError, urlError.code == .cancelled { return true }
         return false
     }
 
-    private func mapEthereumSendError(_ error: Error) -> String {
+    func mapEthereumSendError(_ error: Error) -> String {
         let message = error.localizedDescription.lowercased()
 
         if message.contains("nonce too low") {
@@ -2723,11 +2506,11 @@ func resetImportForm() {
         }
     }
 
-    private func isEVMChain(_ chainName: String) -> Bool {
+    func isEVMChain(_ chainName: String) -> Bool {
         evmChainContext(for: chainName) != nil
     }
 
-    private func configuredEVMRPCEndpointURL(for chainName: String) -> URL? {
+    func configuredEVMRPCEndpointURL(for chainName: String) -> URL? {
         switch chainName {
         case "Ethereum":
             return configuredEthereumRPCEndpointURL()
@@ -2744,7 +2527,7 @@ func resetImportForm() {
         }
     }
 
-    private func supportedEVMToken(for coin: Coin) -> EthereumSupportedToken? {
+    func supportedEVMToken(for coin: Coin) -> EthereumSupportedToken? {
         guard let chain = evmChainContext(for: coin.chainName) else {
             return nil
         }
@@ -2789,7 +2572,7 @@ func resetImportForm() {
         return chainTokens.first { $0.symbol == coin.symbol }
     }
 
-    private func isValidDogecoinAddressForPolicy(
+    func isValidDogecoinAddressForPolicy(
         _ address: String,
         networkMode: DogecoinNetworkMode? = nil
     ) -> Bool {
@@ -2869,7 +2652,7 @@ func resetImportForm() {
         }
     }
 
-    private func isENSNameCandidate(_ value: String) -> Bool {
+    func isENSNameCandidate(_ value: String) -> Bool {
         let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return normalized.hasSuffix(".eth")
             && !normalized.contains(" ")
@@ -2877,7 +2660,7 @@ func resetImportForm() {
     }
 
     // Resolves final EVM recipient address, including optional ENS resolution.
-    private func resolveEVMRecipientAddress(
+    func resolveEVMRecipientAddress(
         input: String,
         for chainName: String
     ) async throws -> (address: String, usedENS: Bool) {
@@ -2906,7 +2689,7 @@ func resetImportForm() {
         return (resolved, true)
     }
 
-    private func evmRecipientPreflightReasons(
+    func evmRecipientPreflightReasons(
         holding: Coin,
         chain: EVMChainContext,
         destinationAddress: String
@@ -2946,7 +2729,7 @@ func resetImportForm() {
     }
 
     // Produces explainable risk flags for the confirmation gate in send flow.
-    private func evaluateHighRiskSendReasons(
+    func evaluateHighRiskSendReasons(
         wallet: ImportedWallet,
         holding: Coin,
         amount: Double,
@@ -3202,430 +2985,6 @@ func resetImportForm() {
 
     func removeAddressBookEntry(id: UUID) {
         addressBook.removeAll { $0.id == id }
-    }
-
-    // Hard reset flow used for security/privacy resets.
-    // This removes Keychain secrets, UserDefaults, local database history, in-memory caches,
-    // and runtime state so a re-import starts from a clean application baseline.
-    func resetWalletData() async {
-        await resetSelectedData(scopes: Set(ResetScope.allCases))
-    }
-
-    func resetSelectedData(scopes: Set<ResetScope>) async {
-        guard !scopes.isEmpty else { return }
-        guard await authenticateForSensitiveAction(
-            reason: "Authenticate to reset wallet data",
-            allowWhenAuthenticationUnavailable: true
-        ) else {
-            return
-        }
-
-        if scopes.contains(.walletsAndSecrets) {
-            resetWalletsAndSecretsState()
-        }
-        if scopes.contains(.historyAndCache) || scopes.contains(.walletsAndSecrets) {
-            resetHistoryAndCacheState()
-        }
-        if scopes.contains(.alertsAndContacts) {
-            resetAlertsAndContactsState()
-        }
-        if scopes.contains(.settingsAndEndpoints) {
-            resetSettingsAndEndpointsState()
-        }
-        if scopes.contains(.dashboardCustomization) {
-            resetDashboardCustomizationState()
-        }
-        if scopes.contains(.providerState) {
-            await resetProviderState()
-        }
-
-        if scopes.contains(.walletsAndSecrets) || scopes.contains(.historyAndCache) {
-            clearNetworkAndTransportCaches()
-            DogecoinWalletEngine.resetUTXOCache()
-        }
-
-        if scopes.contains(.walletsAndSecrets) {
-        }
-        UserDefaults.standard.set(true, forKey: Self.installMarkerDefaultsKey)
-    }
-
-    private func resetWalletsAndSecretsState() {
-        let existingWalletIDs = wallets.map(\.id)
-        existingWalletIDs.forEach {
-            deleteWalletSecrets(for: $0)
-        }
-        SecureStore.deleteValue(for: Self.walletsAccount)
-        SecureStore.deleteValue(for: Self.walletsAccount)
-        UserDefaults.standard.removeObject(forKey: Self.walletsAccount)
-        wallets = []
-        dogecoinKeypoolByWalletID = [:]
-        dogecoinOwnedAddressMap = [:]
-        chainKeypoolByChain = [:]
-        chainOwnedAddressMapByChain = [:]
-        discoveredDogecoinAddressesByWallet = [:]
-        discoveredUTXOAddressesByChain = [:]
-        receiveWalletID = ""
-        receiveChainName = ""
-        receiveHoldingKey = ""
-        receiveResolvedAddress = ""
-        isResolvingReceiveAddress = false
-        walletPendingDeletion = nil
-        editingWalletID = nil
-        sendWalletID = ""
-        sendHoldingKey = ""
-        sendAmount = ""
-        sendAddress = ""
-        sendError = nil
-        sendDestinationRiskWarning = nil
-        sendDestinationInfoMessage = nil
-        pendingHighRiskSendReasons = []
-        isShowingHighRiskSendConfirmation = false
-        isCheckingSendDestinationBalance = false
-        clearSendVerificationNotice()
-        useCustomEthereumFees = false
-        customEthereumMaxFeeGwei = ""
-        customEthereumPriorityFeeGwei = ""
-        sendAdvancedMode = false
-        sendUTXOMaxInputCount = 0
-        sendEnableRBF = true
-        sendEnableCPFP = false
-        sendLitecoinChangeStrategy = .derivedChange
-        ethereumManualNonceEnabled = false
-        ethereumManualNonce = ""
-        isPreparingEthereumReplacementContext = false
-        lastSentTransaction = nil
-        bitcoinSendPreview = nil
-        litecoinSendPreview = nil
-        ethereumSendPreview = nil
-        bitcoinCashSendPreview = nil
-        dogecoinSendPreview = nil
-        tronSendPreview = nil
-        solanaSendPreview = nil
-        xrpSendPreview = nil
-        moneroSendPreview = nil
-        isSendingBitcoin = false
-        isSendingBitcoinCash = false
-        isSendingLitecoin = false
-        isSendingDogecoin = false
-        isSendingEthereum = false
-        isSendingTron = false
-        isSendingSolana = false
-        isSendingXRP = false
-        isSendingMonero = false
-        isPreparingEthereumSend = false
-        isPreparingDogecoinSend = false
-        isPreparingTronSend = false
-        isPreparingSolanaSend = false
-        isPreparingXRPSend = false
-        isPreparingMoneroSend = false
-        pendingEthereumSendPreviewRefresh = false
-        pendingDogecoinSendPreviewRefresh = false
-        pendingDogecoinSelfSendConfirmation = nil
-        activeEthereumSendWalletIDs = []
-        lastSendDestinationProbeKey = nil
-        lastSendDestinationProbeWarning = nil
-        lastSendDestinationProbeInfoMessage = nil
-        cachedResolvedENSAddresses = [:]
-        bypassHighRiskSendConfirmation = false
-        dogecoinStatusTrackingByTransactionID = [:]
-        isShowingWalletImporter = false
-        isShowingSendSheet = false
-        isShowingReceiveSheet = false
-        importError = nil
-        isImportingWallet = false
-        cancelWalletImport()
-    }
-
-    private func resetHistoryAndCacheState() {
-        HistoryDatabaseStore.shared.hardResetStorage()
-        UserDefaults.standard.removeObject(forKey: Self.chainSyncStateDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.operationalLogsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.dogecoinKeypoolDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.dogecoinOwnedAddressMapDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.chainKeypoolDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.chainOwnedAddressMapDefaultsKey)
-        transactions = []
-        bitcoinHistoryCursorByWallet = [:]
-        exhaustedBitcoinHistoryWalletIDs = []
-        bitcoinCashHistoryCursorByWallet = [:]
-        exhaustedBitcoinCashHistoryWalletIDs = []
-        bitcoinSVHistoryCursorByWallet = [:]
-        exhaustedBitcoinSVHistoryWalletIDs = []
-        litecoinHistoryCursorByWallet = [:]
-        exhaustedLitecoinHistoryWalletIDs = []
-        dogecoinHistoryCursorByWallet = [:]
-        exhaustedDogecoinHistoryWalletIDs = []
-        ethereumHistoryPageByWallet = [:]
-        exhaustedEthereumHistoryWalletIDs = []
-        arbitrumHistoryPageByWallet = [:]
-        exhaustedArbitrumHistoryWalletIDs = []
-        optimismHistoryPageByWallet = [:]
-        exhaustedOptimismHistoryWalletIDs = []
-        bnbHistoryPageByWallet = [:]
-        exhaustedBNBHistoryWalletIDs = []
-        hyperliquidHistoryPageByWallet = [:]
-        exhaustedHyperliquidHistoryWalletIDs = []
-        tronHistoryCursorByWallet = [:]
-        exhaustedTronHistoryWalletIDs = []
-        bitcoinSelfTestResults = []
-        bitcoinSelfTestsLastRunAt = nil
-        bitcoinCashSelfTestResults = []
-        bitcoinCashSelfTestsLastRunAt = nil
-        bitcoinSVSelfTestResults = []
-        bitcoinSVSelfTestsLastRunAt = nil
-        litecoinSelfTestResults = []
-        litecoinSelfTestsLastRunAt = nil
-        dogecoinSelfTestResults = []
-        dogecoinSelfTestsLastRunAt = nil
-        dogecoinHistoryDiagnosticsByWallet = [:]
-        dogecoinHistoryDiagnosticsLastUpdatedAt = nil
-        dogecoinEndpointHealthResults = []
-        dogecoinEndpointHealthLastUpdatedAt = nil
-        ethereumSelfTestResults = []
-        ethereumSelfTestsLastRunAt = nil
-        ethereumHistoryDiagnosticsByWallet = [:]
-        ethereumHistoryDiagnosticsLastUpdatedAt = nil
-        ethereumEndpointHealthResults = []
-        ethereumEndpointHealthLastUpdatedAt = nil
-        arbitrumHistoryDiagnosticsByWallet = [:]
-        arbitrumHistoryDiagnosticsLastUpdatedAt = nil
-        arbitrumEndpointHealthResults = []
-        arbitrumEndpointHealthLastUpdatedAt = nil
-        optimismHistoryDiagnosticsByWallet = [:]
-        optimismHistoryDiagnosticsLastUpdatedAt = nil
-        optimismEndpointHealthResults = []
-        optimismEndpointHealthLastUpdatedAt = nil
-        etcHistoryDiagnosticsByWallet = [:]
-        etcHistoryDiagnosticsLastUpdatedAt = nil
-        etcEndpointHealthResults = []
-        etcEndpointHealthLastUpdatedAt = nil
-        bnbHistoryDiagnosticsByWallet = [:]
-        bnbHistoryDiagnosticsLastUpdatedAt = nil
-        bnbEndpointHealthResults = []
-        bnbEndpointHealthLastUpdatedAt = nil
-        avalancheHistoryDiagnosticsByWallet = [:]
-        avalancheHistoryDiagnosticsLastUpdatedAt = nil
-        avalancheEndpointHealthResults = []
-        avalancheEndpointHealthLastUpdatedAt = nil
-        hyperliquidHistoryDiagnosticsByWallet = [:]
-        hyperliquidHistoryDiagnosticsLastUpdatedAt = nil
-        hyperliquidEndpointHealthResults = []
-        hyperliquidEndpointHealthLastUpdatedAt = nil
-        tronHistoryDiagnosticsByWallet = [:]
-        tronHistoryDiagnosticsLastUpdatedAt = nil
-        tronEndpointHealthResults = []
-        tronEndpointHealthLastUpdatedAt = nil
-        solanaHistoryDiagnosticsByWallet = [:]
-        solanaHistoryDiagnosticsLastUpdatedAt = nil
-        solanaEndpointHealthResults = []
-        solanaEndpointHealthLastUpdatedAt = nil
-        xrpHistoryDiagnosticsByWallet = [:]
-        xrpHistoryDiagnosticsLastUpdatedAt = nil
-        xrpEndpointHealthResults = []
-        xrpEndpointHealthLastUpdatedAt = nil
-        moneroHistoryDiagnosticsByWallet = [:]
-        moneroHistoryDiagnosticsLastUpdatedAt = nil
-        moneroEndpointHealthResults = []
-        moneroEndpointHealthLastUpdatedAt = nil
-        suiHistoryDiagnosticsByWallet = [:]
-        suiHistoryDiagnosticsLastUpdatedAt = nil
-        suiEndpointHealthResults = []
-        suiEndpointHealthLastUpdatedAt = nil
-        nearHistoryDiagnosticsByWallet = [:]
-        nearHistoryDiagnosticsLastUpdatedAt = nil
-        nearEndpointHealthResults = []
-        nearEndpointHealthLastUpdatedAt = nil
-        polkadotHistoryDiagnosticsByWallet = [:]
-        polkadotHistoryDiagnosticsLastUpdatedAt = nil
-        polkadotEndpointHealthResults = []
-        polkadotEndpointHealthLastUpdatedAt = nil
-        cardanoHistoryDiagnosticsByWallet = [:]
-        cardanoHistoryDiagnosticsLastUpdatedAt = nil
-        cardanoEndpointHealthResults = []
-        cardanoEndpointHealthLastUpdatedAt = nil
-        bitcoinCashHistoryDiagnosticsByWallet = [:]
-        bitcoinCashHistoryDiagnosticsLastUpdatedAt = nil
-        bitcoinCashEndpointHealthResults = []
-        bitcoinCashEndpointHealthLastUpdatedAt = nil
-        bitcoinSVHistoryDiagnosticsByWallet = [:]
-        bitcoinSVHistoryDiagnosticsLastUpdatedAt = nil
-        bitcoinSVEndpointHealthResults = []
-        bitcoinSVEndpointHealthLastUpdatedAt = nil
-        bitcoinHistoryDiagnosticsByWallet = [:]
-        bitcoinHistoryDiagnosticsLastUpdatedAt = nil
-        bitcoinEndpointHealthResults = []
-        bitcoinEndpointHealthLastUpdatedAt = nil
-        litecoinHistoryDiagnosticsByWallet = [:]
-        litecoinHistoryDiagnosticsLastUpdatedAt = nil
-        litecoinEndpointHealthResults = []
-        litecoinEndpointHealthLastUpdatedAt = nil
-        diagnostics.chainDegradedMessages = [:]
-        diagnostics.lastGoodChainSyncByName = [:]
-        chainOperationalEventsByChain = [:]
-        diagnostics.clearOperationalLogs()
-        isRunningBitcoinSelfTests = false
-        isRunningBitcoinCashSelfTests = false
-        isRunningBitcoinSVSelfTests = false
-        isRunningLitecoinSelfTests = false
-        isRunningDogecoinSelfTests = false
-        isRunningDogecoinHistoryDiagnostics = false
-        isCheckingDogecoinEndpointHealth = false
-        isRunningEthereumSelfTests = false
-        isRunningEthereumHistoryDiagnostics = false
-        isCheckingEthereumEndpointHealth = false
-        isRunningArbitrumHistoryDiagnostics = false
-        isCheckingArbitrumEndpointHealth = false
-        isRunningOptimismHistoryDiagnostics = false
-        isCheckingOptimismEndpointHealth = false
-        isRunningETCHistoryDiagnostics = false
-        isCheckingETCEndpointHealth = false
-        isRunningBNBHistoryDiagnostics = false
-        isCheckingBNBEndpointHealth = false
-        isRunningAvalancheHistoryDiagnostics = false
-        isCheckingAvalancheEndpointHealth = false
-        isRunningHyperliquidHistoryDiagnostics = false
-        isCheckingHyperliquidEndpointHealth = false
-        isRunningTronHistoryDiagnostics = false
-        isCheckingTronEndpointHealth = false
-        isRunningSolanaHistoryDiagnostics = false
-        isCheckingSolanaEndpointHealth = false
-        isRunningXRPHistoryDiagnostics = false
-        isCheckingXRPEndpointHealth = false
-        isRunningMoneroHistoryDiagnostics = false
-        isCheckingMoneroEndpointHealth = false
-        isRunningSuiHistoryDiagnostics = false
-        isCheckingSuiEndpointHealth = false
-        isRunningCardanoHistoryDiagnostics = false
-        isCheckingCardanoEndpointHealth = false
-        isRunningBitcoinHistoryDiagnostics = false
-        isCheckingBitcoinEndpointHealth = false
-        isRunningLitecoinHistoryDiagnostics = false
-        isCheckingLitecoinEndpointHealth = false
-        isLoadingMoreOnChainHistory = false
-        tronLastSendErrorDetails = nil
-        tronLastSendErrorAt = nil
-        lastImportedDiagnosticsBundle = nil
-        lastPendingTransactionRefreshAt = nil
-        isRefreshingLivePrices = false
-        isRefreshingChainBalances = false
-        allowsBalanceNetworkRefresh = false
-        isRefreshingPendingTransactions = false
-        lastLivePriceRefreshAt = nil
-        lastChainBalanceRefreshAt = nil
-        lastHistoryRefreshAtByChain = [:]
-        lastObservedPortfolioTotalUSD = nil
-        isRunningBitcoinRescan = false
-        bitcoinRescanLastRunAt = nil
-        isRunningBitcoinCashRescan = false
-        bitcoinCashRescanLastRunAt = nil
-        isRunningBitcoinSVRescan = false
-        bitcoinSVRescanLastRunAt = nil
-        isRunningLitecoinRescan = false
-        litecoinRescanLastRunAt = nil
-        isRunningDogecoinRescan = false
-        dogecoinRescanLastRunAt = nil
-        persistTransactionsFullSync()
-        rebuildNormalizedHistoryIndex()
-    }
-
-    private func resetAlertsAndContactsState() {
-        UserDefaults.standard.removeObject(forKey: Self.priceAlertsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.addressBookDefaultsKey)
-        priceAlerts = []
-        addressBook = []
-    }
-
-    private func resetDashboardCustomizationState() {
-        resetPinnedDashboardAssets()
-    }
-
-    private func resetSettingsAndEndpointsState() {
-        SecureStore.deleteValue(for: Self.coinGeckoAPIKeyAccount)
-        UserDefaults.standard.removeObject(forKey: Self.tokenPreferencesDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.pricingProviderDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.selectedFiatCurrencyDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.fiatRateProviderDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.fiatRatesFromUSDDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.livePricesDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.ethereumRPCEndpointDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.etherscanAPIKeyDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.ethereumNetworkModeDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: MoneroBalanceService.backendBaseURLDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: MoneroBalanceService.backendAPIKeyDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.bitcoinNetworkModeDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.bitcoinEsploraEndpointsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.bitcoinStopGapDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.bitcoinFeePriorityDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.dogecoinFeePriorityDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.selectedFeePriorityOptionsByChainDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.hideBalancesDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.assetDisplayDecimalsByChainDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.useFaceIDDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.useAutoLockDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.useStrictRPCOnlyDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.requireBiometricForSendActionsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.usePriceAlertsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.useTransactionStatusNotificationsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.useLargeMovementNotificationsDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.automaticRefreshFrequencyMinutesDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.backgroundSyncProfileDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.largeMovementAlertPercentThresholdDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: Self.largeMovementAlertUSDThresholdDefaultsKey)
-        UserDefaults.standard.removeObject(forKey: TokenIconPreferenceStore.defaultsKey)
-        UserDefaults.standard.removeObject(forKey: TokenIconPreferenceStore.customImageRevisionDefaultsKey)
-
-        TokenIconImageStore.removeAllImages()
-        tokenPreferences = ChainTokenRegistryEntry.builtIn.map(\.tokenPreferenceEntry)
-        livePrices = [:]
-        quoteRefreshError = nil
-        fiatRatesRefreshError = nil
-        pricingProvider = .coinGecko
-        selectedFiatCurrency = .usd
-        fiatRateProvider = .openER
-        assetDisplayDecimalsByChain = defaultAssetDisplayDecimalsByChain()
-        coinGeckoAPIKey = ""
-        ethereumRPCEndpoint = ""
-        etherscanAPIKey = ""
-        ethereumNetworkMode = .mainnet
-        moneroBackendBaseURL = ""
-        moneroBackendAPIKey = ""
-        bitcoinNetworkMode = .mainnet
-        bitcoinEsploraEndpoints = ""
-        bitcoinStopGap = 10
-        bitcoinFeePriority = .normal
-        dogecoinFeePriority = .normal
-        selectedFeePriorityOptionRawByChain = [:]
-        hideBalances = false
-        useFaceID = true
-        useAutoLock = false
-        useStrictRPCOnly = false
-        requireBiometricForSendActions = true
-        usePriceAlerts = true
-        useTransactionStatusNotifications = true
-        useLargeMovementNotifications = true
-        automaticRefreshFrequencyMinutes = 5
-        backgroundSyncProfile = .balanced
-        largeMovementAlertPercentThreshold = 10
-        largeMovementAlertUSDThreshold = 50
-    }
-
-    private func resetProviderState() async {
-        await SpectraNetworkRouter.shared.resetToDefault()
-        clearNetworkAndTransportCaches()
-        DogecoinWalletEngine.resetUTXOCache()
-    }
-
-    // Clears URL/network-level caches that can leak stale RPC/API responses across resets.
-    private func clearNetworkAndTransportCaches() {
-        URLCache.shared.removeAllCachedResponses()
-        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
-
-        let credentialStorage = URLCredentialStorage.shared
-        for (protectionSpace, credentialsByUser) in credentialStorage.allCredentials {
-            for credential in credentialsByUser.values {
-                credentialStorage.remove(credential, for: protectionSpace)
-            }
-        }
     }
 
     func runBitcoinSelfTests() {
@@ -4010,7 +3369,7 @@ func resetImportForm() {
     }
 
     // Starts one network monitor used to gate maintenance tasks and degraded-mode messaging.
-    private func startNetworkPathMonitorIfNeeded() {
+    func startNetworkPathMonitorIfNeeded() {
 #if canImport(Network)
         networkPathMonitor.pathUpdateHandler = { [weak self] path in
             let reachable = path.status == .satisfied
@@ -4089,7 +3448,7 @@ func resetImportForm() {
         await performBackgroundMaintenanceTick()
     }
 
-    private func authenticateForSensitiveAction(
+    func authenticateForSensitiveAction(
         reason: String,
         allowWhenAuthenticationUnavailable: Bool = false
     ) async -> Bool {
@@ -4491,11 +3850,11 @@ func resetImportForm() {
         }
     }
 
-    private func walletDerivationPath(for wallet: ImportedWallet, chain: SeedDerivationChain) -> String {
+    func walletDerivationPath(for wallet: ImportedWallet, chain: SeedDerivationChain) -> String {
         derivationResolution(for: wallet, chain: chain).normalizedPath
     }
 
-    private func derivationAccount(for wallet: ImportedWallet, chain: SeedDerivationChain) -> UInt32 {
+    func derivationAccount(for wallet: ImportedWallet, chain: SeedDerivationChain) -> UInt32 {
         derivationResolution(for: wallet, chain: chain).accountIndex
     }
 
@@ -4503,11 +3862,11 @@ func resetImportForm() {
         chain.resolve(path: wallet.seedDerivationPaths.path(for: chain))
     }
 
-    private func bitcoinNetworkMode(for wallet: ImportedWallet) -> BitcoinNetworkMode {
+    func bitcoinNetworkMode(for wallet: ImportedWallet) -> BitcoinNetworkMode {
         wallet.bitcoinNetworkMode
     }
 
-    private func dogecoinNetworkMode(for wallet: ImportedWallet) -> DogecoinNetworkMode {
+    func dogecoinNetworkMode(for wallet: ImportedWallet) -> DogecoinNetworkMode {
         wallet.dogecoinNetworkMode
     }
 
@@ -4568,336 +3927,87 @@ func resetImportForm() {
         return displayChainTitle(for: transaction.chainName)
     }
 
-    private func solanaDerivationPreference(for wallet: ImportedWallet) -> SolanaWalletEngine.DerivationPreference {
+    func solanaDerivationPreference(for wallet: ImportedWallet) -> SolanaWalletEngine.DerivationPreference {
         derivationResolution(for: wallet, chain: .solana).flavor == .legacy ? .legacy : .standard
     }
 
     private func resolvedEthereumAddress(for wallet: ImportedWallet) -> String? {
-        resolvedEVMAddress(for: wallet, chainName: "Ethereum")
+        WalletDerivationLayer.resolvedEthereumAddress(for: wallet, using: self)
     }
 
     private func resolvedBitcoinAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id) {
-            if let derivedAddress = try? BitcoinWalletEngine.derivedAddress(
-                for: wallet.id,
-                seedPhrase: seedPhrase,
-                derivationPath: walletDerivationPath(for: wallet, chain: .bitcoin)
-            ),
-               AddressValidation.isValidBitcoinAddress(derivedAddress, networkMode: bitcoinNetworkMode(for: wallet)) {
-                return derivedAddress
-            }
-        }
-        if let bitcoinAddress = wallet.bitcoinAddress,
-           AddressValidation.isValidBitcoinAddress(bitcoinAddress, networkMode: bitcoinNetworkMode(for: wallet)) {
-            return bitcoinAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+        WalletDerivationLayer.resolvedBitcoinAddress(for: wallet, using: self)
     }
 
-    private func resolvedEVMAddress(for wallet: ImportedWallet, chainName: String) -> String? {
-        guard isEVMChain(chainName) else { return nil }
-        guard let chain = evmChainContext(for: chainName) else { return nil }
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivationChain = evmSeedDerivationChain(for: chainName),
-           let derivedAddress = try? EthereumWalletEngine.derivedAddress(
-                for: seedPhrase,
-                account: derivationAccount(for: wallet, chain: derivationChain),
-                chain: chain,
-                derivationPath: walletDerivationPath(for: wallet, chain: derivationChain)
-           ) {
-            return derivedAddress
-        }
-        if let ethereumAddress = wallet.ethereumAddress,
-           !ethereumAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return EthereumWalletEngine.normalizeAddress(ethereumAddress)
-        }
-        return nil
+    func resolvedEVMAddress(for wallet: ImportedWallet, chainName: String) -> String? {
+        WalletDerivationLayer.resolvedEVMAddress(for: wallet, chainName: chainName, using: self)
     }
 
-    private func evmSeedDerivationChain(for chainName: String) -> SeedDerivationChain? {
-        switch chainName {
-        case "Ethereum":
-            return .ethereum
-        case "Ethereum Classic":
-            return .ethereumClassic
-        case "Arbitrum":
-            return .arbitrum
-        case "BNB Chain":
-            return .ethereum
-        case "Avalanche":
-            return .avalanche
-        case "Hyperliquid":
-            return .hyperliquid
-        default:
-            return nil
-        }
+    func resolvedTronAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedTronAddress(for: wallet, using: self)
     }
 
-    private func resolvedTronAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? Self.deriveTronAddress(seedPhrase: seedPhrase, wallet: wallet),
-           AddressValidation.isValidTronAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let tronAddress = wallet.tronAddress,
-           AddressValidation.isValidTronAddress(tronAddress) {
-            return tronAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedSolanaAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedSolanaAddress(for: wallet, using: self)
     }
 
-    private func resolvedSolanaAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? SolanaWalletEngine.derivedAddress(
-                for: seedPhrase,
-            preference: solanaDerivationPreference(for: wallet),
-            account: derivationAccount(for: wallet, chain: .solana)
-           ),
-           AddressValidation.isValidSolanaAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let solanaAddress = wallet.solanaAddress,
-           AddressValidation.isValidSolanaAddress(solanaAddress) {
-            return solanaAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedSuiAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedSuiAddress(for: wallet, using: self)
     }
 
-    private func resolvedSuiAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? SuiWalletEngine.derivedAddress(
-            for: seedPhrase,
-            account: derivationAccount(for: wallet, chain: .sui)
-           ),
-           AddressValidation.isValidSuiAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let suiAddress = wallet.suiAddress,
-           AddressValidation.isValidSuiAddress(suiAddress) {
-            return suiAddress.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        }
-        return nil
+    func resolvedAptosAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedAptosAddress(for: wallet, using: self)
     }
 
-    private func resolvedAptosAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? AptosWalletEngine.derivedAddress(
-            for: seedPhrase,
-            account: derivationAccount(for: wallet, chain: .aptos)
-           ),
-           AddressValidation.isValidAptosAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let aptosAddress = wallet.aptosAddress,
-           AddressValidation.isValidAptosAddress(aptosAddress) {
-            let trimmed = aptosAddress.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return trimmed.hasPrefix("0x") ? trimmed : "0x\(trimmed)"
-        }
-        return nil
+    func resolvedTONAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedTONAddress(for: wallet, using: self)
     }
 
-    private func resolvedTONAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? TONWalletEngine.derivedAddress(
-            for: seedPhrase,
-            account: derivationAccount(for: wallet, chain: .ton)
-           ),
-           AddressValidation.isValidTONAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let tonAddress = wallet.tonAddress,
-           AddressValidation.isValidTONAddress(tonAddress) {
-            return tonAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedICPAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedICPAddress(for: wallet, using: self)
     }
 
-    private func resolvedICPAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? ICPWalletEngine.derivedAddress(
-            for: seedPhrase,
-            derivationPath: wallet.seedDerivationPaths.internetComputer
-           ),
-           AddressValidation.isValidICPAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let icpAddress = wallet.icpAddress,
-           AddressValidation.isValidICPAddress(icpAddress) {
-            return icpAddress.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        }
-        return nil
+    func resolvedNearAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedNearAddress(for: wallet, using: self)
     }
 
-    private func resolvedNearAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? NearWalletEngine.derivedAddress(
-            for: seedPhrase,
-            account: derivationAccount(for: wallet, chain: .near)
-           ),
-           AddressValidation.isValidNearAddress(derivedAddress) {
-            return derivedAddress.lowercased()
-        }
-
-        if let nearAddress = wallet.nearAddress,
-           AddressValidation.isValidNearAddress(nearAddress) {
-            return nearAddress
-                .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
-                .lowercased()
-        }
-        return nil
+    func resolvedPolkadotAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedPolkadotAddress(for: wallet, using: self)
     }
 
-    private func resolvedPolkadotAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? PolkadotWalletEngine.derivedAddress(
-            for: seedPhrase,
-            derivationPath: wallet.seedDerivationPaths.polkadot
-           ),
-           AddressValidation.isValidPolkadotAddress(derivedAddress) {
-            return derivedAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        if let polkadotAddress = wallet.polkadotAddress,
-           AddressValidation.isValidPolkadotAddress(polkadotAddress) {
-            return polkadotAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedStellarAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedStellarAddress(for: wallet, using: self)
     }
 
-    private func resolvedStellarAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? StellarWalletEngine.derivedAddress(
-            for: seedPhrase,
-            derivationPath: wallet.seedDerivationPaths.stellar
-           ),
-           AddressValidation.isValidStellarAddress(derivedAddress) {
-            return derivedAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        if let stellarAddress = wallet.stellarAddress,
-           AddressValidation.isValidStellarAddress(stellarAddress) {
-            return stellarAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedCardanoAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedCardanoAddress(for: wallet, using: self)
     }
 
-    private func resolvedCardanoAddress(for wallet: ImportedWallet) -> String? {
-        if let cardanoAddress = wallet.cardanoAddress,
-           AddressValidation.isValidCardanoAddress(cardanoAddress) {
-            return cardanoAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? CardanoWalletEngine.derivedAddress(
-            for: seedPhrase,
-            derivationPath: walletDerivationPath(for: wallet, chain: .cardano)
-           ),
-           AddressValidation.isValidCardanoAddress(derivedAddress) {
-            return derivedAddress
-        }
-        return nil
+    func resolvedXRPAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedXRPAddress(for: wallet, using: self)
     }
 
-    private func resolvedXRPAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? XRPWalletEngine.derivedAddress(
-            for: seedPhrase,
-            account: derivationAccount(for: wallet, chain: .xrp)
-           ),
-           AddressValidation.isValidXRPAddress(derivedAddress) {
-            return derivedAddress
-        }
-
-        if let xrpAddress = wallet.xrpAddress,
-           AddressValidation.isValidXRPAddress(xrpAddress) {
-            return xrpAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedMoneroAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedMoneroAddress(for: wallet)
     }
 
-    private func resolvedMoneroAddress(for wallet: ImportedWallet) -> String? {
-        if let moneroAddress = wallet.moneroAddress,
-           AddressValidation.isValidMoneroAddress(moneroAddress) {
-            return moneroAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedDogecoinAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedDogecoinAddress(for: wallet, using: self)
     }
 
-    private func resolvedDogecoinAddress(for wallet: ImportedWallet) -> String? {
-        let networkMode = dogecoinNetworkMode(for: wallet)
-        if let seedPhrase = storedSeedPhrase(for: wallet.id),
-           let derivedAddress = try? DogecoinWalletEngine.derivedAddress(
-            for: seedPhrase,
-            networkMode: networkMode,
-            account: Int(derivationAccount(for: wallet, chain: .dogecoin))
-           ),
-           isValidDogecoinAddressForPolicy(derivedAddress, networkMode: networkMode) {
-            return derivedAddress
-        }
-        if let dogecoinAddress = wallet.dogecoinAddress,
-           isValidDogecoinAddressForPolicy(dogecoinAddress, networkMode: networkMode) {
-            return dogecoinAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedLitecoinAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedLitecoinAddress(for: wallet, using: self)
     }
 
-    private func resolvedLitecoinAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id) {
-            if let derivedAddress = try? LitecoinWalletEngine.derivedAddress(
-                for: seedPhrase,
-                derivationPath: walletDerivationPath(for: wallet, chain: .litecoin)
-            ),
-               AddressValidation.isValidLitecoinAddress(derivedAddress) {
-                return derivedAddress
-            }
-        }
-        if let litecoinAddress = wallet.litecoinAddress,
-           AddressValidation.isValidLitecoinAddress(litecoinAddress) {
-            return litecoinAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedBitcoinCashAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedBitcoinCashAddress(for: wallet, using: self)
     }
 
-    private func resolvedBitcoinCashAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id) {
-            if let derivedAddress = try? BitcoinCashWalletEngine.derivedAddress(
-                for: seedPhrase,
-                derivationPath: walletDerivationPath(for: wallet, chain: .bitcoinCash)
-            ),
-               AddressValidation.isValidBitcoinCashAddress(derivedAddress) {
-                return derivedAddress
-            }
-        }
-        if let bitcoinCashAddress = wallet.bitcoinCashAddress,
-           AddressValidation.isValidBitcoinCashAddress(bitcoinCashAddress) {
-            return bitcoinCashAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
+    func resolvedBitcoinSVAddress(for wallet: ImportedWallet) -> String? {
+        WalletDerivationLayer.resolvedBitcoinSVAddress(for: wallet, using: self)
     }
 
-    private func resolvedBitcoinSVAddress(for wallet: ImportedWallet) -> String? {
-        if let seedPhrase = storedSeedPhrase(for: wallet.id) {
-            if let derivedAddress = try? BitcoinSVWalletEngine.derivedAddress(
-                for: seedPhrase,
-                derivationPath: walletDerivationPath(for: wallet, chain: .bitcoinSV)
-            ),
-               AddressValidation.isValidBitcoinSVAddress(derivedAddress) {
-                return derivedAddress
-            }
-        }
-        if let bitcoinSVAddress = wallet.bitcoinSVAddress,
-           AddressValidation.isValidBitcoinSVAddress(bitcoinSVAddress) {
-            return bitcoinSVAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return nil
-    }
-
-    private func walletWithResolvedDogecoinAddress(_ wallet: ImportedWallet) -> ImportedWallet {
+    func walletWithResolvedDogecoinAddress(_ wallet: ImportedWallet) -> ImportedWallet {
         let resolvedAddress = resolvedDogecoinAddress(for: wallet) ?? wallet.dogecoinAddress
         return ImportedWallet(
             id: wallet.id,
@@ -4929,7 +4039,7 @@ func resetImportForm() {
         )
     }
 
-    private func knownDogecoinAddresses(for wallet: ImportedWallet) -> [String] {
+    func knownDogecoinAddresses(for wallet: ImportedWallet) -> [String] {
         var ordered: [String] = []
         var seen: Set<String> = []
         let networkMode = wallet.dogecoinNetworkMode
@@ -4968,7 +4078,7 @@ func resetImportForm() {
         return ordered
     }
 
-    private func parseDogecoinDerivationIndex(path: String?, expectedPrefix: String) -> Int? {
+    func parseDogecoinDerivationIndex(path: String?, expectedPrefix: String) -> Int? {
         guard let path, path.hasPrefix(expectedPrefix) else { return nil }
         let suffix = String(path.dropFirst(expectedPrefix.count))
         return Int(suffix)
@@ -5463,7 +4573,7 @@ func resetImportForm() {
         address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
-    private func registerDogecoinOwnedAddress(
+    func registerDogecoinOwnedAddress(
         address: String?,
         walletID: UUID?,
         derivationPath: String?,
@@ -5820,7 +4930,7 @@ func resetImportForm() {
         return reserved
     }
 
-    private func reserveDogecoinChangeIndex(for wallet: ImportedWallet) -> Int {
+    func reserveDogecoinChangeIndex(for wallet: ImportedWallet) -> Int {
         var state = keypoolState(for: wallet)
         let reserved = max(state.nextChangeIndex, 0)
         state.nextChangeIndex = reserved + 1
@@ -6028,1288 +5138,82 @@ func resetImportForm() {
 
     // Recomputes gas/fee and projected impact for ETH/BSC send composer.
     func refreshEthereumSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              isEVMChain(selectedSendCoin.chainName),
-              let chain = evmChainContext(for: selectedSendCoin.chainName),
-              let fromAddress = resolvedEVMAddress(for: wallet, chainName: selectedSendCoin.chainName),
-              let amount = Double(sendAmount),
-              ((selectedSendCoin.symbol == "ETH" || selectedSendCoin.symbol == "ETC" || selectedSendCoin.symbol == "BNB") ? amount >= 0 : amount > 0) else {
-            ethereumSendPreview = nil
-            isPreparingEthereumSend = false
-            return
-        }
-        if let customEthereumNonceValidationError {
-            sendError = customEthereumNonceValidationError
-            ethereumSendPreview = nil
-            isPreparingEthereumSend = false
-            return
-        }
-
-        let trimmedDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewDestination: String
-        if trimmedDestination.isEmpty {
-            // Preview-only default destination so fee estimation can be shown before a
-            // recipient is entered. Actual send still requires a real destination address.
-            previewDestination = fromAddress
-        } else {
-            if AddressValidation.isValidEthereumAddress(trimmedDestination) {
-                previewDestination = EthereumWalletEngine.normalizeAddress(trimmedDestination)
-            } else if selectedSendCoin.chainName == "Ethereum", isENSNameCandidate(trimmedDestination) {
-                do {
-                    guard let resolved = try await EthereumWalletEngine.resolveENSAddress(trimmedDestination, chain: .ethereum) else {
-                        ethereumSendPreview = nil
-                        isPreparingEthereumSend = false
-                        return
-                    }
-                    previewDestination = resolved
-                    sendDestinationInfoMessage = "Resolved ENS \(trimmedDestination) to \(resolved)."
-                } catch {
-                    ethereumSendPreview = nil
-                    isPreparingEthereumSend = false
-                    return
-                }
-            } else {
-                ethereumSendPreview = nil
-                isPreparingEthereumSend = false
-                return
-            }
-        }
-
-        guard !isPreparingEthereumSend else {
-            pendingEthereumSendPreviewRefresh = true
-            return
-        }
-        isPreparingEthereumSend = true
-        defer {
-            isPreparingEthereumSend = false
-            if pendingEthereumSendPreviewRefresh {
-                pendingEthereumSendPreviewRefresh = false
-                Task { @MainActor in
-                    await refreshEthereumSendPreview()
-                }
-            }
-        }
-
-        do {
-            if selectedSendCoin.symbol == "ETH" || selectedSendCoin.symbol == "ETC" || selectedSendCoin.symbol == "BNB" {
-                ethereumSendPreview = try await EthereumWalletEngine.fetchSendPreview(
-                    from: fromAddress,
-                    to: previewDestination,
-                    amountETH: amount,
-                    explicitNonce: explicitEthereumNonce(),
-                    customFees: customEthereumFeeConfiguration(),
-                    rpcEndpoint: configuredEVMRPCEndpointURL(for: selectedSendCoin.chainName),
-                    chain: chain
-                )
-            } else if let token = supportedEVMToken(for: selectedSendCoin) {
-                ethereumSendPreview = try await EthereumWalletEngine.fetchTokenSendPreview(
-                    from: fromAddress,
-                    to: previewDestination,
-                    token: token,
-                    amount: amount,
-                    explicitNonce: explicitEthereumNonce(),
-                    customFees: customEthereumFeeConfiguration(),
-                    rpcEndpoint: configuredEVMRPCEndpointURL(for: selectedSendCoin.chainName),
-                    chain: chain
-                )
-            } else {
-                ethereumSendPreview = nil
-            }
-            if ethereumSendPreview != nil {
-        sendError = nil
-        clearSendVerificationNotice()
-            }
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            ethereumSendPreview = nil
-            sendError = "Unable to estimate EVM fee right now. Check RPC and retry."
-        }
+        await WalletSendLayer.refreshEthereumSendPreview(using: self)
     }
 
     func refreshDogecoinSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Dogecoin",
-              selectedSendCoin.symbol == "DOGE",
-              let amount = parseDogecoinAmountInput(sendAmount),
-              amount > 0 else {
-            dogecoinSendPreview = nil
-            isPreparingDogecoinSend = false
-            return
-        }
-
-        let trimmedDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedDestination.isEmpty, !isValidDogecoinAddressForPolicy(trimmedDestination, networkMode: dogecoinNetworkMode(for: wallet)) {
-            dogecoinSendPreview = nil
-            isPreparingDogecoinSend = false
-            return
-        }
-
-        guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-            dogecoinSendPreview = nil
-            isPreparingDogecoinSend = false
-            return
-        }
-
-        guard !isPreparingDogecoinSend else {
-            pendingDogecoinSendPreviewRefresh = true
-            return
-        }
-        isPreparingDogecoinSend = true
-        defer {
-            isPreparingDogecoinSend = false
-            if pendingDogecoinSendPreviewRefresh {
-                pendingDogecoinSendPreviewRefresh = false
-                Task { @MainActor in
-                    await refreshDogecoinSendPreview()
-                }
-            }
-        }
-
-        do {
-            dogecoinSendPreview = try await DogecoinWalletEngine.fetchSendPreviewInBackground(
-                from: walletWithResolvedDogecoinAddress(wallet),
-                seedPhrase: seedPhrase,
-                amountDOGE: amount,
-                feePriority: dogecoinFeePriority,
-                maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            dogecoinSendPreview = nil
-            sendError = "Unable to estimate DOGE fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshDogecoinSendPreview(using: self)
     }
 
     func refreshBitcoinSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Bitcoin",
-              selectedSendCoin.symbol == "BTC",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            bitcoinSendPreview = nil
-            return
-        }
-
-        guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-            bitcoinSendPreview = nil
-            return
-        }
-        let selectedFeePriority = bitcoinFeePriority(for: selectedSendCoin.chainName)
-
-        do {
-            let preview = try await withCheckedThrowingContinuation { continuation in
-                DispatchQueue.global(qos: .userInitiated).async {
-                    do {
-                        let preview = try BitcoinWalletEngine.estimateSendPreview(
-                            for: wallet,
-                            seedPhrase: seedPhrase,
-                            feePriority: selectedFeePriority
-                        )
-                        continuation.resume(returning: preview)
-                    } catch {
-                        continuation.resume(throwing: error)
-                    }
-                }
-            }
-            bitcoinSendPreview = preview
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            bitcoinSendPreview = nil
-            sendError = "Unable to estimate BTC fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshBitcoinSendPreview(using: self)
     }
 
     func refreshBitcoinCashSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Bitcoin Cash",
-              selectedSendCoin.symbol == "BCH",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            bitcoinCashSendPreview = nil
-            return
-        }
-
-        guard storedSeedPhrase(for: wallet.id) != nil,
-              let sourceAddress = resolvedBitcoinCashAddress(for: wallet) else {
-            bitcoinCashSendPreview = nil
-            return
-        }
-        do {
-            bitcoinCashSendPreview = try await BitcoinCashWalletEngine.estimateSendPreview(
-                sourceAddress: sourceAddress,
-                maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            bitcoinCashSendPreview = nil
-            sendError = "Unable to estimate BCH fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshBitcoinCashSendPreview(using: self)
     }
 
     func refreshBitcoinSVSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Bitcoin SV",
-              selectedSendCoin.symbol == "BSV",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            bitcoinSVSendPreview = nil
-            return
-        }
-
-        guard storedSeedPhrase(for: wallet.id) != nil,
-              let sourceAddress = resolvedBitcoinSVAddress(for: wallet) else {
-            bitcoinSVSendPreview = nil
-            return
-        }
-        do {
-            bitcoinSVSendPreview = try await BitcoinSVWalletEngine.estimateSendPreview(
-                sourceAddress: sourceAddress,
-                maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            bitcoinSVSendPreview = nil
-            sendError = "Unable to estimate BSV fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshBitcoinSVSendPreview(using: self)
     }
 
     func refreshLitecoinSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Litecoin",
-              selectedSendCoin.symbol == "LTC",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            litecoinSendPreview = nil
-            return
-        }
-
-        guard let seedPhrase = storedSeedPhrase(for: wallet.id),
-              let sourceAddress = resolvedLitecoinAddress(for: wallet) else {
-            litecoinSendPreview = nil
-            return
-        }
-        let selectedFeePriority = bitcoinFeePriority(for: selectedSendCoin.chainName)
-
-        do {
-            litecoinSendPreview = try await LitecoinWalletEngine.estimateSendPreview(
-                seedPhrase: seedPhrase,
-                sourceAddress: sourceAddress,
-                feePriority: selectedFeePriority,
-                maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            litecoinSendPreview = nil
-            sendError = "Unable to estimate LTC fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshLitecoinSendPreview(using: self)
     }
 
     func refreshTronSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Tron",
-              (selectedSendCoin.symbol == "TRX" || selectedSendCoin.symbol == "USDT"),
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            tronSendPreview = nil
-            isPreparingTronSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedTronAddress(for: wallet) else {
-            tronSendPreview = nil
-            isPreparingTronSend = false
-            return
-        }
-
-        guard !isPreparingTronSend else { return }
-        isPreparingTronSend = true
-        defer { isPreparingTronSend = false }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        do {
-            tronSendPreview = try await TronWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                symbol: selectedSendCoin.symbol,
-                amount: amount,
-                contractAddress: selectedSendCoin.contractAddress
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) {
-                return
-            }
-            tronSendPreview = nil
-            sendError = "Unable to estimate Tron fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshTronSendPreview(using: self)
     }
 
     func refreshSolanaSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              isSupportedSolanaSendCoin(selectedSendCoin),
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            solanaSendPreview = nil
-            isPreparingSolanaSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedSolanaAddress(for: wallet) else {
-            solanaSendPreview = nil
-            isPreparingSolanaSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingSolanaSend else { return }
-        isPreparingSolanaSend = true
-        defer { isPreparingSolanaSend = false }
-
-        do {
-            solanaSendPreview = try await SolanaWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            solanaSendPreview = nil
-            sendError = "Unable to estimate Solana fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshSolanaSendPreview(using: self)
     }
 
     func refreshXRPSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "XRP Ledger",
-              selectedSendCoin.symbol == "XRP",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            xrpSendPreview = nil
-            isPreparingXRPSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedXRPAddress(for: wallet) else {
-            xrpSendPreview = nil
-            isPreparingXRPSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingXRPSend else { return }
-        isPreparingXRPSend = true
-        defer { isPreparingXRPSend = false }
-
-        do {
-            xrpSendPreview = try await XRPWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            xrpSendPreview = nil
-            sendError = "Unable to estimate XRP fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshXRPSendPreview(using: self)
     }
 
     func refreshStellarSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Stellar",
-              selectedSendCoin.symbol == "XLM",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            stellarSendPreview = nil
-            isPreparingStellarSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedStellarAddress(for: wallet) else {
-            stellarSendPreview = nil
-            isPreparingStellarSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingStellarSend else { return }
-        isPreparingStellarSend = true
-        defer { isPreparingStellarSend = false }
-
-        do {
-            stellarSendPreview = try await StellarWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            stellarSendPreview = nil
-            sendError = "Unable to estimate Stellar fee right now. Check provider health and retry."
-        }
+        await WalletSendLayer.refreshStellarSendPreview(using: self)
     }
 
     func refreshMoneroSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Monero",
-              selectedSendCoin.symbol == "XMR",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            moneroSendPreview = nil
-            isPreparingMoneroSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedMoneroAddress(for: wallet) else {
-            moneroSendPreview = nil
-            isPreparingMoneroSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingMoneroSend else { return }
-        isPreparingMoneroSend = true
-        defer { isPreparingMoneroSend = false }
-
-        do {
-            moneroSendPreview = try await MoneroWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            moneroSendPreview = MoneroSendPreview(
-                estimatedNetworkFeeXMR: 0.0002,
-                priorityLabel: "normal",
-                spendableBalance: 0,
-                feeRateDescription: "normal",
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = error.localizedDescription
-        }
+        await WalletSendLayer.refreshMoneroSendPreview(using: self)
     }
 
     func refreshCardanoSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Cardano",
-              selectedSendCoin.symbol == "ADA",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            cardanoSendPreview = nil
-            isPreparingCardanoSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedCardanoAddress(for: wallet) else {
-            cardanoSendPreview = nil
-            isPreparingCardanoSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingCardanoSend else { return }
-        isPreparingCardanoSend = true
-        defer { isPreparingCardanoSend = false }
-
-        do {
-            cardanoSendPreview = try await CardanoWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            cardanoSendPreview = CardanoSendPreview(
-                estimatedNetworkFeeADA: 0.2,
-                ttlSlot: 0,
-                spendableBalance: 0,
-                feeRateDescription: nil,
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = userFacingCardanoSendError(error)
-        }
+        await WalletSendLayer.refreshCardanoSendPreview(using: self)
     }
 
     func refreshSuiSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Sui",
-              selectedSendCoin.symbol == "SUI",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            suiSendPreview = nil
-            isPreparingSuiSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedSuiAddress(for: wallet) else {
-            suiSendPreview = nil
-            isPreparingSuiSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingSuiSend else { return }
-        isPreparingSuiSend = true
-        defer { isPreparingSuiSend = false }
-
-        do {
-            suiSendPreview = try await SuiWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            suiSendPreview = SuiSendPreview(
-                estimatedNetworkFeeSUI: 0.001,
-                gasBudgetMist: 3_000_000,
-                referenceGasPrice: 1_000,
-                spendableBalance: 0,
-                feeRateDescription: "Reference gas price: 1000",
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = userFacingSuiSendError(error)
-        }
+        await WalletSendLayer.refreshSuiSendPreview(using: self)
     }
 
     func refreshAptosSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Aptos",
-              selectedSendCoin.symbol == "APT",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            aptosSendPreview = nil
-            isPreparingAptosSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedAptosAddress(for: wallet) else {
-            aptosSendPreview = nil
-            isPreparingAptosSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingAptosSend else { return }
-        isPreparingAptosSend = true
-        defer { isPreparingAptosSend = false }
-
-        do {
-            aptosSendPreview = try await AptosWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            aptosSendPreview = AptosSendPreview(
-                estimatedNetworkFeeAPT: 0.0002,
-                maxGasAmount: 2_000,
-                gasUnitPriceOctas: 100,
-                spendableBalance: 0,
-                feeRateDescription: "100 octas/unit",
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = userFacingAptosSendError(error)
-        }
+        await WalletSendLayer.refreshAptosSendPreview(using: self)
     }
 
     func refreshTONSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "TON",
-              selectedSendCoin.symbol == "TON",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            tonSendPreview = nil
-            isPreparingTONSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedTONAddress(for: wallet) else {
-            tonSendPreview = nil
-            isPreparingTONSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingTONSend else { return }
-        isPreparingTONSend = true
-        defer { isPreparingTONSend = false }
-
-        do {
-            tonSendPreview = try await TONWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            tonSendPreview = TONSendPreview(
-                estimatedNetworkFeeTON: 0.005,
-                sequenceNumber: 0,
-                spendableBalance: 0,
-                feeRateDescription: nil,
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = userFacingTONSendError(error)
-        }
+        await WalletSendLayer.refreshTONSendPreview(using: self)
     }
 
     func refreshICPSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Internet Computer",
-              selectedSendCoin.symbol == "ICP",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            icpSendPreview = nil
-            isPreparingICPSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedICPAddress(for: wallet) else {
-            icpSendPreview = nil
-            isPreparingICPSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingICPSend else { return }
-        isPreparingICPSend = true
-        defer { isPreparingICPSend = false }
-
-        do {
-            icpSendPreview = try await ICPWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            icpSendPreview = nil
-            sendError = error.localizedDescription
-        }
+        await WalletSendLayer.refreshICPSendPreview(using: self)
     }
 
     func refreshNearSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "NEAR",
-              selectedSendCoin.symbol == "NEAR",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            nearSendPreview = nil
-            isPreparingNearSend = false
-            return
-        }
-
-        guard let sourceAddress = resolvedNearAddress(for: wallet) else {
-            nearSendPreview = nil
-            isPreparingNearSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingNearSend else { return }
-        isPreparingNearSend = true
-        defer { isPreparingNearSend = false }
-
-        do {
-            nearSendPreview = try await NearWalletEngine.estimateSendPreview(
-                from: sourceAddress,
-                to: previewAddress,
-                amount: amount
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            nearSendPreview = NearSendPreview(
-                estimatedNetworkFeeNEAR: 0.00005,
-                gasPriceYoctoNear: "100000000",
-                spendableBalance: 0,
-                feeRateDescription: "100000000",
-                estimatedTransactionBytes: nil,
-                selectedInputCount: nil,
-                usesChangeOutput: nil,
-                maxSendable: 0
-            )
-            sendError = userFacingNearSendError(error)
-        }
+        await WalletSendLayer.refreshNearSendPreview(using: self)
     }
 
     func refreshPolkadotSendPreview() async {
-        guard let wallet = wallet(for: sendWalletID),
-              let selectedSendCoin,
-              selectedSendCoin.chainName == "Polkadot",
-              selectedSendCoin.symbol == "DOT",
-              let amount = Double(sendAmount),
-              amount > 0 else {
-            polkadotSendPreview = nil
-            isPreparingPolkadotSend = false
-            return
-        }
-
-        guard let seedPhrase = storedSeedPhrase(for: wallet.id),
-              let sourceAddress = resolvedPolkadotAddress(for: wallet) else {
-            polkadotSendPreview = nil
-            isPreparingPolkadotSend = false
-            return
-        }
-
-        let previewDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewAddress = previewDestination.isEmpty ? sourceAddress : previewDestination
-
-        guard !isPreparingPolkadotSend else { return }
-        isPreparingPolkadotSend = true
-        defer { isPreparingPolkadotSend = false }
-
-        do {
-            polkadotSendPreview = try await PolkadotWalletEngine.estimateSendPreview(
-                seedPhrase: seedPhrase,
-                ownerAddress: sourceAddress,
-                destinationAddress: previewAddress,
-                amount: amount,
-                derivationPath: wallet.seedDerivationPaths.polkadot
-            )
-            sendError = nil
-        } catch {
-            if isCancelledRequest(error) { return }
-            polkadotSendPreview = nil
-            sendError = userFacingPolkadotSendError(error)
-        }
+        await WalletSendLayer.refreshPolkadotSendPreview(using: self)
     }
 
-    // Chain router for send-preview refresh based on currently selected send coin.
     func refreshSendPreview() async {
-        guard let selectedSendCoin else {
-        bitcoinSendPreview = nil
-        litecoinSendPreview = nil
-        ethereumSendPreview = nil
-        dogecoinSendPreview = nil
-        tronSendPreview = nil
-        solanaSendPreview = nil
-        xrpSendPreview = nil
-        stellarSendPreview = nil
-        moneroSendPreview = nil
-        cardanoSendPreview = nil
-        tonSendPreview = nil
-        aptosSendPreview = nil
-        nearSendPreview = nil
-        polkadotSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingStellarSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            isPreparingSuiSend = false
-            isPreparingAptosSend = false
-            isPreparingTONSend = false
-            isPreparingNearSend = false
-            isPreparingPolkadotSend = false
-            sendDestinationRiskWarning = nil
-            sendDestinationInfoMessage = nil
-            isCheckingSendDestinationBalance = false
-            return
-        }
-
-        await refreshSendDestinationRiskWarning(for: selectedSendCoin)
-        if selectedSendCoin.chainName != "Cardano" || selectedSendCoin.symbol != "ADA" {
-            cardanoSendPreview = nil
-            isPreparingCardanoSend = false
-        }
-        if selectedSendCoin.chainName != "Sui" || selectedSendCoin.symbol != "SUI" {
-            suiSendPreview = nil
-            isPreparingSuiSend = false
-        }
-        if selectedSendCoin.chainName != "Aptos" || selectedSendCoin.symbol != "APT" {
-            aptosSendPreview = nil
-            isPreparingAptosSend = false
-        }
-        if selectedSendCoin.chainName != "TON" || selectedSendCoin.symbol != "TON" {
-            tonSendPreview = nil
-            isPreparingTONSend = false
-        }
-        if selectedSendCoin.chainName != "Internet Computer" || selectedSendCoin.symbol != "ICP" {
-            icpSendPreview = nil
-            isPreparingICPSend = false
-        }
-        if selectedSendCoin.chainName != "NEAR" || selectedSendCoin.symbol != "NEAR" {
-            nearSendPreview = nil
-            isPreparingNearSend = false
-        }
-        if selectedSendCoin.chainName != "Polkadot" || selectedSendCoin.symbol != "DOT" {
-            polkadotSendPreview = nil
-            isPreparingPolkadotSend = false
-        }
-        if selectedSendCoin.chainName != "Stellar" || selectedSendCoin.symbol != "XLM" {
-            stellarSendPreview = nil
-            isPreparingStellarSend = false
-        }
-
-        if selectedSendCoin.chainName == "Bitcoin", selectedSendCoin.symbol == "BTC" {
-            bitcoinSVSendPreview = nil
-            bitcoinCashSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            stellarSendPreview = nil
-            moneroSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshBitcoinSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Bitcoin Cash", selectedSendCoin.symbol == "BCH" {
-            bitcoinSendPreview = nil
-            bitcoinSVSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshBitcoinCashSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Bitcoin SV", selectedSendCoin.symbol == "BSV" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshBitcoinSVSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Litecoin", selectedSendCoin.symbol == "LTC" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            bitcoinSVSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshLitecoinSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Polkadot", selectedSendCoin.symbol == "DOT" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            bitcoinSVSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            nearSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            isPreparingNearSend = false
-            await refreshPolkadotSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Internet Computer", selectedSendCoin.symbol == "ICP" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            bitcoinSVSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            stellarSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            suiSendPreview = nil
-            aptosSendPreview = nil
-            nearSendPreview = nil
-            polkadotSendPreview = nil
-            await refreshICPSendPreview()
-            return
-        }
-
-        if isEVMChain(selectedSendCoin.chainName) {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            bitcoinSVSendPreview = nil
-            litecoinSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshEthereumSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Dogecoin", selectedSendCoin.symbol == "DOGE" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshDogecoinSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Tron", selectedSendCoin.symbol == "TRX" || selectedSendCoin.symbol == "USDT" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshTronSendPreview()
-            return
-        }
-
-        if isSupportedSolanaSendCoin(selectedSendCoin) {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            xrpSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            await refreshSolanaSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "XRP Ledger", selectedSendCoin.symbol == "XRP" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingMoneroSend = false
-            await refreshXRPSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Stellar", selectedSendCoin.symbol == "XLM" {
-            bitcoinSendPreview = nil
-            bitcoinCashSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            suiSendPreview = nil
-            nearSendPreview = nil
-            polkadotSendPreview = nil
-            await refreshStellarSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Monero", selectedSendCoin.symbol == "XMR" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            await refreshMoneroSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Cardano", selectedSendCoin.symbol == "ADA" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            suiSendPreview = nil
-            nearSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingSuiSend = false
-            isPreparingNearSend = false
-            await refreshCardanoSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Sui", selectedSendCoin.symbol == "SUI" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            await refreshSuiSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "Aptos", selectedSendCoin.symbol == "APT" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            suiSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            isPreparingSuiSend = false
-            await refreshAptosSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "TON", selectedSendCoin.symbol == "TON" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            suiSendPreview = nil
-            aptosSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            isPreparingSuiSend = false
-            isPreparingAptosSend = false
-            await refreshTONSendPreview()
-            return
-        }
-
-        if selectedSendCoin.chainName == "NEAR", selectedSendCoin.symbol == "NEAR" {
-            bitcoinSendPreview = nil
-            litecoinSendPreview = nil
-            ethereumSendPreview = nil
-            dogecoinSendPreview = nil
-            tronSendPreview = nil
-            solanaSendPreview = nil
-            xrpSendPreview = nil
-            moneroSendPreview = nil
-            cardanoSendPreview = nil
-            suiSendPreview = nil
-            isPreparingEthereumSend = false
-            isPreparingDogecoinSend = false
-            isPreparingTronSend = false
-            isPreparingSolanaSend = false
-            isPreparingXRPSend = false
-            isPreparingMoneroSend = false
-            isPreparingCardanoSend = false
-            isPreparingSuiSend = false
-            await refreshNearSendPreview()
-            return
-        }
-
-        bitcoinSendPreview = nil
-        litecoinSendPreview = nil
-        ethereumSendPreview = nil
-        dogecoinSendPreview = nil
-        tronSendPreview = nil
-        solanaSendPreview = nil
-        xrpSendPreview = nil
-        moneroSendPreview = nil
-        cardanoSendPreview = nil
-        suiSendPreview = nil
-        nearSendPreview = nil
-        isPreparingEthereumSend = false
-        isPreparingDogecoinSend = false
-        isPreparingTronSend = false
-        isPreparingSolanaSend = false
-        isPreparingXRPSend = false
-        isPreparingMoneroSend = false
-        isPreparingCardanoSend = false
-        isPreparingSuiSend = false
-        isPreparingNearSend = false
+        await WalletSendLayer.refreshSendPreview(using: self)
     }
 
-    private func refreshSendDestinationRiskWarning(for coin: Coin) async {
+    func refreshSendDestinationRiskWarning(for coin: Coin) async {
         let probeID = "\(sendWalletID)|\(sendHoldingKey)|\(sendAddress)"
         let trimmedDestination = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedDestination.isEmpty else {
@@ -7545,7 +5449,7 @@ func resetImportForm() {
         }
     }
     
-    private func userFacingTronSendError(_ error: Error, symbol: String) -> String {
+    func userFacingTronSendError(_ error: Error, symbol: String) -> String {
         if let tronError = error as? TronWalletEngineError {
             switch tronError {
             case .invalidAddress:
@@ -7576,14 +5480,14 @@ func resetImportForm() {
         return message
     }
 
-    private func recordTronSendDiagnosticError(_ message: String) {
+    func recordTronSendDiagnosticError(_ message: String) {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         tronLastSendErrorDetails = trimmed
         tronLastSendErrorAt = Date()
     }
 
-    private func userFacingXRPSendError(_ error: Error) -> String {
+    func userFacingXRPSendError(_ error: Error) -> String {
         if let xrpError = error as? XRPWalletEngineError {
             switch xrpError {
             case .invalidAddress:
@@ -7603,7 +5507,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingStellarSendError(_ error: Error) -> String {
+    func userFacingStellarSendError(_ error: Error) -> String {
         if let stellarError = error as? StellarWalletEngineError {
             switch stellarError {
             case .invalidAddress:
@@ -7625,7 +5529,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingMoneroSendError(_ error: Error) -> String {
+    func userFacingMoneroSendError(_ error: Error) -> String {
         if let moneroError = error as? MoneroWalletEngineError {
             switch moneroError {
             case .invalidAddress:
@@ -7643,7 +5547,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingCardanoSendError(_ error: Error) -> String {
+    func userFacingCardanoSendError(_ error: Error) -> String {
         if let cardanoError = error as? CardanoWalletEngineError {
             switch cardanoError {
             case .invalidAddress:
@@ -7663,7 +5567,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingSuiSendError(_ error: Error) -> String {
+    func userFacingSuiSendError(_ error: Error) -> String {
         if let suiError = error as? SuiWalletEngineError {
             switch suiError {
             case .invalidAddress:
@@ -7687,7 +5591,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingAptosSendError(_ error: Error) -> String {
+    func userFacingAptosSendError(_ error: Error) -> String {
         if let aptosError = error as? AptosWalletEngineError {
             switch aptosError {
             case .invalidAddress:
@@ -7711,7 +5615,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingTONSendError(_ error: Error) -> String {
+    func userFacingTONSendError(_ error: Error) -> String {
         if let tonError = error as? TONWalletEngineError {
             switch tonError {
             case .invalidAddress:
@@ -7733,7 +5637,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingNearSendError(_ error: Error) -> String {
+    func userFacingNearSendError(_ error: Error) -> String {
         if let nearError = error as? NearWalletEngineError {
             switch nearError {
             case .invalidAddress:
@@ -7757,7 +5661,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingPolkadotSendError(_ error: Error) -> String {
+    func userFacingPolkadotSendError(_ error: Error) -> String {
         if let polkadotError = error as? PolkadotWalletEngineError {
             switch polkadotError {
             case .invalidAddress:
@@ -7779,7 +5683,7 @@ func resetImportForm() {
         return error.localizedDescription
     }
 
-    private func userFacingICPSendError(_ error: Error) -> String {
+    func userFacingICPSendError(_ error: Error) -> String {
         if let icpError = error as? ICPWalletEngineError {
             switch icpError {
             case .invalidAddress:
@@ -7802,1473 +5706,7 @@ func resetImportForm() {
     // Main send execution dispatcher.
     // Performs final validation, signs via chain engine, broadcasts, then records transaction.
     func submitSend() async {
-        guard let walletIndex = wallets.firstIndex(where: { $0.id.uuidString == sendWalletID }) else {
-            sendError = "Select a wallet"
-            return
-        }
-        guard let holdingIndex = wallets[walletIndex].holdings.firstIndex(where: { $0.holdingKey == sendHoldingKey }) else {
-            sendError = "Select an asset"
-            return
-        }
-        guard !sendAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            sendError = "Enter a destination address"
-            return
-        }
-        guard let amount = Double(sendAmount) else {
-            sendError = "Enter a valid amount"
-            return
-        }
-        
-        let wallet = wallets[walletIndex]
-        let holding = wallet.holdings[holdingIndex]
-        let destinationInput = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        var destinationAddress = destinationInput
-        var usedENSResolution = false
-        if amount < 0 {
-            sendError = "Enter a valid amount"
-            return
-        }
-        if amount > holding.amount {
-            sendError = "Amount exceeds the available balance"
-            return
-        }
-
-        if holding.chainName == "Sui", holding.symbol == "SUI" {
-            guard !isSendingSui else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedSuiAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Sui signing address from the seed phrase."
-                return
-            }
-            if suiSendPreview == nil {
-                await refreshSuiSendPreview()
-            }
-            guard let preview = suiSendPreview else {
-                sendError = sendError ?? "Unable to estimate Sui network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeSUI
-            if totalCost > holding.amount {
-                sendError = "Insufficient SUI for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) SUI)."
-                return
-            }
-            if requiresSelfSendConfirmation(
-                wallet: wallet,
-                holding: holding,
-                destinationAddress: destinationAddress,
-                amount: amount
-            ) {
-                return
-            }
-
-            isSendingSui = true
-            defer { isSendingSui = false }
-
-            do {
-                let sendResult = try await SuiWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationAccount: derivationAccount(for: wallet, chain: .sui),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionPayloadJSON,
-                    signedTransactionPayloadFormat: "sui.signed_json"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.suiSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingSuiSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Aptos", holding.symbol == "APT" {
-            guard !isSendingAptos else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedAptosAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Aptos signing address from the seed phrase."
-                return
-            }
-            if aptosSendPreview == nil {
-                await refreshAptosSendPreview()
-            }
-            guard let preview = aptosSendPreview else {
-                sendError = sendError ?? "Unable to estimate Aptos network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeAPT
-            if totalCost > holding.amount {
-                sendError = "Insufficient APT for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) APT)."
-                return
-            }
-            if requiresSelfSendConfirmation(
-                wallet: wallet,
-                holding: holding,
-                destinationAddress: destinationAddress,
-                amount: amount
-            ) {
-                return
-            }
-
-            isSendingAptos = true
-            defer { isSendingAptos = false }
-
-            do {
-                let sendResult = try await AptosWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationAccount: derivationAccount(for: wallet, chain: .aptos),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionJSON,
-                    signedTransactionPayloadFormat: "aptos.signed_json"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.aptosSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingAptosSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "TON", holding.symbol == "TON" {
-            guard !isSendingTON else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedTONAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's TON signing address from the seed phrase."
-                return
-            }
-            if tonSendPreview == nil {
-                await refreshTONSendPreview()
-            }
-            guard let preview = tonSendPreview else {
-                sendError = sendError ?? "Unable to estimate TON network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeTON
-            if totalCost > holding.amount {
-                sendError = "Insufficient TON for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) TON)."
-                return
-            }
-            if requiresSelfSendConfirmation(
-                wallet: wallet,
-                holding: holding,
-                destinationAddress: destinationAddress,
-                amount: amount
-            ) {
-                return
-            }
-
-            isSendingTON = true
-            defer { isSendingTON = false }
-
-            do {
-                let sendResult = try await TONWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationAccount: derivationAccount(for: wallet, chain: .ton)
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedBOC,
-                    signedTransactionPayloadFormat: "ton.boc"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.tonSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingTONSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Internet Computer", holding.symbol == "ICP" {
-            guard !isSendingICP else { return }
-            if icpSendPreview == nil {
-                await refreshICPSendPreview()
-            }
-            guard let walletIndex = wallets.firstIndex(where: { $0.id == wallet.id }),
-                  let sourceAddress = resolvedICPAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's ICP address."
-                return
-            }
-
-            let privateKey = storedPrivateKey(for: wallet.id)
-            let seedPhrase = storedSeedPhrase(for: wallet.id)
-            guard privateKey != nil || seedPhrase != nil else {
-                sendError = "This wallet's signing secret is unavailable."
-                return
-            }
-            if requiresSelfSendConfirmation(
-                wallet: wallet,
-                holding: holding,
-                destinationAddress: destinationAddress,
-                amount: amount
-            ) {
-                return
-            }
-
-            isSendingICP = true
-            defer { isSendingICP = false }
-
-            do {
-                let sendResult: ICPSendResult
-                if let privateKey {
-                    sendResult = try await ICPWalletEngine.sendInBackground(
-                        privateKeyHex: privateKey,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount
-                    )
-                } else if let seedPhrase {
-                    sendResult = try await ICPWalletEngine.sendInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                        derivationPath: wallet.seedDerivationPaths.internetComputer
-                    )
-                } else {
-                    throw ICPWalletEngineError.invalidSeedPhrase
-                }
-
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionHex,
-                    signedTransactionPayloadFormat: "icp.signed_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.icpSendPreview = nil
-                    self.wallets[walletIndex] = self.wallets[walletIndex]
-                }
-            } catch {
-                sendError = userFacingICPSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if isEVMChain(holding.chainName) {
-            do {
-                let resolvedDestination = try await resolveEVMRecipientAddress(input: destinationInput, for: holding.chainName)
-                destinationAddress = resolvedDestination.address
-                usedENSResolution = resolvedDestination.usedENS
-                if usedENSResolution {
-                    sendDestinationInfoMessage = "Resolved ENS \(destinationInput) to \(destinationAddress)."
-                }
-            } catch {
-                sendError = (error as? LocalizedError)?.errorDescription ?? "Enter a valid \(holding.chainName) destination."
-                return
-            }
-        }
-
-        if !bypassHighRiskSendConfirmation {
-            var highRiskReasons = evaluateHighRiskSendReasons(
-                wallet: wallet,
-                holding: holding,
-                amount: amount,
-                destinationAddress: destinationAddress,
-                destinationInput: destinationInput,
-                usedENSResolution: usedENSResolution
-            )
-            if let chain = evmChainContext(for: holding.chainName) {
-                let preflightReasons = await evmRecipientPreflightReasons(
-                    holding: holding,
-                    chain: chain,
-                    destinationAddress: destinationAddress
-                )
-                highRiskReasons.append(contentsOf: preflightReasons)
-            }
-            if !highRiskReasons.isEmpty {
-                pendingHighRiskSendReasons = highRiskReasons
-                isShowingHighRiskSendConfirmation = true
-                sendError = nil
-                return
-            }
-        } else {
-            bypassHighRiskSendConfirmation = false
-        }
-
-        if requiresSelfSendConfirmation(
-            wallet: wallet,
-            holding: holding,
-            destinationAddress: destinationAddress,
-            amount: amount
-        ) {
-            return
-        }
-
-        guard await authenticateForSensitiveAction(reason: "Authorize transaction send") else {
-            return
-        }
-        if holding.symbol == "BTC" {
-            guard amount > 0 else {
-                sendError = "Enter a valid amount"
-                return
-            }
-            guard !isSendingBitcoin else { return }
-            isSendingBitcoin = true
-            defer { isSendingBitcoin = false }
-            do {
-                guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                    sendError = "This wallet's seed phrase is unavailable."
-                    return
-                }
-                let sendResult = try await BitcoinWalletEngine.sendInBackground(
-                    from: wallet,
-                    seedPhrase: seedPhrase,
-                    to: destinationAddress,
-                    amountBTC: amount,
-                    feePriority: bitcoinFeePriority(for: holding.chainName),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.rawTransactionHex,
-                    signedTransactionPayloadFormat: "bitcoin.raw_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState()
-            } catch {
-                sendError = error.localizedDescription
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-        if holding.symbol == "BCH", holding.chainName == "Bitcoin Cash" {
-            guard amount > 0 else {
-                sendError = "Enter a valid amount"
-                return
-            }
-            guard !isSendingBitcoinCash else { return }
-            isSendingBitcoinCash = true
-            defer { isSendingBitcoinCash = false }
-            do {
-                guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                    sendError = "This wallet's seed phrase is unavailable."
-                    return
-                }
-                guard let sourceAddress = resolvedBitcoinCashAddress(for: wallet) else {
-                    sendError = "Unable to resolve this wallet's Bitcoin Cash address from the seed phrase."
-                    return
-                }
-                if bitcoinCashSendPreview == nil {
-                    await refreshBitcoinCashSendPreview()
-                }
-                if let bitcoinCashSendPreview {
-                    let totalCost = amount + bitcoinCashSendPreview.estimatedNetworkFeeBTC
-                    if totalCost > holding.amount {
-                        sendError = "Insufficient BCH for amount plus network fee (needs ~\(String(format: "%.8f", totalCost)) BCH)."
-                        return
-                    }
-                }
-                let sendResult = try await BitcoinCashWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    sourceAddress: sourceAddress,
-                    to: destinationAddress,
-                    amountBCH: amount,
-                    options: BitcoinCashWalletEngine.SendOptions(
-                        maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil,
-                        enableRBF: sendEnableRBF
-                    ),
-                    derivationPath: walletDerivationPath(for: wallet, chain: .bitcoinCash),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.rawTransactionHex,
-                    signedTransactionPayloadFormat: "bitcoin_cash.raw_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.bitcoinCashSendPreview = nil
-                }
-            } catch {
-                sendError = error.localizedDescription
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-        if holding.symbol == "BSV", holding.chainName == "Bitcoin SV" {
-            guard amount > 0 else {
-                sendError = "Enter a valid amount"
-                return
-            }
-            guard !isSendingBitcoinSV else { return }
-            isSendingBitcoinSV = true
-            defer { isSendingBitcoinSV = false }
-            do {
-                guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                    sendError = "This wallet's seed phrase is unavailable."
-                    return
-                }
-                guard let sourceAddress = resolvedBitcoinSVAddress(for: wallet) else {
-                    sendError = "Unable to resolve this wallet's Bitcoin SV address from the seed phrase."
-                    return
-                }
-                if bitcoinSVSendPreview == nil {
-                    await refreshBitcoinSVSendPreview()
-                }
-                if let bitcoinSVSendPreview {
-                    let totalCost = amount + bitcoinSVSendPreview.estimatedNetworkFeeBTC
-                    if totalCost > holding.amount {
-                        sendError = "Insufficient BSV for amount plus network fee (needs ~\(String(format: "%.8f", totalCost)) BSV)."
-                        return
-                    }
-                }
-                let sendResult = try await BitcoinSVWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    sourceAddress: sourceAddress,
-                    to: destinationAddress,
-                    amountBSV: amount,
-                    options: BitcoinSVWalletEngine.SendOptions(
-                        maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil,
-                        enableRBF: sendEnableRBF
-                    ),
-                    derivationPath: walletDerivationPath(for: wallet, chain: .bitcoinSV),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.rawTransactionHex,
-                    signedTransactionPayloadFormat: "bitcoin_sv.raw_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.bitcoinSVSendPreview = nil
-                }
-            } catch {
-                sendError = error.localizedDescription
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-        if holding.symbol == "LTC", holding.chainName == "Litecoin" {
-            guard amount > 0 else {
-                sendError = "Enter a valid amount"
-                return
-            }
-            guard !isSendingLitecoin else { return }
-            isSendingLitecoin = true
-            defer { isSendingLitecoin = false }
-            do {
-                guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                    sendError = "This wallet's seed phrase is unavailable."
-                    return
-                }
-                guard let sourceAddress = resolvedLitecoinAddress(for: wallet) else {
-                    sendError = "Unable to resolve this wallet's Litecoin address from the seed phrase."
-                    return
-                }
-                if litecoinSendPreview == nil {
-                    await refreshLitecoinSendPreview()
-                }
-                if let litecoinSendPreview {
-                    let totalCost = amount + litecoinSendPreview.estimatedNetworkFeeBTC
-                    if totalCost > holding.amount {
-                        sendError = "Insufficient LTC for amount plus network fee (needs ~\(String(format: "%.8f", totalCost)) LTC)."
-                        return
-                    }
-                }
-                let sendResult = try await LitecoinWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    sourceAddress: sourceAddress,
-                    to: destinationAddress,
-                    amountLTC: amount,
-                    feePriority: bitcoinFeePriority(for: holding.chainName),
-                    options: LitecoinWalletEngine.SendOptions(
-                        maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil,
-                        changeStrategy: sendLitecoinChangeStrategy,
-                        enableRBF: sendEnableRBF
-                    ),
-                    derivationPath: walletDerivationPath(for: wallet, chain: .litecoin),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.rawTransactionHex,
-                    signedTransactionPayloadFormat: "litecoin.raw_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.litecoinSendPreview = nil
-                }
-            } catch {
-                sendError = error.localizedDescription
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-        if holding.symbol == "DOGE", holding.chainName == "Dogecoin" {
-            guard !isSendingDogecoin else { return }
-            guard let dogecoinAmount = parseDogecoinAmountInput(sendAmount) else {
-                sendError = "Enter a valid DOGE amount with up to 8 decimal places."
-                return
-            }
-            guard isValidDogecoinAddressForPolicy(destinationAddress, networkMode: dogecoinNetworkMode(for: wallet)) else {
-                sendError = CommonLocalization.invalidDestinationAddressPrompt("Dogecoin")
-                return
-            }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-
-            guard resolvedDogecoinAddress(for: wallet) != nil else {
-                sendError = "Unable to resolve this wallet's Dogecoin signing address from the seed phrase."
-                return
-            }
-            appendChainOperationalEvent(.info, chainName: "Dogecoin", message: "DOGE send initiated.")
-
-            if dogecoinSendPreview == nil {
-                await refreshDogecoinSendPreview()
-            }
-            if let dogecoinSendPreview, dogecoinAmount > dogecoinSendPreview.maxSendableDOGE {
-                sendError = "Insufficient DOGE for amount plus network fee (max sendable ~\(String(format: "%.6f", dogecoinSendPreview.maxSendableDOGE)) DOGE)."
-                return
-            }
-
-            isSendingDogecoin = true
-            defer { isSendingDogecoin = false }
-
-            let sendResult: DogecoinWalletEngine.DogecoinSendResult
-            do {
-                sendResult = try await DogecoinWalletEngine.sendInBackground(
-                    from: walletWithResolvedDogecoinAddress(wallet),
-                    seedPhrase: seedPhrase,
-                    to: destinationAddress,
-                    amountDOGE: dogecoinAmount,
-                    feePriority: dogecoinFeePriority,
-                    changeIndex: reserveDogecoinChangeIndex(for: wallet),
-                    maxInputCount: sendAdvancedMode && sendUTXOMaxInputCount > 0 ? sendUTXOMaxInputCount : nil
-                )
-            } catch {
-                sendError = error.localizedDescription
-                appendChainOperationalEvent(.error, chainName: "Dogecoin", message: "DOGE send failed: \(error.localizedDescription)")
-                return
-            }
-
-            let transaction = decoratePendingSendTransaction(TransactionRecord(
-                walletID: wallet.id,
-                kind: .send,
-                status: .pending,
-                walletName: wallet.name,
-                assetName: holding.name,
-                symbol: holding.symbol,
-                chainName: holding.chainName,
-                amount: dogecoinAmount,
-                address: destinationAddress,
-                transactionHash: sendResult.transactionHash,
-                dogecoinConfirmations: 0,
-                dogecoinFeePriorityRaw: dogecoinFeePriority.rawValue,
-                dogecoinEstimatedFeeRateDOGEPerKB: dogecoinSendPreview?.estimatedFeeRateDOGEPerKB,
-                dogecoinUsedChangeOutput: dogecoinSendPreview?.usesChangeOutput,
-                sourceDerivationPath: sendResult.derivationMetadata.sourceDerivationPath,
-                changeDerivationPath: sendResult.derivationMetadata.changeDerivationPath,
-                sourceAddress: sendResult.derivationMetadata.sourceAddress,
-                changeAddress: sendResult.derivationMetadata.changeAddress,
-                dogecoinRawTransactionHex: sendResult.rawTransactionHex,
-                signedTransactionPayload: sendResult.rawTransactionHex,
-                signedTransactionPayloadFormat: "dogecoin.raw_hex"
-            ), holding: holding)
-            registerDogecoinOwnedAddress(
-                address: sendResult.derivationMetadata.sourceAddress,
-                walletID: wallet.id,
-                derivationPath: sendResult.derivationMetadata.sourceDerivationPath,
-                index: parseDogecoinDerivationIndex(
-                    path: sendResult.derivationMetadata.sourceDerivationPath,
-                    expectedPrefix: WalletDerivationPath.dogecoinExternalPrefix(account: 0)
-                ),
-                branch: "external",
-                networkMode: wallet.dogecoinNetworkMode
-            )
-            registerDogecoinOwnedAddress(
-                address: sendResult.derivationMetadata.changeAddress,
-                walletID: wallet.id,
-                derivationPath: sendResult.derivationMetadata.changeDerivationPath,
-                index: parseDogecoinDerivationIndex(
-                    path: sendResult.derivationMetadata.changeDerivationPath,
-                    expectedPrefix: WalletDerivationPath.dogecoinChangePrefix(account: 0)
-                ),
-                branch: "change",
-                networkMode: wallet.dogecoinNetworkMode
-            )
-            recordPendingSentTransaction(transaction)
-            switch sendResult.verificationStatus {
-            case .verified:
-                clearSendVerificationNotice()
-                appendChainOperationalEvent(.info, chainName: "Dogecoin", message: "DOGE send broadcast verified.", transactionHash: sendResult.transactionHash)
-            case .deferred:
-                setDeferredSendVerificationNotice(for: holding.chainName)
-                appendChainOperationalEvent(.warning, chainName: "Dogecoin", message: "DOGE send broadcast accepted; verification deferred.", transactionHash: sendResult.transactionHash)
-            case .failed(let message):
-                setFailedSendVerificationNotice("Broadcast succeeded, but post-broadcast verification reported: \(message)")
-                appendChainOperationalEvent(.warning, chainName: "Dogecoin", message: "DOGE send verification warning: \(message)", transactionHash: sendResult.transactionHash)
-            }
-            await refreshDogecoinTransactions()
-            await refreshPendingDogecoinTransactions()
-            updateSendVerificationNoticeForLastSentTransaction()
-            resetSendComposerState {
-                self.dogecoinSendPreview = nil
-            }
-            return
-        }
-
-        if holding.chainName == "Tron", holding.symbol == "TRX" || holding.symbol == "USDT" {
-            guard !isSendingTron else { return }
-            let seedPhrase = storedSeedPhrase(for: wallet.id)
-            let privateKey = storedPrivateKey(for: wallet.id)
-            guard seedPhrase != nil || privateKey != nil else {
-                sendError = "This wallet's signing key is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedTronAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Tron signing address."
-                return
-            }
-
-            if tronSendPreview == nil {
-                await refreshTronSendPreview()
-            }
-            guard let preview = tronSendPreview else {
-                sendError = sendError ?? "Unable to estimate Tron network fee."
-                return
-            }
-
-            if holding.symbol == "TRX" {
-                let totalCost = amount + preview.estimatedNetworkFeeTRX
-                if totalCost > holding.amount {
-                    sendError = "Insufficient TRX for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) TRX)."
-                    return
-                }
-            } else {
-                let trxBalance = wallet.holdings.first(where: { $0.chainName == "Tron" && $0.symbol == "TRX" })?.amount ?? 0
-                if preview.estimatedNetworkFeeTRX > trxBalance {
-                    sendError = "Insufficient TRX to cover Tron network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeTRX)) TRX)."
-                    return
-                }
-            }
-
-            isSendingTron = true
-            defer { isSendingTron = false }
-
-            do {
-                let sendResult: TronSendResult
-                if let seedPhrase {
-                    sendResult = try await TronWalletEngine.sendInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        symbol: holding.symbol,
-                        amount: amount,
-                        contractAddress: holding.contractAddress,
-                        derivationAccount: derivationAccount(for: wallet, chain: .tron),
-                    )
-                } else if let privateKey {
-                    sendResult = try await TronWalletEngine.sendInBackground(
-                        privateKeyHex: privateKey,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        symbol: holding.symbol,
-                        amount: amount,
-                        contractAddress: holding.contractAddress,
-                    )
-                } else {
-                    sendError = "This wallet's signing key is unavailable."
-                    return
-                }
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionJSON,
-                    signedTransactionPayloadFormat: "tron.signed_json"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.tronSendPreview = nil
-                    self.tronLastSendErrorDetails = nil
-                    self.tronLastSendErrorAt = nil
-                }
-            } catch {
-                let message = userFacingTronSendError(error, symbol: holding.symbol)
-                sendError = message
-                recordTronSendDiagnosticError(message)
-                noteSendBroadcastFailure(for: holding.chainName, message: message)
-            }
-            return
-        }
-
-        if isSupportedSolanaSendCoin(holding) {
-            guard !isSendingSolana else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedSolanaAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Solana signing address from the seed phrase."
-                return
-            }
-            if solanaSendPreview == nil {
-                await refreshSolanaSendPreview()
-            }
-            guard let preview = solanaSendPreview else {
-                sendError = sendError ?? "Unable to estimate Solana network fee."
-                return
-            }
-            if holding.symbol == "SOL" {
-                let totalCost = amount + preview.estimatedNetworkFeeSOL
-                if totalCost > holding.amount {
-                    sendError = "Insufficient SOL for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) SOL)."
-                    return
-                }
-            } else {
-                if amount > holding.amount {
-                    sendError = "Insufficient \(holding.symbol) balance for this transfer."
-                    return
-                }
-                let solBalance = wallet.holdings.first(where: { $0.chainName == "Solana" && $0.symbol == "SOL" })?.amount ?? 0
-                if preview.estimatedNetworkFeeSOL > solBalance {
-                    sendError = "Insufficient SOL to cover Solana network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeSOL)) SOL)."
-                    return
-                }
-            }
-
-            isSendingSolana = true
-            defer { isSendingSolana = false }
-
-            do {
-                let sendResult: SolanaSendResult
-                let solanaPreference = solanaDerivationPreference(for: wallet)
-                if holding.symbol == "SOL" {
-                    sendResult = try await SolanaWalletEngine.sendInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                        preference: solanaPreference,
-                        account: derivationAccount(for: wallet, chain: .solana),
-                    )
-                } else {
-                    let solanaTokenMetadataByMint = solanaTrackedTokens(includeDisabled: true)
-                    guard let mintAddress = holding.contractAddress ?? SolanaBalanceService.mintAddress(for: holding.symbol),
-                          let tokenMetadata = solanaTokenMetadataByMint[mintAddress] else {
-                        sendError = "\(holding.symbol) on Solana is not configured for sending yet."
-                        return
-                    }
-                    let sourceTokenAccount = try await SolanaBalanceService.resolveOwnedTokenAccount(
-                        for: sourceAddress,
-                        mintAddress: mintAddress
-                    )
-                    sendResult = try await SolanaWalletEngine.sendTokenInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        mintAddress: mintAddress,
-                        decimals: tokenMetadata.decimals,
-                        amount: amount,
-                        sourceTokenAccountAddress: sourceTokenAccount,
-                        preference: solanaPreference,
-                        account: derivationAccount(for: wallet, chain: .solana),
-                    )
-                }
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionBase64,
-                    signedTransactionPayloadFormat: "solana.base64"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.solanaSendPreview = nil
-                }
-            } catch {
-                sendError = error.localizedDescription
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "XRP Ledger", holding.symbol == "XRP" {
-            guard !isSendingXRP else { return }
-            let seedPhrase = storedSeedPhrase(for: wallet.id)
-            let privateKey = storedPrivateKey(for: wallet.id)
-            guard seedPhrase != nil || privateKey != nil else {
-                sendError = "This wallet's signing key is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedXRPAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's XRP signing address."
-                return
-            }
-            if xrpSendPreview == nil {
-                await refreshXRPSendPreview()
-            }
-            guard let preview = xrpSendPreview else {
-                sendError = sendError ?? "Unable to estimate XRP network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeXRP
-            if totalCost > holding.amount {
-                sendError = "Insufficient XRP for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) XRP)."
-                return
-            }
-
-            isSendingXRP = true
-            defer { isSendingXRP = false }
-
-            do {
-                let sendResult: XRPSendResult
-                if let seedPhrase {
-                    sendResult = try await XRPWalletEngine.sendInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                        derivationAccount: derivationAccount(for: wallet, chain: .xrp),
-                    )
-                } else if let privateKey {
-                    sendResult = try await XRPWalletEngine.sendInBackground(
-                        privateKeyHex: privateKey,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                    )
-                } else {
-                    sendError = "This wallet's signing key is unavailable."
-                    return
-                }
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionBlobHex,
-                    signedTransactionPayloadFormat: "xrp.blob_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.xrpSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingXRPSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Stellar", holding.symbol == "XLM" {
-            guard !isSendingStellar else { return }
-            let seedPhrase = storedSeedPhrase(for: wallet.id)
-            let privateKey = storedPrivateKey(for: wallet.id)
-            guard seedPhrase != nil || privateKey != nil else {
-                sendError = "This wallet's signing key is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedStellarAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Stellar signing address."
-                return
-            }
-            if stellarSendPreview == nil {
-                await refreshStellarSendPreview()
-            }
-            guard let preview = stellarSendPreview else {
-                sendError = sendError ?? "Unable to estimate Stellar network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeXLM
-            if totalCost > holding.amount {
-                sendError = "Insufficient XLM for amount plus network fee (needs ~\(String(format: "%.7f", totalCost)) XLM)."
-                return
-            }
-
-            isSendingStellar = true
-            defer { isSendingStellar = false }
-
-            do {
-                let sendResult: StellarSendResult
-                if let seedPhrase {
-                    sendResult = try await StellarWalletEngine.sendInBackground(
-                        seedPhrase: seedPhrase,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                        derivationPath: wallet.seedDerivationPaths.stellar,
-                    )
-                } else if let privateKey {
-                    sendResult = try await StellarWalletEngine.sendInBackground(
-                        privateKeyHex: privateKey,
-                        ownerAddress: sourceAddress,
-                        destinationAddress: destinationAddress,
-                        amount: amount,
-                    )
-                } else {
-                    sendError = "This wallet's signing key is unavailable."
-                    return
-                }
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedEnvelopeXDR,
-                    signedTransactionPayloadFormat: "stellar.xdr"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.stellarSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingStellarSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Monero", holding.symbol == "XMR" {
-            guard !isSendingMonero else { return }
-            guard let sourceAddress = resolvedMoneroAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Monero address."
-                return
-            }
-            if moneroSendPreview == nil {
-                await refreshMoneroSendPreview()
-            }
-            guard let preview = moneroSendPreview else {
-                sendError = sendError ?? "Unable to estimate Monero network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeXMR
-            if totalCost > holding.amount {
-                sendError = "Insufficient XMR for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) XMR)."
-                return
-            }
-
-            isSendingMonero = true
-            defer { isSendingMonero = false }
-
-            do {
-                let sendResult = try await MoneroWalletEngine.sendInBackground(
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: nil,
-                    signedTransactionPayloadFormat: nil
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.moneroSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingMoneroSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Cardano", holding.symbol == "ADA" {
-            guard !isSendingCardano else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedCardanoAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Cardano signing address from the seed phrase."
-                return
-            }
-            if cardanoSendPreview == nil {
-                await refreshCardanoSendPreview()
-            }
-            guard let preview = cardanoSendPreview else {
-                sendError = sendError ?? "Unable to estimate Cardano network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeADA
-            if totalCost > holding.amount {
-                sendError = "Insufficient ADA for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) ADA)."
-                return
-            }
-
-            isSendingCardano = true
-            defer { isSendingCardano = false }
-
-            do {
-                let sendResult = try await CardanoWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationPath: walletDerivationPath(for: wallet, chain: .cardano),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionCBORHex,
-                    signedTransactionPayloadFormat: "cardano.cbor_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.cardanoSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingCardanoSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "NEAR", holding.symbol == "NEAR" {
-            guard !isSendingNear else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedNearAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's NEAR signing address from the seed phrase."
-                return
-            }
-            if nearSendPreview == nil {
-                await refreshNearSendPreview()
-            }
-            guard let preview = nearSendPreview else {
-                sendError = sendError ?? "Unable to estimate NEAR network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeNEAR
-            if totalCost > holding.amount {
-                sendError = "Insufficient NEAR for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) NEAR)."
-                return
-            }
-
-            isSendingNear = true
-            defer { isSendingNear = false }
-
-            do {
-                let sendResult = try await NearWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationAccount: derivationAccount(for: wallet, chain: .near),
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedTransactionBase64,
-                    signedTransactionPayloadFormat: "near.base64"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.nearSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingNearSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if holding.chainName == "Polkadot", holding.symbol == "DOT" {
-            guard !isSendingPolkadot else { return }
-            guard let seedPhrase = storedSeedPhrase(for: wallet.id) else {
-                sendError = "This wallet's seed phrase is unavailable."
-                return
-            }
-            guard let sourceAddress = resolvedPolkadotAddress(for: wallet) else {
-                sendError = "Unable to resolve this wallet's Polkadot signing address from the seed phrase."
-                return
-            }
-            if polkadotSendPreview == nil {
-                await refreshPolkadotSendPreview()
-            }
-            guard let preview = polkadotSendPreview else {
-                sendError = sendError ?? "Unable to estimate Polkadot network fee."
-                return
-            }
-            let totalCost = amount + preview.estimatedNetworkFeeDOT
-            if totalCost > holding.amount {
-                sendError = "Insufficient DOT for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) DOT)."
-                return
-            }
-
-            isSendingPolkadot = true
-            defer { isSendingPolkadot = false }
-
-            do {
-                let sendResult = try await PolkadotWalletEngine.sendInBackground(
-                    seedPhrase: seedPhrase,
-                    ownerAddress: sourceAddress,
-                    destinationAddress: destinationAddress,
-                    amount: amount,
-                    derivationPath: wallet.seedDerivationPaths.polkadot
-                )
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: sendResult.transactionHash,
-                    signedTransactionPayload: sendResult.signedExtrinsicHex,
-                    signedTransactionPayloadFormat: "polkadot.extrinsic_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: sendResult.verificationStatus)
-                resetSendComposerState {
-                    self.polkadotSendPreview = nil
-                }
-            } catch {
-                sendError = userFacingPolkadotSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-
-        if isEVMChain(holding.chainName) {
-            guard let chain = evmChainContext(for: holding.chainName) else {
-                sendError = "\(holding.chainName) native sending is not enabled yet."
-                return
-            }
-            guard !isSendingEthereum else { return }
-            guard !activeEthereumSendWalletIDs.contains(wallet.id) else {
-                sendError = "An \(holding.chainName) send is already in progress for this wallet."
-                return
-            }
-            if let customEthereumNonceValidationError {
-                sendError = customEthereumNonceValidationError
-                return
-            }
-            if holding.symbol != "ETH" && holding.symbol != "BNB", amount <= 0 {
-                sendError = "Enter a valid amount"
-                return
-            }
-            let seedPhrase = storedSeedPhrase(for: wallet.id)
-            let privateKey = storedPrivateKey(for: wallet.id)
-            guard seedPhrase != nil || privateKey != nil else {
-                sendError = "This wallet's signing key is unavailable."
-                return
-            }
-
-            let nativeSymbol: String = {
-                if holding.chainName == "BNB Chain" { return "BNB" }
-                if holding.chainName == "Ethereum Classic" { return "ETC" }
-                if holding.chainName == "Avalanche" { return "AVAX" }
-                if holding.chainName == "Hyperliquid" { return "HYPE" }
-                return "ETH"
-            }()
-            let nativeBalance = wallet.holdings.first(where: { $0.chainName == holding.chainName && $0.symbol == nativeSymbol })?.amount ?? 0
-            if ethereumSendPreview == nil {
-                await refreshEthereumSendPreview()
-            }
-            guard let preview = ethereumSendPreview else {
-                sendError = sendError ?? "Unable to estimate \(holding.chainName) network fee."
-                return
-            }
-
-            if holding.symbol == "ETH" || holding.symbol == "ETC" || holding.symbol == "BNB" || holding.symbol == "AVAX" || holding.symbol == "HYPE" {
-                let totalCost = amount + preview.estimatedNetworkFeeETH
-                if totalCost > nativeBalance {
-                    sendError = "Insufficient \(nativeSymbol) for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) \(nativeSymbol))."
-                    return
-                }
-            } else if preview.estimatedNetworkFeeETH > nativeBalance {
-                sendError = "Insufficient \(nativeSymbol) to cover the network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeETH)) \(nativeSymbol))."
-                return
-            }
-
-            isSendingEthereum = true
-            activeEthereumSendWalletIDs.insert(wallet.id)
-            defer {
-                isSendingEthereum = false
-                activeEthereumSendWalletIDs.remove(wallet.id)
-            }
-
-            do {
-                if let customEthereumFeeValidationError {
-                    sendError = customEthereumFeeValidationError
-                    return
-                }
-                let customFees = customEthereumFeeConfiguration()
-                let explicitNonce = explicitEthereumNonce()
-                let evmDerivationChain = evmSeedDerivationChain(for: holding.chainName) ?? .ethereum
-                let result: EthereumSendResult
-                if holding.symbol == "ETH" || holding.symbol == "ETC" {
-                    if let seedPhrase {
-                        result = try await EthereumWalletEngine.sendInBackground(
-                            seedPhrase: seedPhrase,
-                            to: destinationAddress,
-                            amountETH: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain,
-                            derivationAccount: derivationAccount(for: wallet, chain: evmDerivationChain)
-                        )
-                    } else if let privateKey {
-                        result = try await EthereumWalletEngine.sendInBackground(
-                            privateKeyHex: privateKey,
-                            to: destinationAddress,
-                            amountETH: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain
-                        )
-                    } else {
-                        sendError = "This wallet's signing key is unavailable."
-                        return
-                    }
-                } else if let token = supportedEVMToken(for: holding) {
-                    if let seedPhrase {
-                        result = try await EthereumWalletEngine.sendTokenInBackground(
-                            seedPhrase: seedPhrase,
-                            to: destinationAddress,
-                            token: token,
-                            amount: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain,
-                            derivationAccount: derivationAccount(for: wallet, chain: evmDerivationChain)
-                        )
-                    } else if let privateKey {
-                        result = try await EthereumWalletEngine.sendTokenInBackground(
-                            privateKeyHex: privateKey,
-                            to: destinationAddress,
-                            token: token,
-                            amount: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain
-                        )
-                    } else {
-                        sendError = "This wallet's signing key is unavailable."
-                        return
-                    }
-                } else if holding.symbol == "BNB" {
-                    if let seedPhrase {
-                        result = try await EthereumWalletEngine.sendInBackground(
-                            seedPhrase: seedPhrase,
-                            to: destinationAddress,
-                            amountETH: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain,
-                            derivationAccount: derivationAccount(for: wallet, chain: evmDerivationChain)
-                        )
-                    } else if let privateKey {
-                        result = try await EthereumWalletEngine.sendInBackground(
-                            privateKeyHex: privateKey,
-                            to: destinationAddress,
-                            amountETH: amount,
-                            explicitNonce: explicitNonce,
-                            customFees: customFees,
-                            rpcEndpoint: configuredEVMRPCEndpointURL(for: holding.chainName),
-                            chain: chain
-                        )
-                    } else {
-                        sendError = "This wallet's signing key is unavailable."
-                        return
-                    }
-                } else {
-                    sendError = "\(holding.symbol) transfers on \(holding.chainName) are not enabled yet."
-                    return
-                }
-                let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id,
-                    kind: .send,
-                    status: .pending,
-                    walletName: wallet.name,
-                    assetName: holding.name,
-                    symbol: holding.symbol,
-                    chainName: holding.chainName,
-                    amount: amount,
-                    address: destinationAddress,
-                    transactionHash: result.transactionHash,
-                    ethereumNonce: result.preview.nonce,
-                    signedTransactionPayload: result.rawTransactionHex,
-                    signedTransactionPayloadFormat: "evm.raw_hex"
-                ), holding: holding)
-                recordPendingSentTransaction(transaction)
-                await runPostSendRefreshActions(for: holding.chainName, verificationStatus: result.verificationStatus)
-                resetSendComposerState()
-            } catch {
-                sendError = mapEthereumSendError(error)
-                noteSendBroadcastFailure(for: holding.chainName, message: sendError ?? error.localizedDescription)
-            }
-            return
-        }
-        sendError = "\(holding.chainName) native sending is not enabled yet."
+        await WalletSendLayer.submitSend(using: self)
     }
     
     // Opens receive flow and prepares default receiving asset/chain context.
@@ -11063,7 +7501,7 @@ func resetImportForm() {
         }
     }
 
-    private static func deriveTronAddress(seedPhrase: String, wallet: ImportedWallet) throws -> String {
+    static func deriveTronAddress(seedPhrase: String, wallet: ImportedWallet) throws -> String {
         let material = try WalletCoreDerivation.deriveMaterial(
             seedPhrase: seedPhrase,
             coin: .tron,
@@ -11736,7 +8174,7 @@ func resetImportForm() {
         )
     }
 
-    private var pendingTransactionMaintenanceChainIDs: Set<WalletChainID> {
+    var pendingTransactionMaintenanceChainIDs: Set<WalletChainID> {
         Set(pendingTransactionMaintenanceChains.compactMap(WalletChainID.init))
     }
 
@@ -12051,115 +8489,6 @@ func resetImportForm() {
         }
     }
 
-    private func canLoadMoreHistory(for walletID: UUID) -> Bool {
-        guard let wallet = cachedWalletByID[walletID] else { return false }
-        switch wallet.selectedChain {
-        case "Bitcoin":
-            return !exhaustedBitcoinHistoryWalletIDs.contains(walletID)
-        case "Bitcoin Cash":
-            return !exhaustedBitcoinCashHistoryWalletIDs.contains(walletID)
-        case "Bitcoin SV":
-            return !exhaustedBitcoinSVHistoryWalletIDs.contains(walletID)
-        case "Litecoin":
-            return !exhaustedLitecoinHistoryWalletIDs.contains(walletID)
-        case "Dogecoin":
-            return !exhaustedDogecoinHistoryWalletIDs.contains(walletID)
-        case "Ethereum":
-            return !exhaustedEthereumHistoryWalletIDs.contains(walletID)
-        case "Arbitrum":
-            return !exhaustedArbitrumHistoryWalletIDs.contains(walletID)
-        case "Optimism":
-            return !exhaustedOptimismHistoryWalletIDs.contains(walletID)
-        case "BNB Chain":
-            return !exhaustedBNBHistoryWalletIDs.contains(walletID)
-        case "Hyperliquid":
-            return !exhaustedHyperliquidHistoryWalletIDs.contains(walletID)
-        case "Tron":
-            return !exhaustedTronHistoryWalletIDs.contains(walletID)
-        default:
-            return false
-        }
-    }
-
-    func canLoadMoreOnChainHistory(for walletIDs: Set<UUID>) -> Bool {
-        !isLoadingMoreOnChainHistory && walletIDs.contains(where: canLoadMoreHistory(for:))
-    }
-
-    // Pagination entry for history tab page stepping across chains that support fixed-size history pages.
-    // MARK: - History Pagination and Global Refresh
-    func loadMoreOnChainHistory(for walletIDs: Set<UUID>) async {
-        guard canLoadMoreOnChainHistory(for: walletIDs) else { return }
-        isLoadingMoreOnChainHistory = true
-        defer { isLoadingMoreOnChainHistory = false }
-
-        let eligibleWalletIDs = Set(walletIDs.filter(canLoadMoreHistory(for:)))
-
-        if hasBitcoinWallets {
-            await refreshBitcoinTransactions(limit: HistoryPaging.endpointBatchSize, loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-        if hasBitcoinCashWallets {
-            await refreshBitcoinCashTransactions(limit: HistoryPaging.endpointBatchSize, loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-        if hasBitcoinSVWallets {
-            await refreshBitcoinSVTransactions(limit: HistoryPaging.endpointBatchSize, loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-        if hasLitecoinWallets {
-            await refreshLitecoinTransactions(limit: HistoryPaging.endpointBatchSize, loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-        if hasDogecoinWallets {
-            await refreshDogecoinTransactions(limit: HistoryPaging.endpointBatchSize, loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-        if hasEthereumWallets {
-            await refreshEVMTokenTransactions(
-                chainName: "Ethereum",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: true,
-                targetWalletIDs: eligibleWalletIDs
-            )
-        }
-        if hasArbitrumWallets {
-            await refreshEVMTokenTransactions(
-                chainName: "Arbitrum",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: true,
-                targetWalletIDs: eligibleWalletIDs
-            )
-        }
-        if hasOptimismWallets {
-            await refreshEVMTokenTransactions(
-                chainName: "Optimism",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: true,
-                targetWalletIDs: eligibleWalletIDs
-            )
-        }
-        if hasBNBWallets {
-            await refreshEVMTokenTransactions(
-                chainName: "BNB Chain",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: true,
-                targetWalletIDs: eligibleWalletIDs
-            )
-        }
-        if hasAvalancheWallets {
-            await refreshEVMTokenTransactions(
-                chainName: "Avalanche",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: false
-            )
-        }
-        if wallets.contains(where: { $0.selectedChain == "Hyperliquid" && resolvedEVMAddress(for: $0, chainName: "Hyperliquid") != nil }) {
-            await refreshEVMTokenTransactions(
-                chainName: "Hyperliquid",
-                maxResults: HistoryPaging.endpointBatchSize,
-                loadMore: true,
-                targetWalletIDs: eligibleWalletIDs
-            )
-        }
-        if wallets.contains(where: { $0.selectedChain == "Tron" && resolvedTronAddress(for: $0) != nil }) {
-            await refreshTronTransactions(loadMore: true, targetWalletIDs: eligibleWalletIDs)
-        }
-    }
 
     // Core chain refresh scheduler.
     // Runs chains sequentially with per-chain timeouts to avoid shared-state races and
@@ -12169,51 +8498,11 @@ func resetImportForm() {
         historyRefreshInterval: TimeInterval = 120,
         forceChainRefresh: Bool = true
     ) async {
-        guard allowsBalanceNetworkRefresh else { return }
-        guard !isRefreshingChainBalances else { return }
-        let startedAt = CFAbsoluteTimeGetCurrent()
-        isRefreshingChainBalances = true
-        suppressWalletSideEffects = true
-        defer {
-            suppressWalletSideEffects = false
-            applyWalletCollectionSideEffects()
-            isRefreshingChainBalances = false
-            lastChainBalanceRefreshAt = Date()
-            recordPerformanceSample(
-                "refresh_chain_balances",
-                startedAt: startedAt,
-                metadata: "include_history=\(includeHistoryRefreshes) force=\(forceChainRefresh)"
-            )
-        }
-
-        // Run chain refreshes sequentially to avoid last-writer-wins wallet snapshot overwrites.
-        // Each chain is time-bounded so one stalled provider cannot freeze pull-to-refresh.
-        let chainRefreshTimeout: Double = 35
-        let chainIDs = refreshableChainIDs
-        guard !chainIDs.isEmpty else { return }
-        let refreshPlanByChain = Dictionary(
-            uniqueKeysWithValues: WalletRefreshPlanner.chainPlans(
-                for: chainIDs,
-                now: Date(),
-                forceChainRefresh: forceChainRefresh,
-                includeHistoryRefreshes: includeHistoryRefreshes,
-                historyRefreshInterval: historyRefreshInterval,
-                pendingTransactionMaintenanceChains: pendingTransactionMaintenanceChainIDs,
-                degradedChains: Set(chainDegradedMessagesByChainID.keys),
-                lastGoodChainSyncByID: lastGoodChainSyncByChainID,
-                lastHistoryRefreshAtByChainID: Dictionary(
-                    uniqueKeysWithValues: lastHistoryRefreshAtByChain.compactMap { key, value in
-                        WalletChainID(key).map { ($0, value) }
-                    }
-                ),
-                automaticChainRefreshStalenessInterval: Self.automaticChainRefreshStalenessInterval
-            ).map { ($0.chainID, $0.refreshHistory) }
-        )
-        guard !refreshPlanByChain.isEmpty else { return }
-
-        await runPlannedChainRefreshes(
-            using: refreshPlanByChain,
-            timeout: chainRefreshTimeout
+        await WalletFetchLayer.refreshChainBalances(
+            using: self,
+            includeHistoryRefreshes: includeHistoryRefreshes,
+            historyRefreshInterval: historyRefreshInterval,
+            forceChainRefresh: forceChainRefresh
         )
     }
 
@@ -12225,193 +8514,10 @@ func resetImportForm() {
     }
 
     func refreshWalletBalance(_ walletID: UUID) async {
-        await withBalanceRefreshWindow {
-            guard let wallet = wallets.first(where: { $0.id == walletID }) else { return }
-
-            let updatedHoldings: [Coin]?
-
-            switch wallet.selectedChain {
-            case "Bitcoin":
-                await refreshBitcoinBalances()
-                return
-            case "Bitcoin Cash":
-                guard let address = resolvedBitcoinCashAddress(for: wallet) else { return }
-                guard let balance = try? await BitcoinCashBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyBitcoinCashBalance(balance, to: wallet.holdings)
-            case "Bitcoin SV":
-                guard let address = resolvedBitcoinSVAddress(for: wallet) else { return }
-                guard let balance = try? await BitcoinSVBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyBitcoinSVBalance(balance, to: wallet.holdings)
-            case "Litecoin":
-                guard let address = resolvedLitecoinAddress(for: wallet) else { return }
-                guard let balance = try? await LitecoinBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyLitecoinBalance(balance, to: wallet.holdings)
-            case "Dogecoin":
-                await refreshDogecoinBalances()
-                return
-            case "Ethereum":
-                guard let address = resolvedEthereumAddress(for: wallet) else { return }
-                guard let portfolio = try? await fetchEthereumPortfolio(for: address) else { return }
-                updatedHoldings = applyEthereumBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Ethereum Classic":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "Ethereum Classic") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "Ethereum Classic") else { return }
-                updatedHoldings = applyETCBalances(nativeBalance: portfolio.nativeBalance, to: wallet.holdings)
-            case "Arbitrum":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "Arbitrum") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "Arbitrum") else { return }
-                updatedHoldings = applyArbitrumBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Optimism":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "Optimism") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "Optimism") else { return }
-                updatedHoldings = applyOptimismBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "BNB Chain":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "BNB Chain") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "BNB Chain") else { return }
-                updatedHoldings = applyBNBBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Avalanche":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "Avalanche") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "Avalanche") else { return }
-                updatedHoldings = applyAvalancheBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Hyperliquid":
-                guard let address = resolvedEVMAddress(for: wallet, chainName: "Hyperliquid") else { return }
-                guard let portfolio = try? await fetchEVMNativePortfolio(for: address, chainName: "Hyperliquid") else { return }
-                updatedHoldings = applyHyperliquidBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Tron":
-                guard let address = resolvedTronAddress(for: wallet) else { return }
-                guard let balances = try? await TronBalanceService.fetchBalances(
-                    for: address,
-                    trackedTokens: enabledTronTrackedTokens()
-                ) else { return }
-                let nativeBalance = resolvedTronNativeBalance(
-                    fetchedNativeBalance: balances.trxBalance,
-                    tokenBalances: balances.tokenBalances,
-                    wallet: wallet
-                )
-                updatedHoldings = applyTronBalances(
-                    nativeBalance: nativeBalance,
-                    tokenBalances: balances.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Solana":
-                guard let address = resolvedSolanaAddress(for: wallet) else { return }
-                guard let portfolio = try? await SolanaBalanceService.fetchPortfolio(
-                    for: address,
-                    trackedTokenMetadataByMint: enabledSolanaTrackedTokens()
-                ) else { return }
-                let holdings = applySolanaPortfolio(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-                updatedHoldings = holdings
-            case "Cardano":
-                guard let address = resolvedCardanoAddress(for: wallet) else { return }
-                guard let balance = try? await CardanoBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyCardanoBalance(balance, to: wallet.holdings)
-            case "XRP Ledger":
-                guard let address = resolvedXRPAddress(for: wallet) else { return }
-                guard let balance = try? await XRPBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyXRPBalance(balance, to: wallet.holdings)
-            case "Stellar":
-                guard let address = resolvedStellarAddress(for: wallet) else { return }
-                guard let balance = try? await StellarBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyStellarBalance(balance, to: wallet.holdings)
-            case "Monero":
-                guard let address = resolvedMoneroAddress(for: wallet) else { return }
-                guard let balance = try? await MoneroBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyMoneroBalance(balance, to: wallet.holdings)
-            case "Sui":
-                guard let address = resolvedSuiAddress(for: wallet) else { return }
-                guard let portfolio = try? await SuiBalanceService.fetchPortfolio(
-                    for: address,
-                    trackedTokenMetadataByCoinType: enabledSuiTrackedTokens()
-                ) else { return }
-                updatedHoldings = applySuiBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Aptos":
-                guard let address = resolvedAptosAddress(for: wallet) else { return }
-                guard let portfolio = try? await AptosBalanceService.fetchPortfolio(
-                    for: address,
-                    trackedTokenMetadataByType: enabledAptosTrackedTokens()
-                ) else { return }
-                updatedHoldings = applyAptosBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "TON":
-                guard let address = resolvedTONAddress(for: wallet) else { return }
-                guard let portfolio = try? await TONBalanceService.fetchPortfolio(
-                    for: address,
-                    trackedTokenMetadataByMasterAddress: enabledTONTrackedTokens()
-                ) else { return }
-                updatedHoldings = applyTONBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Internet Computer":
-                guard let address = resolvedICPAddress(for: wallet) else { return }
-                guard let balance = try? await ICPBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyICPBalance(balance, to: wallet.holdings)
-            case "NEAR":
-                guard let address = resolvedNearAddress(for: wallet) else { return }
-                async let nativeBalanceTask = try? await NearBalanceService.fetchBalance(for: address)
-                async let tokenBalancesTask = try? await NearBalanceService.fetchTrackedTokenBalances(
-                    for: address,
-                    trackedTokenMetadataByContract: enabledNearTrackedTokens()
-                )
-                let nativeBalance = await nativeBalanceTask
-                let tokenBalances = await tokenBalancesTask
-                updatedHoldings = applyNearBalances(
-                    nativeBalance: nativeBalance,
-                    tokenBalances: tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Polkadot":
-                guard let address = resolvedPolkadotAddress(for: wallet) else { return }
-                guard let balance = try? await PolkadotBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = applyPolkadotBalance(balance, to: wallet.holdings)
-            default:
-                return
-            }
-
-            guard let updatedHoldings,
-                  let index = wallets.firstIndex(where: { $0.id == walletID }) else { return }
-            wallets[index] = walletByReplacingHoldings(wallets[index], with: updatedHoldings)
-            applyWalletCollectionSideEffects()
-        }
+        await WalletFetchLayer.refreshWalletBalance(walletID, using: self)
     }
 
-    private func collectLimitedConcurrentIndexedResults<Item, Value>(
+    func collectLimitedConcurrentIndexedResults<Item, Value>(
         from items: [Item],
         maxConcurrent: Int = 4,
         operation: @escaping (Item) async -> (Int, Value?)
@@ -12445,119 +8551,6 @@ func resetImportForm() {
         }
     }
 
-    private func fetchBitcoinHistoryPage(
-        for wallet: ImportedWallet,
-        limit: Int,
-        cursor: String?
-    ) async throws -> BitcoinHistoryPage {
-        if cursor == nil,
-           let seedPhrase = storedSeedPhrase(for: wallet.id),
-           !seedPhrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           let inventory = try? BitcoinWalletEngine.addressInventory(for: wallet, seedPhrase: seedPhrase, scanLimit: 20) {
-            let ownedAddresses = inventory.entries.map(\.address)
-            let indexedAddresses = Array(ownedAddresses.enumerated())
-            let fetchedSnapshots = await collectLimitedConcurrentIndexedResults(from: indexedAddresses, maxConcurrent: 4) { entry in
-                let (index, address) = entry
-                do {
-                    let page = try await BitcoinBalanceService.fetchTransactionPage(
-                        for: address,
-                        networkMode: wallet.bitcoinNetworkMode,
-                        limit: limit,
-                        cursor: nil
-                    )
-                    return (index, page.snapshots)
-                } catch {
-                    return (index, nil)
-                }
-            }
-
-            let mergedSnapshots = mergeBitcoinHistorySnapshots(
-                fetchedSnapshots
-                    .sorted { $0.key < $1.key }
-                    .flatMap(\.value),
-                ownedAddresses: Set(ownedAddresses.map { $0.lowercased() }),
-                limit: limit
-            )
-            if !mergedSnapshots.isEmpty {
-                return BitcoinHistoryPage(
-                    snapshots: mergedSnapshots,
-                    nextCursor: nil,
-                    sourceUsed: "wallet.inventory"
-                )
-            }
-        }
-
-        if let bitcoinAddress = wallet.bitcoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !bitcoinAddress.isEmpty {
-            return try await BitcoinBalanceService.fetchTransactionPage(
-                for: bitcoinAddress,
-                networkMode: wallet.bitcoinNetworkMode,
-                limit: limit,
-                cursor: cursor
-            )
-        }
-
-        if let bitcoinXPub = wallet.bitcoinXPub?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !bitcoinXPub.isEmpty {
-            return try await BitcoinBalanceService.fetchTransactionPage(
-                forExtendedPublicKey: bitcoinXPub,
-                limit: limit,
-                cursor: cursor
-            )
-        }
-
-        throw URLError(.fileDoesNotExist)
-    }
-
-    private func mergeBitcoinHistorySnapshots(
-        _ snapshots: [BitcoinHistorySnapshot],
-        ownedAddresses: Set<String>,
-        limit: Int
-    ) -> [BitcoinHistorySnapshot] {
-        let grouped = Dictionary(grouping: snapshots, by: \.txid)
-        let merged = grouped.values.compactMap { entries -> BitcoinHistorySnapshot? in
-            guard !entries.isEmpty else { return nil }
-            let netAmount = entries.reduce(0.0) { partialResult, entry in
-                partialResult + (entry.kind == .receive ? entry.amountBTC : -entry.amountBTC)
-            }
-            guard netAmount != 0 else { return nil }
-
-            let orderedEntries = entries.sorted { lhs, rhs in
-                if lhs.createdAt != rhs.createdAt {
-                    return lhs.createdAt > rhs.createdAt
-                }
-                return lhs.amountBTC > rhs.amountBTC
-            }
-            let counterpartyAddress = orderedEntries
-                .map(\.counterpartyAddress)
-                .first {
-                    let normalized = $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    return !normalized.isEmpty && !ownedAddresses.contains(normalized)
-                }
-                ?? orderedEntries.first?.counterpartyAddress
-                ?? ""
-            let representative = orderedEntries[0]
-            return BitcoinHistorySnapshot(
-                txid: representative.txid,
-                amountBTC: abs(netAmount),
-                kind: netAmount > 0 ? .receive : .send,
-                status: orderedEntries.contains(where: { $0.status == .pending }) ? .pending : .confirmed,
-                counterpartyAddress: counterpartyAddress,
-                blockHeight: orderedEntries.compactMap(\.blockHeight).max(),
-                createdAt: orderedEntries.map(\.createdAt).max() ?? representative.createdAt
-            )
-        }
-
-        return merged
-            .sorted { lhs, rhs in
-                if lhs.createdAt != rhs.createdAt {
-                    return lhs.createdAt > rhs.createdAt
-                }
-                return lhs.txid < rhs.txid
-            }
-            .prefix(max(1, limit))
-            .map { $0 }
-    }
 
     private func scheduleImportedWalletRefresh(_ createdWallets: [ImportedWallet]) {
         guard !createdWallets.isEmpty else {
@@ -12624,677 +8617,32 @@ func resetImportForm() {
     // BTC balance refresh pipeline with seed-based primary source and safe fallbacks.
     // MARK: - Per-Chain Balance Refresh
     func refreshBitcoinBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet)? in
-            guard wallet.selectedChain == "Bitcoin" else {
-                return nil
-            }
-            let hasStoredSeedPhrase = storedSeedPhrase(for: wallet.id) != nil
-            let hasBitcoinAddress = !(wallet.bitcoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-            let hasExtendedPublicKey = !(wallet.bitcoinXPub?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-            guard hasStoredSeedPhrase || hasBitcoinAddress || hasExtendedPublicKey else {
-                return nil
-            }
-            return (index, wallet)
-        }
-        
-        guard !walletsToRefresh.isEmpty else { return }
-        
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, wallet) in
-            let walletID = wallet.id
-            let bitcoinAddress = wallet.bitcoinAddress
-            let bitcoinXPub = wallet.bitcoinXPub
-            let storedSeedPhrase = self.storedSeedPhrase(for: walletID)
-
-            if let storedSeedPhrase,
-               let liveBalance = try? await BitcoinWalletEngine.syncBalanceInBackground(for: wallet, seedPhrase: storedSeedPhrase) {
-                return (index, liveBalance)
-            }
-
-            if let bitcoinAddress,
-               !bitcoinAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               let fallbackBalance = try? await BitcoinBalanceService.fetchBalance(for: bitcoinAddress, networkMode: wallet.bitcoinNetworkMode) {
-                return (index, fallbackBalance)
-            }
-
-            if let bitcoinXPub,
-               !bitcoinXPub.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               let fallbackBalance = try? await BitcoinBalanceService.fetchBalance(forExtendedPublicKey: bitcoinXPub) {
-                return (index, fallbackBalance)
-            }
-
-            return (index, nil)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Bitcoin", symbol: "BTC") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        var updatedWalletHoldings: [(index: Int, holdings: [Coin])] = []
-        for (index, balance) in effectiveBalances {
-            let wallet = walletSnapshot[index]
-            let updatedHoldings = applyBitcoinBalance(balance, to: wallet.holdings)
-            updatedWalletHoldings.append((index: index, holdings: updatedHoldings))
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Bitcoin", wallet: walletByReplacingHoldings(wallet, with: updatedHoldings), holdings: updatedHoldings)
-#endif
-        }
-
-        applyIndexedWalletHoldingUpdates(updatedWalletHoldings, to: walletSnapshot)
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Bitcoin")
-        } else if !resolvedBalances.isEmpty {
-            noteChainSuccessfulSync("Bitcoin")
-            if usedLedgerFallback {
-                markChainDegraded("Bitcoin", detail: "Bitcoin providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Bitcoin", detail: "Bitcoin providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if !walletsToRefresh.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Bitcoin", detail: "Bitcoin providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Bitcoin", detail: "Bitcoin providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshBitcoinTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let bitcoinWallets = walletSnapshot.filter { wallet in
-            guard wallet.selectedChain == "Bitcoin" else { return false }
-            guard let targetWalletIDs else { return true }
-            return targetWalletIDs.contains(wallet.id)
-        }
-        guard !bitcoinWallets.isEmpty else { return }
-        let requestedLimit = max(10, min(limit ?? HistoryPaging.endpointBatchSize, 100))
-
-        if !loadMore {
-            let walletIDs = Set(bitcoinWallets.map(\.id))
-            bitcoinHistoryCursorByWallet = bitcoinHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedBitcoinHistoryWalletIDs = []
-            for walletID in walletIDs {
-                bitcoinHistoryCursorByWallet[walletID] = nil
-            }
-        }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in bitcoinWallets {
-            if loadMore && exhaustedBitcoinHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-
-            let cursor = loadMore ? bitcoinHistoryCursorByWallet[wallet.id] : nil
-            do {
-                let page = try await fetchBitcoinHistoryPage(for: wallet, limit: requestedLimit, cursor: cursor)
-                let identifier = wallet.bitcoinAddress ?? wallet.bitcoinXPub ?? wallet.name
-
-                bitcoinHistoryCursorByWallet[wallet.id] = page.nextCursor
-                if page.nextCursor == nil {
-                    exhaustedBitcoinHistoryWalletIDs.insert(wallet.id)
-                } else {
-                    exhaustedBitcoinHistoryWalletIDs.remove(wallet.id)
-                }
-
-                bitcoinHistoryDiagnosticsByWallet[wallet.id] = BitcoinHistoryDiagnostics(
-                    walletID: wallet.id,
-                    identifier: identifier,
-                    sourceUsed: page.sourceUsed,
-                    transactionCount: page.snapshots.count,
-                    nextCursor: page.nextCursor,
-                    error: nil
-                )
-                bitcoinHistoryDiagnosticsLastUpdatedAt = Date()
-
-                discoveredTransactions.append(
-                    contentsOf: page.snapshots.map { snapshot in
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: snapshot.kind,
-                            status: snapshot.status,
-                            walletName: wallet.name,
-                            assetName: "Bitcoin",
-                            symbol: "BTC",
-                            chainName: "Bitcoin",
-                            amount: snapshot.amountBTC,
-                            address: snapshot.counterpartyAddress,
-                            transactionHash: snapshot.txid,
-                            receiptBlockNumber: snapshot.blockHeight,
-                            transactionHistorySource: page.sourceUsed,
-                            createdAt: snapshot.createdAt
-                        )
-                    }
-                )
-            } catch {
-                encounteredErrors = true
-                bitcoinHistoryCursorByWallet[wallet.id] = nil
-                exhaustedBitcoinHistoryWalletIDs.insert(wallet.id)
-                let identifier = wallet.bitcoinAddress ?? wallet.bitcoinXPub ?? ""
-                bitcoinHistoryDiagnosticsByWallet[wallet.id] = BitcoinHistoryDiagnostics(
-                    walletID: wallet.id,
-                    identifier: identifier,
-                    sourceUsed: "none",
-                    transactionCount: 0,
-                    nextCursor: nil,
-                    error: error.localizedDescription
-                )
-                bitcoinHistoryDiagnosticsLastUpdatedAt = Date()
-            }
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertBitcoinTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Bitcoin", detail: "Bitcoin history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Bitcoin")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Bitcoin", detail: "Bitcoin history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshBitcoinBalances(using: self)
     }
 
     func refreshBitcoinCashBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Bitcoin Cash",
-                  let bitcoinCashAddress = resolvedBitcoinCashAddress(for: wallet) else {
-                return nil
-            }
-            return (index, wallet, bitcoinCashAddress)
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, bitcoinCashAddress) in
-            let balance = try? await BitcoinCashBalanceService.fetchBalance(for: bitcoinCashAddress)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Bitcoin Cash", symbol: "BCH") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        var updatedWalletHoldings: [(index: Int, holdings: [Coin])] = []
-        for (index, balance) in effectiveBalances {
-            let wallet = walletSnapshot[index]
-            let updatedHoldings = applyBitcoinCashBalance(balance, to: wallet.holdings)
-            updatedWalletHoldings.append((index: index, holdings: updatedHoldings))
-        }
-
-        applyIndexedWalletHoldingUpdates(updatedWalletHoldings, to: walletSnapshot)
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Bitcoin Cash")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if !walletsToRefresh.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshBitcoinCashTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let bitcoinCashWallets = walletSnapshot.filter { wallet in
-            guard wallet.selectedChain == "Bitcoin Cash",
-                  resolvedBitcoinCashAddress(for: wallet) != nil else {
-                return false
-            }
-            guard let targetWalletIDs else { return true }
-            return targetWalletIDs.contains(wallet.id)
-        }
-        guard !bitcoinCashWallets.isEmpty else { return }
-        let requestedLimit = max(10, min(limit ?? HistoryPaging.endpointBatchSize, 100))
-
-        if !loadMore {
-            let walletIDs = Set(bitcoinCashWallets.map(\.id))
-            bitcoinCashHistoryCursorByWallet = bitcoinCashHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedBitcoinCashHistoryWalletIDs = []
-            for walletID in walletIDs {
-                bitcoinCashHistoryCursorByWallet[walletID] = nil
-            }
-        }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in bitcoinCashWallets {
-            if loadMore && exhaustedBitcoinCashHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-
-            guard let bitcoinCashAddress = resolvedBitcoinCashAddress(for: wallet) else { continue }
-            let cursor = loadMore ? bitcoinCashHistoryCursorByWallet[wallet.id] : nil
-            do {
-                let page = try await BitcoinCashBalanceService.fetchTransactionPage(
-                    for: bitcoinCashAddress,
-                    limit: requestedLimit,
-                    cursor: cursor
-                )
-                bitcoinCashHistoryCursorByWallet[wallet.id] = page.nextCursor
-                if page.nextCursor == nil {
-                    exhaustedBitcoinCashHistoryWalletIDs.insert(wallet.id)
-                } else {
-                    exhaustedBitcoinCashHistoryWalletIDs.remove(wallet.id)
-                }
-
-                discoveredTransactions.append(
-                    contentsOf: page.snapshots.map { snapshot in
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: snapshot.kind,
-                            status: snapshot.status,
-                            walletName: wallet.name,
-                            assetName: "Bitcoin Cash",
-                            symbol: "BCH",
-                            chainName: "Bitcoin Cash",
-                            amount: snapshot.amountBCH,
-                            address: snapshot.counterpartyAddress,
-                            transactionHash: snapshot.txid,
-                            receiptBlockNumber: snapshot.blockHeight,
-                            transactionHistorySource: page.sourceUsed,
-                            createdAt: snapshot.createdAt
-                        )
-                    }
-                )
-            } catch {
-                encounteredErrors = true
-                bitcoinCashHistoryCursorByWallet[wallet.id] = nil
-                exhaustedBitcoinCashHistoryWalletIDs.insert(wallet.id)
-            }
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertBitcoinCashTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Bitcoin Cash")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Bitcoin Cash", detail: "Bitcoin Cash history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshBitcoinCashBalances(using: self)
     }
 
     func refreshBitcoinSVBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Bitcoin SV",
-                  let bitcoinSVAddress = resolvedBitcoinSVAddress(for: wallet) else {
-                return nil
-            }
-            return (index, wallet, bitcoinSVAddress)
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, bitcoinSVAddress) in
-            let balance = try? await BitcoinSVBalanceService.fetchBalance(for: bitcoinSVAddress)
-            return (index, balance)
-        }
-
-        var updatedWalletHoldings: [(index: Int, holdings: [Coin])] = []
-        for (index, balance) in resolvedBalances {
-            let wallet = walletSnapshot[index]
-            let updatedHoldings = applyBitcoinSVBalance(balance, to: wallet.holdings)
-            updatedWalletHoldings.append((index: index, holdings: updatedHoldings))
-        }
-
-        applyIndexedWalletHoldingUpdates(updatedWalletHoldings, to: walletSnapshot)
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Bitcoin SV")
-        } else if !resolvedBalances.isEmpty {
-            markChainDegraded("Bitcoin SV", detail: "Bitcoin SV providers are partially reachable. Showing the latest available balances.")
-        } else if !walletsToRefresh.isEmpty {
-            markChainDegraded("Bitcoin SV", detail: "Bitcoin SV providers are unavailable. Using cached balances and history.")
-        }
-    }
-
-    func refreshBitcoinSVTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let bitcoinSVWallets = walletSnapshot.filter { wallet in
-            guard wallet.selectedChain == "Bitcoin SV",
-                  resolvedBitcoinSVAddress(for: wallet) != nil else {
-                return false
-            }
-            guard let targetWalletIDs else { return true }
-            return targetWalletIDs.contains(wallet.id)
-        }
-        guard !bitcoinSVWallets.isEmpty else { return }
-        let requestedLimit = max(10, min(limit ?? HistoryPaging.endpointBatchSize, 100))
-
-        if !loadMore {
-            let walletIDs = Set(bitcoinSVWallets.map(\.id))
-            bitcoinSVHistoryCursorByWallet = bitcoinSVHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedBitcoinSVHistoryWalletIDs = []
-            for walletID in walletIDs {
-                bitcoinSVHistoryCursorByWallet[walletID] = nil
-            }
-        }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in bitcoinSVWallets {
-            if loadMore && exhaustedBitcoinSVHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-
-            guard let bitcoinSVAddress = resolvedBitcoinSVAddress(for: wallet) else { continue }
-            let cursor = loadMore ? bitcoinSVHistoryCursorByWallet[wallet.id] : nil
-            do {
-                let page = try await BitcoinSVBalanceService.fetchTransactionPage(
-                    for: bitcoinSVAddress,
-                    limit: requestedLimit,
-                    cursor: cursor
-                )
-                bitcoinSVHistoryCursorByWallet[wallet.id] = page.nextCursor
-                if page.nextCursor == nil {
-                    exhaustedBitcoinSVHistoryWalletIDs.insert(wallet.id)
-                } else {
-                    exhaustedBitcoinSVHistoryWalletIDs.remove(wallet.id)
-                }
-
-                discoveredTransactions.append(
-                    contentsOf: page.snapshots.map { snapshot in
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: snapshot.kind,
-                            status: snapshot.status,
-                            walletName: wallet.name,
-                            assetName: "Bitcoin SV",
-                            symbol: "BSV",
-                            chainName: "Bitcoin SV",
-                            amount: snapshot.amountBSV,
-                            address: snapshot.counterpartyAddress,
-                            transactionHash: snapshot.txid,
-                            receiptBlockNumber: snapshot.blockHeight,
-                            transactionHistorySource: page.sourceUsed,
-                            createdAt: snapshot.createdAt
-                        )
-                    }
-                )
-            } catch {
-                encounteredErrors = true
-                bitcoinSVHistoryCursorByWallet[wallet.id] = nil
-                exhaustedBitcoinSVHistoryWalletIDs.insert(wallet.id)
-            }
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertBitcoinSVTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Bitcoin SV", detail: "Bitcoin SV history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Bitcoin SV")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Bitcoin SV", detail: "Bitcoin SV history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshBitcoinSVBalances(using: self)
     }
 
     // LTC balance refresh pipeline with deterministic derivation and API fallback behavior.
     func refreshLitecoinBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Litecoin",
-                  let litecoinAddress = resolvedLitecoinAddress(for: wallet) else {
-                return nil
-            }
-            return (index, wallet, litecoinAddress)
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, litecoinAddress) in
-            let balance = try? await LitecoinBalanceService.fetchBalance(for: litecoinAddress)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Litecoin", symbol: "LTC") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        var updatedWalletHoldings: [(index: Int, holdings: [Coin])] = []
-        for (index, balance) in effectiveBalances {
-            let wallet = walletSnapshot[index]
-            let updatedHoldings = applyLitecoinBalance(balance, to: wallet.holdings)
-            updatedWalletHoldings.append((index: index, holdings: updatedHoldings))
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Litecoin", wallet: walletByReplacingHoldings(wallet, with: updatedHoldings), holdings: updatedHoldings)
-#endif
-        }
-
-        applyIndexedWalletHoldingUpdates(updatedWalletHoldings, to: walletSnapshot)
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Litecoin")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded(
-                    "Litecoin",
-                    detail: "Litecoin network data is partially reachable. Showing the latest available balances."
-                )
-            } else {
-                markChainDegraded(
-                    "Litecoin",
-                    detail: "Litecoin network data is partially reachable. Some balances may be stale; pull to refresh again."
-                )
-            }
-        } else if !walletsToRefresh.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded(
-                    "Litecoin",
-                    detail: "Litecoin data providers are unavailable right now. Showing cached balances/history until connectivity recovers."
-                )
-            } else {
-                markChainDegraded(
-                    "Litecoin",
-                    detail: "Litecoin data providers are unavailable right now. Showing cached balances/history until connectivity recovers."
-                )
-            }
-        }
-    }
-
-    func refreshLitecoinTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let litecoinWallets = walletSnapshot.filter { wallet in
-            guard wallet.selectedChain == "Litecoin",
-                  resolvedLitecoinAddress(for: wallet) != nil else {
-                return false
-            }
-            guard let targetWalletIDs else { return true }
-            return targetWalletIDs.contains(wallet.id)
-        }
-        guard !litecoinWallets.isEmpty else { return }
-        let requestedLimit = max(10, min(limit ?? HistoryPaging.endpointBatchSize, 100))
-
-        if !loadMore {
-            let walletIDs = Set(litecoinWallets.map(\.id))
-            litecoinHistoryCursorByWallet = litecoinHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedLitecoinHistoryWalletIDs = []
-            for walletID in walletIDs {
-                litecoinHistoryCursorByWallet[walletID] = nil
-            }
-        }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in litecoinWallets {
-            if loadMore && exhaustedLitecoinHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-
-            guard let litecoinAddress = resolvedLitecoinAddress(for: wallet) else { continue }
-            let cursor = loadMore ? litecoinHistoryCursorByWallet[wallet.id] : nil
-            do {
-                let page = try await LitecoinBalanceService.fetchTransactionPage(
-                    for: litecoinAddress,
-                    limit: requestedLimit,
-                    cursor: cursor
-                )
-                litecoinHistoryCursorByWallet[wallet.id] = page.nextCursor
-                if page.nextCursor == nil {
-                    exhaustedLitecoinHistoryWalletIDs.insert(wallet.id)
-                } else {
-                    exhaustedLitecoinHistoryWalletIDs.remove(wallet.id)
-                }
-
-                discoveredTransactions.append(
-                    contentsOf: page.snapshots.map { snapshot in
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: snapshot.kind,
-                            status: snapshot.status,
-                            walletName: wallet.name,
-                            assetName: "Litecoin",
-                            symbol: "LTC",
-                            chainName: "Litecoin",
-                            amount: snapshot.amountLTC,
-                            address: snapshot.counterpartyAddress,
-                            transactionHash: snapshot.txid,
-                            receiptBlockNumber: snapshot.blockHeight,
-                            transactionHistorySource: page.sourceUsed,
-                            createdAt: snapshot.createdAt
-                        )
-                    }
-                )
-            } catch {
-                encounteredErrors = true
-                litecoinHistoryCursorByWallet[wallet.id] = nil
-                exhaustedLitecoinHistoryWalletIDs.insert(wallet.id)
-            }
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertLitecoinTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded(
-                    "Litecoin",
-                    detail: "Litecoin history loaded with partial provider failures. Some recent transfers may be missing."
-                )
-            } else {
-                markChainHealthy("Litecoin")
-            }
-        } else if encounteredErrors {
-            markChainDegraded(
-                "Litecoin",
-                detail: "Litecoin history refresh failed. Showing cached history; try again from Diagnostics or pull to refresh."
-            )
-        }
+        await WalletFetchLayer.refreshLitecoinBalances(using: self)
     }
 
     // DOGE balance refresh with discovery/keypool awareness and ledger-derived fallback support.
     func refreshDogecoinBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, [String])? in
-            guard wallet.selectedChain == "Dogecoin",
-                  !knownDogecoinAddresses(for: wallet).isEmpty else {
-                return nil
-            }
-            return (index, wallet, knownDogecoinAddresses(for: wallet))
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, wallet, dogecoinAddresses) in
-            var didResolve = false
-            var totalBalance: Double = 0
-            for dogecoinAddress in dogecoinAddresses {
-                if let balance = try? await DogecoinBalanceService.fetchBalance(for: dogecoinAddress, networkMode: wallet.dogecoinNetworkMode) {
-                    totalBalance += balance
-                    didResolve = true
-                }
-            }
-            return (index, didResolve ? totalBalance : nil)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let ledgerBalance = ledgerDerivedDogecoinBalance(for: wallet.id) {
-                effectiveBalances[index] = ledgerBalance
-                if ledgerBalance > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyDogecoinBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Dogecoin", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Dogecoin")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Dogecoin", detail: "Dogecoin providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Dogecoin", detail: "Dogecoin providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if !walletsToRefresh.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Dogecoin", detail: "Dogecoin providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Dogecoin", detail: "Dogecoin providers are unavailable. Using cached balances and history.")
-            }
-        }
+        await WalletFetchLayer.refreshDogecoinBalances(using: self)
     }
 
-    private func ledgerDerivedDogecoinBalance(for walletID: UUID) -> Double? {
+    func ledgerDerivedDogecoinBalance(for walletID: UUID) -> Double? {
         ledgerDerivedNativeBalanceIfAvailable(for: walletID, chainName: "Dogecoin", symbol: "DOGE")
     }
 
-    private func ledgerDerivedNativeBalanceIfAvailable(
+    func ledgerDerivedNativeBalanceIfAvailable(
         for walletID: UUID,
         chainName: String,
         symbol: String
@@ -13305,7 +8653,7 @@ func resetImportForm() {
         return nil
     }
 
-    private func resolvedTronNativeBalance(
+    func resolvedTronNativeBalance(
         fetchedNativeBalance: Double,
         tokenBalances: [TronTokenBalanceSnapshot],
         wallet: ImportedWallet
@@ -13315,1603 +8663,91 @@ func resetImportForm() {
         return fetchedNativeBalance
     }
 
-    private typealias EVMBalanceRefreshTarget = (index: Int, wallet: ImportedWallet, address: String)
-    private typealias EVMBalanceRefreshPortfolio = (nativeBalance: Double, tokenBalances: [EthereumTokenBalanceSnapshot])
-
-    private func refreshEVMBalances(
-        chainName: String,
-        nativeSymbol: String,
-        fetchPortfolio: @escaping (String) async -> EVMBalanceRefreshPortfolio?,
-        applyPortfolio: @escaping (EVMBalanceRefreshPortfolio, [Coin]) -> [Coin],
-        applyFallback: @escaping (Double, [Coin]) -> [Coin],
-        shouldLogTelemetry: Bool = true
-    ) async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh: [EVMBalanceRefreshTarget] = walletSnapshot.enumerated().compactMap { index, wallet in
-            guard wallet.selectedChain == chainName,
-                  let evmAddress = resolvedEVMAddress(for: wallet, chainName: chainName) else {
-                return nil
-            }
-            return (index, wallet, evmAddress)
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let targetsByAddress = Dictionary(grouping: walletsToRefresh) { target in
-            EthereumWalletEngine.normalizeAddress(target.address)
-        }
-        var resolvedPortfoliosByAddress: [String: EVMBalanceRefreshPortfolio] = [:]
-        await withTaskGroup(of: (String, EVMBalanceRefreshPortfolio?).self) { group in
-            for (normalizedAddress, targets) in targetsByAddress {
-                guard let address = targets.first?.address else { continue }
-                group.addTask {
-                    (normalizedAddress, await fetchPortfolio(address))
-                }
-            }
-
-            while let (normalizedAddress, portfolio) = await group.next() {
-                if let portfolio {
-                    resolvedPortfoliosByAddress[normalizedAddress] = portfolio
-                }
-            }
-        }
-
-        var fallbackNativeBalances: [Int: Double] = [:]
-        var usedLedgerFallback = false
-        for target in walletsToRefresh where resolvedPortfoliosByAddress[EthereumWalletEngine.normalizeAddress(target.address)] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: target.wallet.id, chainName: chainName, symbol: nativeSymbol) {
-                fallbackNativeBalances[target.index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for target in walletsToRefresh {
-            guard let portfolio = resolvedPortfoliosByAddress[EthereumWalletEngine.normalizeAddress(target.address)] else {
-                continue
-            }
-            let wallet = updatedWallets[target.index]
-            let updatedHoldings = applyPortfolio(portfolio, wallet.holdings)
-            updatedWallets[target.index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            if shouldLogTelemetry {
-                logBalanceTelemetry(source: "network", chainName: chainName, wallet: updatedWallets[target.index], holdings: updatedHoldings)
-            }
-#endif
-        }
-
-        for (index, balance) in fallbackNativeBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyFallback(balance, wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !resolvedPortfoliosByAddress.isEmpty || !fallbackNativeBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        updateBalanceRefreshHealth(
-            chainName: chainName,
-            attemptedWalletCount: walletsToRefresh.count,
-            resolvedWalletCount: walletsToRefresh.filter {
-                resolvedPortfoliosByAddress[EthereumWalletEngine.normalizeAddress($0.address)] != nil
-            }.count,
-            usedLedgerFallback: usedLedgerFallback
-        )
-    }
-
-    private func updateBalanceRefreshHealth(
-        chainName: String,
-        attemptedWalletCount: Int,
-        resolvedWalletCount: Int,
-        usedLedgerFallback: Bool
-    ) {
-        guard attemptedWalletCount > 0 else { return }
-        if resolvedWalletCount == attemptedWalletCount {
-            markChainHealthy(chainName)
-        } else if resolvedWalletCount > 0 {
-            if usedLedgerFallback {
-                markChainDegraded(chainName, detail: "\(chainName) providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded(chainName, detail: "\(chainName) providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if usedLedgerFallback {
-            markChainDegraded(chainName, detail: "\(chainName) providers are unavailable. Using cached balances and history.")
-        } else {
-            markChainDegraded(chainName, detail: "\(chainName) providers are unavailable. Using cached balances and history.")
-        }
-    }
-
     // ETH native + tracked token refresh, then holdings merge into wallet snapshot.
     func refreshEthereumBalances() async {
-        await refreshEVMBalances(
-            chainName: "Ethereum",
-            nativeSymbol: "ETH",
-            fetchPortfolio: { address in
-                try? await self.withTimeout(seconds: 25, operation: {
-                    try await self.fetchEthereumPortfolio(for: address)
-                })
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyEthereumBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: holdings
-                )
-            },
-            applyFallback: { balance, holdings in
-                self.applyEthereumNativeBalanceOnly(balance, to: holdings)
-            }
-        )
+        await WalletFetchLayer.refreshEthereumBalances(using: self)
     }
 
     func refreshBNBBalances() async {
-        await refreshEVMBalances(
-            chainName: "BNB Chain",
-            nativeSymbol: "BNB",
-            fetchPortfolio: { address in
-                try? await self.fetchEVMNativePortfolio(for: address, chainName: "BNB Chain")
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyBNBBalances(nativeBalance: portfolio.nativeBalance, tokenBalances: portfolio.tokenBalances, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyBNBNativeBalanceOnly(balance, to: holdings)
-            }
-        )
+        await WalletFetchLayer.refreshBNBBalances(using: self)
     }
 
     func refreshArbitrumBalances() async {
-        await refreshEVMBalances(
-            chainName: "Arbitrum",
-            nativeSymbol: "ETH",
-            fetchPortfolio: { address in
-                try? await self.fetchEVMNativePortfolio(for: address, chainName: "Arbitrum")
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyArbitrumBalances(nativeBalance: portfolio.nativeBalance, tokenBalances: portfolio.tokenBalances, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyArbitrumNativeBalanceOnly(balance, to: holdings)
-            }
-        )
+        await WalletFetchLayer.refreshArbitrumBalances(using: self)
     }
 
     func refreshOptimismBalances() async {
-        await refreshEVMBalances(
-            chainName: "Optimism",
-            nativeSymbol: "ETH",
-            fetchPortfolio: { address in
-                try? await self.fetchEVMNativePortfolio(for: address, chainName: "Optimism")
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyOptimismBalances(nativeBalance: portfolio.nativeBalance, tokenBalances: portfolio.tokenBalances, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyOptimismNativeBalanceOnly(balance, to: holdings)
-            }
-        )
+        await WalletFetchLayer.refreshOptimismBalances(using: self)
     }
 
     func refreshETCBalances() async {
-        await refreshEVMBalances(
-            chainName: "Ethereum Classic",
-            nativeSymbol: "ETC",
-            fetchPortfolio: { address in
-                guard let portfolio = try? await self.fetchEVMNativePortfolio(for: address, chainName: "Ethereum Classic") else {
-                    return nil
-                }
-                return (portfolio.nativeBalance, [])
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyETCBalances(nativeBalance: portfolio.nativeBalance, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyETCNativeBalanceOnly(balance, to: holdings)
-            },
-            shouldLogTelemetry: false
-        )
+        await WalletFetchLayer.refreshETCBalances(using: self)
     }
 
     func refreshAvalancheBalances() async {
-        await refreshEVMBalances(
-            chainName: "Avalanche",
-            nativeSymbol: "AVAX",
-            fetchPortfolio: { address in
-                try? await self.fetchEVMNativePortfolio(for: address, chainName: "Avalanche")
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyAvalancheBalances(nativeBalance: portfolio.nativeBalance, tokenBalances: portfolio.tokenBalances, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyAvalancheNativeBalanceOnly(balance, to: holdings)
-            },
-            shouldLogTelemetry: false
-        )
+        await WalletFetchLayer.refreshAvalancheBalances(using: self)
     }
 
     func refreshHyperliquidBalances() async {
-        await refreshEVMBalances(
-            chainName: "Hyperliquid",
-            nativeSymbol: "HYPE",
-            fetchPortfolio: { address in
-                try? await self.fetchEVMNativePortfolio(for: address, chainName: "Hyperliquid")
-            },
-            applyPortfolio: { portfolio, holdings in
-                self.applyHyperliquidBalances(nativeBalance: portfolio.nativeBalance, tokenBalances: portfolio.tokenBalances, to: holdings)
-            },
-            applyFallback: { balance, holdings in
-                self.applyHyperliquidNativeBalanceOnly(balance, to: holdings)
-            },
-            shouldLogTelemetry: false
-        )
+        await WalletFetchLayer.refreshHyperliquidBalances(using: self)
     }
 
     func refreshTronBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Tron",
-                  let tronAddress = resolvedTronAddress(for: wallet) else {
-                return nil
-            }
-            return (index, wallet, tronAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, tronAddress) in
-            let balances = try? await TronBalanceService.fetchBalances(
-                for: tronAddress,
-                trackedTokens: self.enabledTronTrackedTokens()
-            )
-            return (index, balances.map { ($0.trxBalance, $0.tokenBalances) })
-        }
-
-        var fallbackNativeBalances: [Int: Double] = [:]
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where resolvedBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Tron", symbol: "TRX") {
-                fallbackNativeBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balances) in resolvedBalances {
-            let wallet = updatedWallets[index]
-            let nativeBalance = resolvedTronNativeBalance(
-                fetchedNativeBalance: balances.0,
-                tokenBalances: balances.1,
-                wallet: wallet
-            )
-            let updatedHoldings = applyTronBalances(
-                nativeBalance: nativeBalance,
-                tokenBalances: balances.1,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Tron", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        for (index, balance) in fallbackNativeBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyTronNativeBalanceOnly(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !resolvedBalances.isEmpty || !fallbackNativeBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Tron")
-        } else if !resolvedBalances.isEmpty {
-            noteChainSuccessfulSync("Tron")
-            if usedLedgerFallback {
-                markChainDegraded("Tron", detail: "Tron providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Tron", detail: "Tron providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if !walletsToRefresh.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Tron", detail: "Tron providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Tron", detail: "Tron providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshTronTransactions(loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let tronWallets = walletSnapshot.filter { wallet in
-            guard wallet.selectedChain == "Tron",
-                  resolvedTronAddress(for: wallet) != nil else {
-                return false
-            }
-            guard let targetWalletIDs else { return true }
-            return targetWalletIDs.contains(wallet.id)
-        }
-        guard !tronWallets.isEmpty else { return }
-
-        if !loadMore {
-            let walletIDs = Set(tronWallets.map(\.id))
-            tronHistoryCursorByWallet = tronHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedTronHistoryWalletIDs = []
-            for walletID in walletIDs {
-                tronHistoryCursorByWallet[walletID] = nil
-            }
-        }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in tronWallets {
-            if loadMore && exhaustedTronHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-            guard let tronAddress = resolvedTronAddress(for: wallet) else { continue }
-            let result = await TronBalanceService.fetchRecentHistoryWithDiagnostics(for: tronAddress, limit: HistoryPaging.endpointBatchSize)
-            tronHistoryDiagnosticsByWallet[wallet.id] = result.diagnostics
-            tronHistoryDiagnosticsLastUpdatedAt = Date()
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            if result.snapshots.isEmpty {
-                exhaustedTronHistoryWalletIDs.insert(wallet.id)
-            } else {
-                exhaustedTronHistoryWalletIDs.remove(wallet.id)
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: item.symbol == "USDT" ? "Tether USD" : "Tron",
-                    symbol: item.symbol,
-                    chainName: "Tron",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: "tronscan",
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertTronTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Tron", detail: "Tron history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Tron")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Tron", detail: "Tron history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshTronBalances(using: self)
     }
 
     // SOL native + SPL token refresh path.
     // This is where tracked contract/mint preferences directly affect asset visibility.
     func refreshSolanaBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Solana",
-                  let solanaAddress = resolvedSolanaAddress(for: wallet) else { return nil }
-            return (index, wallet, solanaAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedPortfolios = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let portfolio = try? await SolanaBalanceService.fetchPortfolio(
-                for: address,
-                trackedTokenMetadataByMint: self.enabledSolanaTrackedTokens()
-            )
-            return (index, portfolio)
-        }
-
-        var fallbackNativeBalances: [Int: Double] = [:]
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where resolvedPortfolios[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Solana", symbol: "SOL") {
-                fallbackNativeBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, portfolio) in resolvedPortfolios {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applySolanaPortfolio(
-                nativeBalance: portfolio.nativeBalance,
-                tokenBalances: portfolio.tokenBalances,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Solana", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        for (index, balance) in fallbackNativeBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applySolanaNativeBalanceOnly(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !resolvedPortfolios.isEmpty || !fallbackNativeBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedPortfolios.count == walletsToRefresh.count {
-            markChainHealthy("Solana")
-        } else if !resolvedPortfolios.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Solana", detail: "Solana providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Solana", detail: "Solana providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Solana", detail: "Solana providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Solana", detail: "Solana providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshSolanaTransactions(loadMore: Bool = false) async {
-        let walletSnapshot = wallets
-        let solanaWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Solana" && resolvedSolanaAddress(for: wallet) != nil
-        }
-        guard !solanaWallets.isEmpty else { return }
-        let refreshedWalletIDs = Set(solanaWallets.map(\.id))
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in solanaWallets {
-            guard let solanaAddress = resolvedSolanaAddress(for: wallet) else { continue }
-            let result = await SolanaBalanceService.fetchRecentHistoryWithDiagnostics(for: solanaAddress, limit: HistoryPaging.endpointBatchSize)
-            solanaHistoryDiagnosticsByWallet[wallet.id] = result.diagnostics
-            solanaHistoryDiagnosticsLastUpdatedAt = Date()
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: item.assetName,
-                    symbol: item.symbol,
-                    chainName: "Solana",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: "solana-rpc",
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertSolanaTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Solana", detail: "Solana history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Solana")
-            }
-        } else if encounteredErrors {
-            let hasCachedHistory = transactions.contains { transaction in
-                guard transaction.chainName == "Solana",
-                      let walletID = transaction.walletID else {
-                    return false
-                }
-                return refreshedWalletIDs.contains(walletID)
-            }
-            if hasCachedHistory {
-                markChainDegraded("Solana", detail: "Solana history refresh failed. Using cached history.")
-            }
-        }
+        await WalletFetchLayer.refreshSolanaBalances(using: self)
     }
 
     // ADA balance refresh for selected wallets/chains.
     func refreshCardanoBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Cardano",
-                  let cardanoAddress = resolvedCardanoAddress(for: wallet) else { return nil }
-            return (index, wallet, cardanoAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await self.withTimeout(seconds: 25) {
-                try await CardanoBalanceService.fetchBalance(for: address)
-            }
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Cardano", symbol: "ADA") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyCardanoBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Cardano", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Cardano")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Cardano", detail: "Cardano providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Cardano", detail: "Cardano providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Cardano", detail: "Cardano providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Cardano", detail: "Cardano providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshCardanoTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let cardanoWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Cardano" && resolvedCardanoAddress(for: wallet) != nil
-        }
-        guard !cardanoWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in cardanoWallets {
-            guard let cardanoAddress = resolvedCardanoAddress(for: wallet) else { continue }
-            let result = await CardanoBalanceService.fetchRecentHistoryWithDiagnostics(for: cardanoAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Cardano",
-                    symbol: "ADA",
-                    chainName: "Cardano",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertCardanoTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Cardano", detail: "Cardano history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Cardano")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Cardano", detail: "Cardano history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshCardanoBalances(using: self)
     }
 
     // XRP balance refresh for selected wallets/chains.
     func refreshXRPBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "XRP Ledger",
-                  let xrpAddress = resolvedXRPAddress(for: wallet) else { return nil }
-            return (index, wallet, xrpAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await XRPBalanceService.fetchBalance(for: address)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "XRP Ledger", symbol: "XRP") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyXRPBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "XRP Ledger", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("XRP Ledger")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("XRP Ledger", detail: "XRP providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("XRP Ledger", detail: "XRP providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("XRP Ledger", detail: "XRP providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("XRP Ledger", detail: "XRP providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshXRPTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let xrpWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "XRP Ledger" && resolvedXRPAddress(for: wallet) != nil
-        }
-        guard !xrpWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in xrpWallets {
-            guard let xrpAddress = resolvedXRPAddress(for: wallet) else { continue }
-            let result = await XRPBalanceService.fetchRecentHistoryWithDiagnostics(for: xrpAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "XRP",
-                    symbol: "XRP",
-                    chainName: "XRP Ledger",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: "xrpscan",
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertXRPTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("XRP Ledger", detail: "XRP history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("XRP Ledger")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("XRP Ledger", detail: "XRP history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshXRPBalances(using: self)
     }
 
     func refreshStellarBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Stellar",
-                  let stellarAddress = resolvedStellarAddress(for: wallet) else { return nil }
-            return (index, wallet, stellarAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await StellarBalanceService.fetchBalance(for: address)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Stellar", symbol: "XLM") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyStellarBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Stellar")
-        } else if !resolvedBalances.isEmpty {
-            noteChainSuccessfulSync("Stellar")
-            if usedLedgerFallback {
-                markChainDegraded("Stellar", detail: "Stellar providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Stellar", detail: "Stellar providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Stellar", detail: "Stellar providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Stellar", detail: "Stellar providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshStellarTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let stellarWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Stellar" && resolvedStellarAddress(for: wallet) != nil
-        }
-        guard !stellarWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in stellarWallets {
-            guard let stellarAddress = resolvedStellarAddress(for: wallet) else { continue }
-            let result = await StellarBalanceService.fetchRecentHistoryWithDiagnostics(for: stellarAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Stellar Lumens",
-                    symbol: "XLM",
-                    chainName: "Stellar",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertStellarTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Stellar", detail: "Stellar history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Stellar")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Stellar", detail: "Stellar history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshStellarBalances(using: self)
     }
 
     // XMR balance refresh for selected wallets/chains.
     func refreshMoneroBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Monero",
-                  let moneroAddress = resolvedMoneroAddress(for: wallet) else { return nil }
-            return (index, wallet, moneroAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await MoneroBalanceService.fetchBalance(for: address)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Monero", symbol: "XMR") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyMoneroBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Monero", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Monero")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Monero", detail: "Monero providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Monero", detail: "Monero providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Monero", detail: "Monero providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Monero", detail: "Monero providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshMoneroTransactions(loadMore: Bool = false) async {
-        let walletSnapshot = wallets
-        let moneroWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Monero" && resolvedMoneroAddress(for: wallet) != nil
-        }
-        guard !moneroWallets.isEmpty else { return }
-
-        let requestedLimit = max(20, min(loadMore ? HistoryPaging.endpointBatchSize * 2 : HistoryPaging.endpointBatchSize, 300))
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in moneroWallets {
-            guard let moneroAddress = resolvedMoneroAddress(for: wallet) else { continue }
-            let result = await MoneroBalanceService.fetchRecentHistoryWithDiagnostics(for: moneroAddress, limit: requestedLimit)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Monero",
-                    symbol: "XMR",
-                    chainName: "Monero",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertMoneroTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Monero", detail: "Monero history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Monero")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Monero", detail: "Monero history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshMoneroBalances(using: self)
     }
 
     // SUI balance refresh for selected wallets/chains.
     func refreshSuiBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let trackedTokens = enabledSuiTrackedTokens()
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Sui",
-                  let suiAddress = resolvedSuiAddress(for: wallet) else { return nil }
-            return (index, wallet, suiAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedPortfolios = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let portfolio = try? await SuiBalanceService.fetchPortfolio(
-                for: address,
-                trackedTokenMetadataByCoinType: trackedTokens
-            )
-            return (index, portfolio)
-        }
-
-        var effectivePortfolios = resolvedPortfolios
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectivePortfolios[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Sui", symbol: "SUI") {
-                effectivePortfolios[index] = SuiPortfolioSnapshot(nativeBalance: fallback, tokenBalances: [])
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, portfolio) in effectivePortfolios {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applySuiBalances(
-                nativeBalance: portfolio.nativeBalance,
-                tokenBalances: portfolio.tokenBalances,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-#if DEBUG
-            logBalanceTelemetry(source: "network", chainName: "Sui", wallet: updatedWallets[index], holdings: updatedHoldings)
-#endif
-        }
-
-        if !effectivePortfolios.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedPortfolios.count == walletsToRefresh.count {
-            markChainHealthy("Sui")
-        } else if !resolvedPortfolios.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Sui", detail: "Sui providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Sui", detail: "Sui providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Sui", detail: "Sui providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Sui", detail: "Sui providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshSuiTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let suiWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Sui" && resolvedSuiAddress(for: wallet) != nil
-        }
-        guard !suiWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in suiWallets {
-            guard let suiAddress = resolvedSuiAddress(for: wallet) else { continue }
-            let result = await SuiBalanceService.fetchRecentHistoryWithDiagnostics(for: suiAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Sui",
-                    symbol: "SUI",
-                    chainName: "Sui",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    sourceAddress: suiAddress,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertSuiTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Sui", detail: "Sui history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Sui")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Sui", detail: "Sui history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshSuiBalances(using: self)
     }
 
     func refreshAptosBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Aptos",
-                  let aptosAddress = resolvedAptosAddress(for: wallet) else { return nil }
-            return (index, wallet, aptosAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let trackedTokens = enabledAptosTrackedTokens()
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let portfolio = try? await AptosBalanceService.fetchPortfolio(
-                for: address,
-                trackedTokenMetadataByType: trackedTokens
-            )
-            return (index, portfolio)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Aptos", symbol: "APT") {
-                effectiveBalances[index] = AptosPortfolioSnapshot(nativeBalance: fallback, tokenBalances: [])
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, portfolio) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyAptosBalances(
-                nativeBalance: portfolio.nativeBalance,
-                tokenBalances: portfolio.tokenBalances,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Aptos")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("Aptos", detail: "Aptos providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Aptos", detail: "Aptos providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Aptos", detail: "Aptos providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Aptos", detail: "Aptos providers are unavailable. Using cached balances and history.")
-            }
-        }
+        await WalletFetchLayer.refreshAptosBalances(using: self)
     }
 
     func refreshTONBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let trackedTokens = enabledTONTrackedTokens()
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "TON",
-                  let address = resolvedTONAddress(for: wallet) else { return nil }
-            return (index, wallet, address)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances: [Int: TONPortfolioSnapshot] = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let portfolio = try? await TONBalanceService.fetchPortfolio(
-                for: address,
-                trackedTokenMetadataByMasterAddress: trackedTokens
-            )
-            return (index, portfolio)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "TON", symbol: "TON") {
-                effectiveBalances[index] = TONPortfolioSnapshot(nativeBalance: fallback, tokenBalances: [])
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, portfolio) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyTONBalances(
-                nativeBalance: portfolio.nativeBalance,
-                tokenBalances: portfolio.tokenBalances,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("TON")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("TON", detail: "TON providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("TON", detail: "TON providers are partially reachable. Showing the latest available balances.")
-            }
-        } else if usedLedgerFallback {
-            markChainDegraded("TON", detail: "TON providers are unavailable. Using cached balances and history.")
-        } else {
-            markChainDegraded("TON", detail: "TON providers are unavailable. Using cached balances and history.")
-        }
+        await WalletFetchLayer.refreshTONBalances(using: self)
     }
 
     func refreshICPBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Internet Computer",
-                  let address = resolvedICPAddress(for: wallet) else { return nil }
-            return (index, wallet, address)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await ICPBalanceService.fetchBalance(for: address)
-            return (index, balance)
-        }
-
-        for (index, balance) in resolvedBalances {
-            let wallet = updatedWallets[index]
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: applyICPBalance(balance, to: wallet.holdings))
-        }
-
-        if !resolvedBalances.isEmpty {
-            wallets = updatedWallets
-            markChainHealthy("Internet Computer")
-        } else {
-            markChainDegraded("Internet Computer", detail: "Internet Computer providers are unavailable. Using cached balances and history.")
-        }
-    }
-
-    func refreshICPTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let icpWallets = wallets.filter { wallet in
-            wallet.selectedChain == "Internet Computer" && resolvedICPAddress(for: wallet) != nil
-        }
-        guard !icpWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in icpWallets {
-            guard let address = resolvedICPAddress(for: wallet) else { continue }
-            let result = await ICPBalanceService.fetchRecentHistoryWithDiagnostics(for: address, limit: HistoryPaging.endpointBatchSize)
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            discoveredTransactions.append(contentsOf: result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Internet Computer",
-                    symbol: "ICP",
-                    chainName: "Internet Computer",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            })
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertICPTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Internet Computer", detail: "Internet Computer history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Internet Computer")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Internet Computer", detail: "Internet Computer history refresh failed. Using cached history.")
-        }
-    }
-
-    func refreshAptosTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let aptosWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Aptos" && resolvedAptosAddress(for: wallet) != nil
-        }
-        guard !aptosWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in aptosWallets {
-            guard let aptosAddress = resolvedAptosAddress(for: wallet) else { continue }
-            let result = await AptosBalanceService.fetchRecentHistoryWithDiagnostics(for: aptosAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Aptos",
-                    symbol: "APT",
-                    chainName: "Aptos",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertAptosTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Aptos", detail: "Aptos history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Aptos")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Aptos", detail: "Aptos history refresh failed. Using cached history.")
-        }
-    }
-
-    func refreshTONTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let tonWallets = wallets.filter { wallet in
-            wallet.selectedChain == "TON" && resolvedTONAddress(for: wallet) != nil
-        }
-        guard !tonWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in tonWallets {
-            guard let address = resolvedTONAddress(for: wallet) else { continue }
-            let result = await TONBalanceService.fetchRecentHistoryWithDiagnostics(for: address, limit: HistoryPaging.endpointBatchSize)
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Toncoin",
-                    symbol: "TON",
-                    chainName: "TON",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertTONTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("TON", detail: "TON history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("TON")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("TON", detail: "TON history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshICPBalances(using: self)
     }
 
     func refreshNearBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let trackedTokens = enabledNearTrackedTokens()
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "NEAR",
-                  let nearAddress = resolvedNearAddress(for: wallet) else { return nil }
-            return (index, wallet, nearAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances: [Int: (Double?, [NearTokenBalanceSnapshot]?)] = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            async let nativeBalanceTask = try? await NearBalanceService.fetchBalance(for: address)
-            let tokenBalances: [NearTokenBalanceSnapshot]?
-            if trackedTokens.isEmpty {
-                tokenBalances = nil
-            } else {
-                tokenBalances = try? await NearBalanceService.fetchTrackedTokenBalances(
-                    for: address,
-                    trackedTokenMetadataByContract: trackedTokens
-                )
-            }
-
-            let nativeBalance = await nativeBalanceTask
-            guard nativeBalance != nil || tokenBalances != nil else {
-                return (index, nil)
-            }
-            return (index, (nativeBalance, tokenBalances))
-        }
-
-        var effectiveNativeBalances = resolvedBalances.mapValues(\.0)
-        let resolvedTokenBalances = resolvedBalances.mapValues(\.1)
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveNativeBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "NEAR", symbol: "NEAR") {
-                effectiveNativeBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, _, _) in walletsToRefresh {
-            guard effectiveNativeBalances[index] != nil || resolvedTokenBalances[index] != nil else { continue }
-            let wallet = updatedWallets[index]
-            let nativeBalance = effectiveNativeBalances[index] ?? nil
-            let tokenBalances = resolvedTokenBalances[index] ?? nil
-            let updatedHoldings = applyNearBalances(
-                nativeBalance: nativeBalance,
-                tokenBalances: tokenBalances,
-                to: wallet.holdings
-            )
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !resolvedBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("NEAR")
-        } else if !resolvedBalances.isEmpty {
-            if usedLedgerFallback {
-                markChainDegraded("NEAR", detail: "NEAR providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("NEAR", detail: "NEAR providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("NEAR", detail: "NEAR providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("NEAR", detail: "NEAR providers are unavailable. Using cached balances and history.")
-            }
-        }
-    }
-
-    func refreshNearTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let nearWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "NEAR" && resolvedNearAddress(for: wallet) != nil
-        }
-        guard !nearWallets.isEmpty else { return }
-
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in nearWallets {
-            guard let nearAddress = resolvedNearAddress(for: wallet) else { continue }
-            let result = await NearBalanceService.fetchRecentHistoryWithDiagnostics(for: nearAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "NEAR Protocol",
-                    symbol: "NEAR",
-                    chainName: "NEAR",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertNearTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("NEAR", detail: "NEAR history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("NEAR")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("NEAR", detail: "NEAR history refresh failed. Using cached history.")
-        }
+        await WalletFetchLayer.refreshNearBalances(using: self)
     }
 
     func refreshPolkadotBalances() async {
-        guard allowsBalanceNetworkRefresh else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, String)? in
-            guard wallet.selectedChain == "Polkadot",
-                  let polkadotAddress = resolvedPolkadotAddress(for: wallet) else { return nil }
-            return (index, wallet, polkadotAddress)
-        }
-        guard !walletsToRefresh.isEmpty else { return }
-
-        var updatedWallets = walletSnapshot
-        let resolvedBalances = await collectLimitedConcurrentIndexedResults(from: walletsToRefresh) { (index, _, address) in
-            let balance = try? await PolkadotBalanceService.fetchBalance(for: address)
-            return (index, balance)
-        }
-
-        var effectiveBalances = resolvedBalances
-        var usedLedgerFallback = false
-        for (index, wallet, _) in walletsToRefresh where effectiveBalances[index] == nil {
-            if let fallback = ledgerDerivedNativeBalanceIfAvailable(for: wallet.id, chainName: "Polkadot", symbol: "DOT") {
-                effectiveBalances[index] = fallback
-                if fallback > 0 {
-                    usedLedgerFallback = true
-                }
-            }
-        }
-
-        for (index, balance) in effectiveBalances {
-            let wallet = updatedWallets[index]
-            let updatedHoldings = applyPolkadotBalance(balance, to: wallet.holdings)
-            updatedWallets[index] = walletByReplacingHoldings(wallet, with: updatedHoldings)
-        }
-
-        if !effectiveBalances.isEmpty {
-            wallets = updatedWallets
-        }
-
-        if resolvedBalances.count == walletsToRefresh.count {
-            markChainHealthy("Polkadot")
-        } else if !resolvedBalances.isEmpty {
-            noteChainSuccessfulSync("Polkadot")
-            if usedLedgerFallback {
-                markChainDegraded("Polkadot", detail: "Polkadot providers are partially reachable. Showing the latest available balances.")
-            } else {
-                markChainDegraded("Polkadot", detail: "Polkadot providers are partially reachable. Showing the latest available balances.")
-            }
-        } else {
-            if usedLedgerFallback {
-                markChainDegraded("Polkadot", detail: "Polkadot providers are unavailable. Using cached balances and history.")
-            } else {
-                markChainDegraded("Polkadot", detail: "Polkadot providers are unavailable. Using cached balances and history.")
-            }
-        }
+        await WalletFetchLayer.refreshPolkadotBalances(using: self)
     }
 
-    func refreshPolkadotTransactions(loadMore: Bool = false) async {
-        _ = loadMore
-        let walletSnapshot = wallets
-        let polkadotWallets = walletSnapshot.filter { wallet in
-            wallet.selectedChain == "Polkadot" && resolvedPolkadotAddress(for: wallet) != nil
-        }
-        guard !polkadotWallets.isEmpty else { return }
 
-        var discoveredTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-
-        for wallet in polkadotWallets {
-            guard let polkadotAddress = resolvedPolkadotAddress(for: wallet) else { continue }
-            let result = await PolkadotBalanceService.fetchRecentHistoryWithDiagnostics(for: polkadotAddress, limit: HistoryPaging.endpointBatchSize)
-
-            if let error = result.diagnostics.error, !error.isEmpty {
-                encounteredErrors = true
-            }
-
-            let records = result.snapshots.map { item in
-                TransactionRecord(
-                    walletID: wallet.id,
-                    kind: item.kind,
-                    status: item.status,
-                    walletName: wallet.name,
-                    assetName: "Polkadot",
-                    symbol: "DOT",
-                    chainName: "Polkadot",
-                    amount: item.amount,
-                    address: item.counterpartyAddress,
-                    transactionHash: item.transactionHash,
-                    transactionHistorySource: result.diagnostics.sourceUsed,
-                    createdAt: item.createdAt
-                )
-            }
-            discoveredTransactions.append(contentsOf: records)
-        }
-
-        if !discoveredTransactions.isEmpty {
-            upsertPolkadotTransactions(discoveredTransactions)
-            if encounteredErrors {
-                markChainDegraded("Polkadot", detail: "Polkadot history loaded with partial provider failures.")
-            } else {
-                markChainHealthy("Polkadot")
-            }
-        } else if encounteredErrors {
-            markChainDegraded("Polkadot", detail: "Polkadot history refresh failed. Using cached history.")
-        }
-    }
-
-    private func applyBitcoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyBitcoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "BTC",
@@ -14933,7 +8769,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyBitcoinCashBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyBitcoinCashBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "BCH",
@@ -14955,7 +8791,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyBitcoinSVBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyBitcoinSVBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "BSV",
@@ -14977,7 +8813,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyLitecoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyLitecoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "LTC",
@@ -14999,7 +8835,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyDogecoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyDogecoinBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "DOGE",
@@ -15021,7 +8857,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyEthereumNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyEthereumNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ETH",
@@ -15043,7 +8879,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyETCNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyETCNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ETC",
@@ -15065,7 +8901,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyBNBNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyBNBNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "BNB",
@@ -15087,7 +8923,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyArbitrumNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyArbitrumNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ETH",
@@ -15109,7 +8945,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyOptimismNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyOptimismNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ETH",
@@ -15131,7 +8967,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyAvalancheNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyAvalancheNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "AVAX",
@@ -15153,7 +8989,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyHyperliquidNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyHyperliquidNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "HYPE",
@@ -15175,7 +9011,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyETCBalances(
+    func applyETCBalances(
         nativeBalance: Double,
         to holdings: [Coin]
     ) -> [Coin] {
@@ -15201,7 +9037,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyAvalancheBalances(
+    func applyAvalancheBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15253,7 +9089,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyArbitrumBalances(
+    func applyArbitrumBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15305,7 +9141,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyOptimismBalances(
+    func applyOptimismBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15357,7 +9193,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyHyperliquidBalances(
+    func applyHyperliquidBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15409,7 +9245,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyTronNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyTronNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "TRX",
@@ -15431,7 +9267,7 @@ func resetImportForm() {
         )
     }
 
-    private func applySolanaNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applySolanaNativeBalanceOnly(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "SOL",
@@ -15453,7 +9289,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyEthereumBalances(
+    func applyEthereumBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15524,7 +9360,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyBNBBalances(
+    func applyBNBBalances(
         nativeBalance: Double,
         tokenBalances: [EthereumTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15598,7 +9434,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyTronBalances(
+    func applyTronBalances(
         nativeBalance: Double,
         tokenBalances: [TronTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15670,7 +9506,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyCardanoBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyCardanoBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ADA",
@@ -15692,7 +9528,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyXRPBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyXRPBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "XRP",
@@ -15714,7 +9550,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyStellarBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyStellarBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "XLM",
@@ -15736,7 +9572,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyMoneroBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyMoneroBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "XMR",
@@ -15780,7 +9616,7 @@ func resetImportForm() {
         )
     }
 
-    private func applySuiBalances(
+    func applySuiBalances(
         nativeBalance: Double,
         tokenBalances: [SuiTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15854,7 +9690,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyAptosBalances(
+    func applyAptosBalances(
         nativeBalance: Double,
         tokenBalances: [AptosTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -15921,7 +9757,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyTONBalances(
+    func applyTONBalances(
         nativeBalance: Double,
         tokenBalances: [TONJettonBalanceSnapshot],
         to holdings: [Coin]
@@ -15964,7 +9800,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyICPBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyICPBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "ICP",
@@ -16008,7 +9844,7 @@ func resetImportForm() {
         )
     }
 
-    private func applyNearBalances(
+    func applyNearBalances(
         nativeBalance: Double?,
         tokenBalances: [NearTokenBalanceSnapshot]?,
         to holdings: [Coin]
@@ -16052,7 +9888,7 @@ func resetImportForm() {
         return updatedHoldings
     }
 
-    private func applyPolkadotBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
+    func applyPolkadotBalance(_ balance: Double, to holdings: [Coin]) -> [Coin] {
         upsertNativeHolding(
             in: holdings,
             symbol: "DOT",
@@ -16106,7 +9942,7 @@ func resetImportForm() {
     }
 
     // Merges SOL + SPL token snapshots into canonical coin holdings for one wallet.
-    private func applySolanaPortfolio(
+    func applySolanaPortfolio(
         nativeBalance: Double,
         tokenBalances: [SolanaSPLTokenBalanceSnapshot],
         to holdings: [Coin]
@@ -16196,12 +10032,12 @@ func resetImportForm() {
         return URL(string: trimmedEndpoint)
     }
 
-    private func normalizedEtherscanAPIKey() -> String? {
+    func normalizedEtherscanAPIKey() -> String? {
         let trimmed = etherscanAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private func fetchEthereumPortfolio(for address: String) async throws -> (nativeBalance: Double, tokenBalances: [EthereumTokenBalanceSnapshot]) {
+    func fetchEthereumPortfolio(for address: String) async throws -> (nativeBalance: Double, tokenBalances: [EthereumTokenBalanceSnapshot]) {
         let ethereumContext = evmChainContext(for: "Ethereum") ?? .ethereum
         // If a custom endpoint is invalid, fall back to built-in provider rotation instead of hard-failing ETH.
         let useFallbackEndpoint = ethereumRPCEndpointValidationError != nil
@@ -16227,7 +10063,7 @@ func resetImportForm() {
         )
     }
 
-    private func fetchEVMNativePortfolio(
+    func fetchEVMNativePortfolio(
         for address: String,
         chainName: String
     ) async throws -> (nativeBalance: Double, tokenBalances: [EthereumTokenBalanceSnapshot]) {
@@ -16378,403 +10214,6 @@ func resetImportForm() {
     }
 
     // Fetches token transfer history and maps provider records into normalized transaction model.
-    func refreshEVMTokenTransactions(
-        chainName: String,
-        maxResults: Int? = nil,
-        loadMore: Bool = false,
-        targetWalletIDs: Set<UUID>? = nil
-    ) async {
-        guard let chain = evmChainContext(for: chainName) else { return }
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.compactMap { wallet -> (ImportedWallet, String)? in
-            guard wallet.selectedChain == chainName,
-                  let address = resolvedEVMAddress(for: wallet, chainName: chainName) else {
-                return nil
-            }
-            if let targetWalletIDs, !targetWalletIDs.contains(wallet.id) {
-                return nil
-            }
-            return (wallet, address)
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-        let refreshedWalletIDs = Set(walletsToRefresh.map { $0.0.id })
-        let historyTargets: [([ImportedWallet], String, String)] = if loadMore {
-            walletsToRefresh.map { ([$0.0], $0.1, EthereumWalletEngine.normalizeAddress($0.1)) }
-        } else {
-            Dictionary(grouping: walletsToRefresh) {
-                EthereumWalletEngine.normalizeAddress($0.1)
-            }
-            .values
-            .compactMap { group in
-                guard let first = group.first else { return nil }
-                return (group.map(\.0), first.1, EthereumWalletEngine.normalizeAddress(first.1))
-            }
-        }
-
-        var syncedTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-        let unknownTimestamp = Date.distantPast
-        let requestedPageSize = max(20, min(maxResults ?? HistoryPaging.endpointBatchSize, 500))
-        if !loadMore {
-            let walletIDs = Set(walletsToRefresh.map { $0.0.id })
-            if chain.isEthereumFamily {
-                ethereumHistoryPageByWallet = ethereumHistoryPageByWallet.filter { walletIDs.contains($0.key) }
-                exhaustedEthereumHistoryWalletIDs = []
-                for walletID in walletIDs {
-                    ethereumHistoryPageByWallet[walletID] = 1
-                }
-            } else if chain == .arbitrum {
-                arbitrumHistoryPageByWallet = arbitrumHistoryPageByWallet.filter { walletIDs.contains($0.key) }
-                exhaustedArbitrumHistoryWalletIDs = []
-                for walletID in walletIDs {
-                    arbitrumHistoryPageByWallet[walletID] = 1
-                }
-            } else if chain == .optimism {
-                optimismHistoryPageByWallet = optimismHistoryPageByWallet.filter { walletIDs.contains($0.key) }
-                exhaustedOptimismHistoryWalletIDs = []
-                for walletID in walletIDs {
-                    optimismHistoryPageByWallet[walletID] = 1
-                }
-            } else if chain == .hyperliquid {
-                hyperliquidHistoryPageByWallet = hyperliquidHistoryPageByWallet.filter { walletIDs.contains($0.key) }
-                exhaustedHyperliquidHistoryWalletIDs = []
-                for walletID in walletIDs {
-                    hyperliquidHistoryPageByWallet[walletID] = 1
-                }
-            } else {
-                bnbHistoryPageByWallet = bnbHistoryPageByWallet.filter { walletIDs.contains($0.key) }
-                exhaustedBNBHistoryWalletIDs = []
-                for walletID in walletIDs {
-                    bnbHistoryPageByWallet[walletID] = 1
-                }
-            }
-        }
-        let rpcEndpoint = configuredEVMRPCEndpointURL(for: chainName)
-        for (targetWallets, _, normalizedAddress) in historyTargets {
-            guard let representativeWallet = targetWallets.first else { continue }
-            if loadMore {
-                if chain.isEthereumFamily, exhaustedEthereumHistoryWalletIDs.contains(representativeWallet.id) { continue }
-                if chain == .arbitrum, exhaustedArbitrumHistoryWalletIDs.contains(representativeWallet.id) { continue }
-                if chain == .optimism, exhaustedOptimismHistoryWalletIDs.contains(representativeWallet.id) { continue }
-                if chain == .hyperliquid, exhaustedHyperliquidHistoryWalletIDs.contains(representativeWallet.id) { continue }
-                if chain == .bnb, exhaustedBNBHistoryWalletIDs.contains(representativeWallet.id) { continue }
-            }
-            let currentPage: Int
-            if chain.isEthereumFamily {
-                currentPage = ethereumHistoryPageByWallet[representativeWallet.id] ?? 1
-            } else if chain == .arbitrum {
-                currentPage = arbitrumHistoryPageByWallet[representativeWallet.id] ?? 1
-            } else if chain == .optimism {
-                currentPage = optimismHistoryPageByWallet[representativeWallet.id] ?? 1
-            } else if chain == .hyperliquid {
-                currentPage = hyperliquidHistoryPageByWallet[representativeWallet.id] ?? 1
-            } else {
-                currentPage = bnbHistoryPageByWallet[representativeWallet.id] ?? 1
-            }
-            let page = loadMore ? (currentPage + 1) : currentPage
-            let trackedTokens: [EthereumSupportedToken]? = if chain.isEthereumMainnet {
-                enabledEthereumTrackedTokens()
-            } else if chain == .arbitrum {
-                enabledArbitrumTrackedTokens()
-            } else if chain == .optimism {
-                enabledOptimismTrackedTokens()
-            } else if chain == .hyperliquid {
-                enabledHyperliquidTrackedTokens()
-            } else if chain == .bnb {
-                enabledBNBTrackedTokens()
-            } else {
-                nil
-            }
-
-            var tokenHistory: [EthereumTokenTransferSnapshot] = []
-            var tokenDiagnostics: EthereumTokenTransferHistoryDiagnostics?
-            var tokenHistoryError: Error?
-            do {
-                let result = try await EthereumWalletEngine.fetchSupportedTokenTransferHistoryPageWithDiagnostics(
-                    for: normalizedAddress,
-                    rpcEndpoint: rpcEndpoint,
-                    etherscanAPIKey: normalizedEtherscanAPIKey(),
-                    page: page,
-                    pageSize: requestedPageSize,
-                    trackedTokens: trackedTokens,
-                    chain: chain
-                )
-                tokenHistory = result.snapshots
-                tokenDiagnostics = result.diagnostics
-            } catch {
-                tokenHistoryError = error
-                encounteredErrors = true
-            }
-
-            let nativeTransfers: [EthereumNativeTransferSnapshot]
-            do {
-                if chain.isEthereumMainnet {
-                    let blockscoutNativeTransfers = try? await EthereumWalletEngine.fetchNativeTransferHistoryPageFromBlockscout(
-                        for: normalizedAddress,
-                        page: page,
-                        pageSize: requestedPageSize,
-                        chain: chain
-                    )
-                    if let blockscoutNativeTransfers, !blockscoutNativeTransfers.isEmpty {
-                        nativeTransfers = blockscoutNativeTransfers
-                    } else {
-                        nativeTransfers = try await EthereumWalletEngine.fetchNativeTransferHistoryPageFromEtherscan(
-                            for: normalizedAddress,
-                            apiKey: normalizedEtherscanAPIKey(),
-                            page: page,
-                            pageSize: requestedPageSize,
-                            chain: chain
-                        )
-                    }
-                } else if chain == .arbitrum || chain == .optimism || chain == .bnb || chain == .avalanche || chain == .hyperliquid {
-                    nativeTransfers = try await EthereumWalletEngine.fetchNativeTransferHistoryPageFromEtherscan(
-                        for: normalizedAddress,
-                        apiKey: normalizedEtherscanAPIKey(),
-                        page: page,
-                        pageSize: requestedPageSize,
-                        chain: chain
-                    )
-                } else {
-                    nativeTransfers = []
-                }
-            } catch {
-                encounteredErrors = true
-                nativeTransfers = []
-            }
-
-            if chain.isEthereumFamily {
-                if let tokenDiagnostics {
-                    for wallet in targetWallets {
-                        ethereumHistoryDiagnosticsByWallet[wallet.id] = tokenDiagnostics
-                    }
-                } else if let tokenHistoryError {
-                    for wallet in targetWallets {
-                        ethereumHistoryDiagnosticsByWallet[wallet.id] = EthereumTokenTransferHistoryDiagnostics(
-                            address: normalizedAddress,
-                            rpcTransferCount: 0,
-                            rpcError: tokenHistoryError.localizedDescription,
-                            blockscoutTransferCount: 0,
-                            blockscoutError: nil,
-                            etherscanTransferCount: 0,
-                            etherscanError: nil,
-                            ethplorerTransferCount: 0,
-                            ethplorerError: nil,
-                            sourceUsed: "none"
-                        )
-                    }
-                }
-                ethereumHistoryDiagnosticsLastUpdatedAt = Date()
-            } else if chain == .arbitrum {
-                if let tokenDiagnostics {
-                    for wallet in targetWallets {
-                        arbitrumHistoryDiagnosticsByWallet[wallet.id] = tokenDiagnostics
-                    }
-                } else if let tokenHistoryError {
-                    for wallet in targetWallets {
-                        arbitrumHistoryDiagnosticsByWallet[wallet.id] = EthereumTokenTransferHistoryDiagnostics(
-                            address: normalizedAddress,
-                            rpcTransferCount: 0,
-                            rpcError: tokenHistoryError.localizedDescription,
-                            blockscoutTransferCount: 0,
-                            blockscoutError: nil,
-                            etherscanTransferCount: 0,
-                            etherscanError: nil,
-                            ethplorerTransferCount: 0,
-                            ethplorerError: nil,
-                            sourceUsed: "none"
-                        )
-                    }
-                }
-                arbitrumHistoryDiagnosticsLastUpdatedAt = Date()
-            } else if chain == .optimism {
-                if let tokenDiagnostics {
-                    for wallet in targetWallets {
-                        optimismHistoryDiagnosticsByWallet[wallet.id] = tokenDiagnostics
-                    }
-                } else if let tokenHistoryError {
-                    for wallet in targetWallets {
-                        optimismHistoryDiagnosticsByWallet[wallet.id] = EthereumTokenTransferHistoryDiagnostics(
-                            address: normalizedAddress,
-                            rpcTransferCount: 0,
-                            rpcError: tokenHistoryError.localizedDescription,
-                            blockscoutTransferCount: 0,
-                            blockscoutError: nil,
-                            etherscanTransferCount: 0,
-                            etherscanError: nil,
-                            ethplorerTransferCount: 0,
-                            ethplorerError: nil,
-                            sourceUsed: "none"
-                        )
-                    }
-                }
-                optimismHistoryDiagnosticsLastUpdatedAt = Date()
-            }
-
-            if tokenHistory.count < requestedPageSize && nativeTransfers.count < requestedPageSize {
-                for wallet in targetWallets {
-                    if chain.isEthereumFamily {
-                        exhaustedEthereumHistoryWalletIDs.insert(wallet.id)
-                    } else if chain == .arbitrum {
-                        exhaustedArbitrumHistoryWalletIDs.insert(wallet.id)
-                    } else if chain == .optimism {
-                        exhaustedOptimismHistoryWalletIDs.insert(wallet.id)
-                    } else if chain == .hyperliquid {
-                        exhaustedHyperliquidHistoryWalletIDs.insert(wallet.id)
-                    } else {
-                        exhaustedBNBHistoryWalletIDs.insert(wallet.id)
-                    }
-                }
-            } else {
-                for wallet in targetWallets {
-                    if chain.isEthereumFamily {
-                        exhaustedEthereumHistoryWalletIDs.remove(wallet.id)
-                    } else if chain == .arbitrum {
-                        exhaustedArbitrumHistoryWalletIDs.remove(wallet.id)
-                    } else if chain == .optimism {
-                        exhaustedOptimismHistoryWalletIDs.remove(wallet.id)
-                    } else if chain == .hyperliquid {
-                        exhaustedHyperliquidHistoryWalletIDs.remove(wallet.id)
-                    } else {
-                        exhaustedBNBHistoryWalletIDs.remove(wallet.id)
-                    }
-                }
-            }
-            for wallet in targetWallets {
-                if chain.isEthereumFamily {
-                    ethereumHistoryPageByWallet[wallet.id] = page
-                } else if chain == .arbitrum {
-                    arbitrumHistoryPageByWallet[wallet.id] = page
-                } else if chain == .optimism {
-                    optimismHistoryPageByWallet[wallet.id] = page
-                } else if chain == .hyperliquid {
-                    hyperliquidHistoryPageByWallet[wallet.id] = page
-                } else {
-                    bnbHistoryPageByWallet[wallet.id] = page
-                }
-            }
-            for wallet in targetWallets {
-                for transfer in tokenHistory {
-                    let isOutgoing = transfer.fromAddress == normalizedAddress
-                    let isIncoming = transfer.toAddress == normalizedAddress
-                    guard isOutgoing || isIncoming else { continue }
-
-                    let counterparty = isOutgoing ? transfer.toAddress : transfer.fromAddress
-                    let walletSideAddress = isOutgoing ? transfer.fromAddress : transfer.toAddress
-                    let createdAt = transfer.timestamp ?? unknownTimestamp
-                    syncedTransactions.append(
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: isOutgoing ? .send : .receive,
-                            status: .confirmed,
-                            walletName: wallet.name,
-                            assetName: transfer.tokenName,
-                            symbol: transfer.symbol,
-                            chainName: chainName,
-                            amount: NSDecimalNumber(decimal: transfer.amount).doubleValue,
-                            address: counterparty,
-                            transactionHash: transfer.transactionHash,
-                            receiptBlockNumber: transfer.blockNumber,
-                            sourceAddress: walletSideAddress,
-                            transactionHistorySource: tokenDiagnostics?.sourceUsed ?? "none",
-                            createdAt: createdAt
-                        )
-                    )
-                }
-            }
-            for wallet in targetWallets {
-                for transfer in nativeTransfers {
-                    let isOutgoing = transfer.fromAddress == normalizedAddress
-                    let isIncoming = transfer.toAddress == normalizedAddress
-                    guard isOutgoing || isIncoming else { continue }
-
-                    let counterparty = isOutgoing ? transfer.toAddress : transfer.fromAddress
-                    let walletSideAddress = isOutgoing ? transfer.fromAddress : transfer.toAddress
-                    let createdAt = transfer.timestamp ?? unknownTimestamp
-                    let nativeAssetName: String
-                    let nativeSymbol: String
-                    switch chain {
-                    case .ethereum, .ethereumSepolia, .ethereumHoodi:
-                        nativeAssetName = "Ether"
-                        nativeSymbol = "ETH"
-                    case .arbitrum:
-                        nativeAssetName = "Ether"
-                        nativeSymbol = "ETH"
-                    case .optimism:
-                        nativeAssetName = "Ether"
-                        nativeSymbol = "ETH"
-                    case .avalanche:
-                        nativeAssetName = "Avalanche"
-                        nativeSymbol = "AVAX"
-                    case .bnb:
-                        nativeAssetName = "BNB"
-                        nativeSymbol = "BNB"
-                    case .ethereumClassic:
-                        nativeAssetName = "Ethereum Classic"
-                        nativeSymbol = "ETC"
-                    case .hyperliquid:
-                        nativeAssetName = "Hyperliquid"
-                        nativeSymbol = "HYPE"
-                    }
-                    syncedTransactions.append(
-                        TransactionRecord(
-                            walletID: wallet.id,
-                            kind: isOutgoing ? .send : .receive,
-                            status: .confirmed,
-                            walletName: wallet.name,
-                            assetName: nativeAssetName,
-                            symbol: nativeSymbol,
-                            chainName: chainName,
-                            amount: NSDecimalNumber(decimal: transfer.amount).doubleValue,
-                            address: counterparty,
-                            transactionHash: transfer.transactionHash,
-                            receiptBlockNumber: transfer.blockNumber,
-                            sourceAddress: walletSideAddress,
-                            transactionHistorySource: "etherscan",
-                            createdAt: createdAt
-                        )
-                    )
-                }
-            }
-        }
-
-        guard !syncedTransactions.isEmpty else {
-            if encounteredErrors {
-                let hasCachedHistory = transactions.contains { transaction in
-                    guard transaction.chainName == chainName,
-                          let walletID = transaction.walletID else {
-                        return false
-                    }
-                    return refreshedWalletIDs.contains(walletID)
-                }
-                if hasCachedHistory {
-                    markChainDegraded(chainName, detail: "\(chainName) history refresh failed. Using cached history.")
-                }
-            }
-            return
-        }
-        switch chain {
-        case .ethereum, .ethereumSepolia, .ethereumHoodi:
-            upsertEthereumTransactions(syncedTransactions)
-        case .arbitrum:
-            upsertArbitrumTransactions(syncedTransactions)
-        case .optimism:
-            upsertOptimismTransactions(syncedTransactions)
-        case .bnb:
-            upsertBNBTransactions(syncedTransactions)
-        case .avalanche:
-            upsertAvalancheTransactions(syncedTransactions)
-        case .ethereumClassic:
-            upsertETCTransactions(syncedTransactions)
-        case .hyperliquid:
-            upsertHyperliquidTransactions(syncedTransactions)
-        }
-        if encounteredErrors {
-            markChainDegraded(chainName, detail: "\(chainName) history loaded with partial provider failures.")
-        } else {
-            markChainHealthy(chainName)
-        }
-    }
 
     // Diagnostics runners:
     // Each chain has history + endpoint probes so users can distinguish
@@ -18479,889 +11918,6 @@ func resetImportForm() {
         bnbHistoryDiagnosticsLastUpdatedAt = Date()
     }
 
-    private func prettyJSONString(from object: Any) -> String? {
-        guard JSONSerialization.isValidJSONObject(object),
-              let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
-              let string = String(data: data, encoding: .utf8) else {
-            return nil
-        }
-        return sanitizeDiagnosticsString(string)
-    }
-
-    private func sanitizeDiagnosticsString(_ input: String) -> String {
-        let knownWords = Set(BIP39EnglishWordList.words.map { $0.lowercased() })
-        let mutable = NSMutableString(string: input)
-
-        func replaceMatches(pattern: String, replacement: String) {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-            let matches = regex.matches(in: mutable as String, range: NSRange(location: 0, length: mutable.length))
-            for match in matches.sorted(by: { $0.range.location > $1.range.location }) {
-                mutable.replaceCharacters(in: match.range, with: replacement)
-            }
-        }
-
-        replaceMatches(pattern: #"\b(?:xprv|yprv|zprv|tprv|uprv|vprv)[1-9A-HJ-NP-Za-km-z]{32,}\b"#, replacement: "[REDACTED_EXTENDED_PRIVATE_KEY]")
-        replaceMatches(pattern: #"\b(?:0x)?[A-Fa-f0-9]{64}\b"#, replacement: "[REDACTED_PRIVATE_KEY]")
-
-        let wordPattern = #"\b[a-zA-Z]{2,}\b"#
-        guard let regex = try? NSRegularExpression(pattern: wordPattern) else {
-            return mutable as String
-        }
-
-        let matches = regex.matches(in: mutable as String, range: NSRange(location: 0, length: mutable.length))
-        guard !matches.isEmpty else {
-            return mutable as String
-        }
-
-        let currentNSString = mutable
-        var sequences: [[NSRange]] = []
-        var current: [NSRange] = []
-        for match in matches {
-            let word = currentNSString.substring(with: match.range).lowercased()
-            if knownWords.contains(word) {
-                current.append(match.range)
-            } else {
-                if current.count >= 12 {
-                    sequences.append(current)
-                }
-                current.removeAll(keepingCapacity: true)
-            }
-        }
-        if current.count >= 12 {
-            sequences.append(current)
-        }
-
-        let replacementRanges = sequences.flatMap { $0 }.sorted { $0.location > $1.location }
-        for range in replacementRanges {
-            mutable.replaceCharacters(in: range, with: "[REDACTED_SEED_WORD]")
-        }
-        return mutable as String
-    }
-
-    func bitcoinDiagnosticsJSON() -> String? {
-        let history = bitcoinHistoryDiagnosticsByWallet.values.map { item in
-            [
-                "walletID": item.walletID.uuidString,
-                "identifier": item.identifier,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "nextCursor": item.nextCursor ?? "",
-                "error": item.error ?? ""
-            ]
-        }
-        let endpoints = bitcoinEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String : Any]
-        }
-        let payload: [String: Any] = [
-            "networkMode": bitcoinNetworkMode.rawValue,
-            "historyLastUpdatedAt": bitcoinHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": bitcoinEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func tronDiagnosticsJSON() -> String? {
-        let history = tronHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "tronScanTxCount": item.tronScanTxCount,
-                "tronScanTRC20Count": item.tronScanTRC20Count,
-                "sourceUsed": item.sourceUsed,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = tronEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": tronHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": tronEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "lastSendErrorAt": tronLastSendErrorAt?.timeIntervalSince1970 ?? 0,
-            "lastSendErrorDetails": tronLastSendErrorDetails ?? "",
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func solanaDiagnosticsJSON() -> String? {
-        let history = solanaHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcCount": item.rpcCount,
-                "sourceUsed": item.sourceUsed,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = solanaEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": solanaHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": solanaEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func litecoinDiagnosticsJSON() -> String? {
-        let history = litecoinHistoryDiagnosticsByWallet.values.map { item in
-            [
-                "walletID": item.walletID.uuidString,
-                "identifier": item.identifier,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "nextCursor": item.nextCursor ?? "",
-                "error": item.error ?? ""
-            ]
-        }
-        let endpoints = litecoinEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": litecoinHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": litecoinEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func dogecoinDiagnosticsJSON() -> String? {
-        let history = dogecoinHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "identifier": item.identifier,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "nextCursor": item.nextCursor ?? "",
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = dogecoinEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": dogecoinHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": dogecoinEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func bitcoinCashDiagnosticsJSON() -> String? {
-        let history = bitcoinCashHistoryDiagnosticsByWallet.values.map { item in
-            [
-                "walletID": item.walletID.uuidString,
-                "identifier": item.identifier,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "nextCursor": item.nextCursor ?? "",
-                "error": item.error ?? ""
-            ]
-        }
-        let endpoints = bitcoinCashEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": bitcoinCashHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": bitcoinCashEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func bitcoinSVDiagnosticsJSON() -> String? {
-        let history = bitcoinSVHistoryDiagnosticsByWallet.values.map { item in
-            [
-                "walletID": item.walletID.uuidString,
-                "identifier": item.identifier,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "nextCursor": item.nextCursor ?? "",
-                "error": item.error ?? ""
-            ]
-        }
-        let endpoints = bitcoinSVEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": bitcoinSVHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": bitcoinSVEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func ethereumDiagnosticsJSON() -> String? {
-        let history = ethereumHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = ethereumEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String : Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": ethereumHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": ethereumEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func bnbDiagnosticsJSON() -> String? {
-        let history = bnbHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = bnbEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": bnbHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": bnbEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func arbitrumDiagnosticsJSON() -> String? {
-        let history = arbitrumHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = arbitrumEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": arbitrumHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": arbitrumEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func optimismDiagnosticsJSON() -> String? {
-        let history = optimismHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = optimismEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": optimismHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": optimismEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func avalancheDiagnosticsJSON() -> String? {
-        let history = avalancheHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = avalancheEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": avalancheHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": avalancheEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func hyperliquidDiagnosticsJSON() -> String? {
-        let history = hyperliquidHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = hyperliquidEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": hyperliquidHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": hyperliquidEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func etcDiagnosticsJSON() -> String? {
-        let history = etcHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "rpcTransferCount": item.rpcTransferCount,
-                "rpcError": item.rpcError ?? "",
-                "blockscoutTransferCount": item.blockscoutTransferCount,
-                "blockscoutError": item.blockscoutError ?? "",
-                "etherscanTransferCount": item.etherscanTransferCount,
-                "etherscanError": item.etherscanError ?? "",
-                "ethplorerTransferCount": item.ethplorerTransferCount,
-                "ethplorerError": item.ethplorerError ?? "",
-                "sourceUsed": item.sourceUsed,
-                "transferScanCount": item.transferScanCount,
-                "decodedTransferCount": item.decodedTransferCount,
-                "unsupportedTransferDropCount": item.unsupportedTransferDropCount,
-                "decodingCompletenessRatio": item.decodingCompletenessRatio
-            ]
-        }
-        let endpoints = etcEndpointHealthResults.map { item in
-            [
-                "label": item.label,
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": etcHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": etcEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func cardanoDiagnosticsJSON() -> String? {
-        let history = cardanoHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = cardanoEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": cardanoHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": cardanoEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func xrpDiagnosticsJSON() -> String? {
-        let history = xrpHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = xrpEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": xrpHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": xrpEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func stellarDiagnosticsJSON() -> String? {
-        let history = stellarHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = stellarEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": stellarHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": stellarEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func moneroDiagnosticsJSON() -> String? {
-        let history = moneroHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = moneroEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": moneroHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": moneroEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func suiDiagnosticsJSON() -> String? {
-        let history = suiHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = suiEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": suiHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": suiEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func aptosDiagnosticsJSON() -> String? {
-        let history = aptosHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = aptosEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": aptosHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": aptosEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func tonDiagnosticsJSON() -> String? {
-        let history = tonHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = tonEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": tonHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": tonEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func icpDiagnosticsJSON() -> String? {
-        let history = icpHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = icpEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": icpHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": icpEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func nearDiagnosticsJSON() -> String? {
-        let history = nearHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = nearEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": nearHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": nearEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    func polkadotDiagnosticsJSON() -> String? {
-        let history = polkadotHistoryDiagnosticsByWallet.map { (walletID, item) in
-            [
-                "walletID": walletID.uuidString,
-                "address": item.address,
-                "sourceUsed": item.sourceUsed,
-                "transactionCount": item.transactionCount,
-                "error": item.error ?? ""
-            ] as [String: Any]
-        }
-        let endpoints = polkadotEndpointHealthResults.map { item in
-            [
-                "endpoint": item.endpoint,
-                "reachable": item.reachable,
-                "statusCode": item.statusCode ?? -1,
-                "detail": item.detail
-            ] as [String: Any]
-        }
-        let payload: [String: Any] = [
-            "historyLastUpdatedAt": polkadotHistoryDiagnosticsLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "endpointsLastUpdatedAt": polkadotEndpointHealthLastUpdatedAt?.timeIntervalSince1970 ?? 0,
-            "history": history,
-            "endpoints": endpoints
-        ]
-        return prettyJSONString(from: payload)
-    }
-
-    // Writes an on-device diagnostics JSON bundle users can export for support/debugging.
-    func exportDiagnosticsBundle() throws -> URL {
-        let payload = buildDiagnosticsBundlePayload()
-        let data = try Self.diagnosticsBundleEncoder.encode(payload)
-        let stamp = Self.exportFilenameTimestampFormatter.string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        let fileURL = try diagnosticsBundleExportsDirectoryURL()
-            .appendingPathComponent("spectra-diagnostics-\(stamp)")
-            .appendingPathExtension("json")
-        try data.write(to: fileURL, options: .atomic)
-        return fileURL
-    }
-
-    func diagnosticsBundleExportsDirectoryURL() throws -> URL {
-        let baseDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        let directory = baseDirectory
-            .appendingPathComponent("Diagnostics Bundles", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
-    }
-
-    func diagnosticsBundleExportURLs() -> [URL] {
-        guard let directory = try? diagnosticsBundleExportsDirectoryURL(),
-              let urls = try? FileManager.default.contentsOfDirectory(
-                at: directory,
-                includingPropertiesForKeys: [.contentModificationDateKey],
-                options: [.skipsHiddenFiles]
-              ) else {
-            return []
-        }
-
-        return urls
-            .filter { $0.pathExtension.lowercased() == "json" }
-            .sorted { lhs, rhs in
-                let lhsDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-                let rhsDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-                return lhsDate > rhsDate
-            }
-    }
-
-    func deleteDiagnosticsBundleExport(at url: URL) throws {
-        try FileManager.default.removeItem(at: url)
-    }
-
-    @discardableResult
-    // Loads and validates a diagnostics bundle generated by this app schema.
-    func importDiagnosticsBundle(from url: URL) throws -> DiagnosticsBundlePayload {
-        let data = try Data(contentsOf: url)
-        let payload = try Self.diagnosticsBundleDecoder.decode(DiagnosticsBundlePayload.self, from: data)
-        lastImportedDiagnosticsBundle = payload
-        return payload
-    }
-
-    private func buildDiagnosticsBundlePayload() -> DiagnosticsBundlePayload {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let appVersion = (info["CFBundleShortVersionString"] as? String) ?? "unknown"
-        let buildNumber = (info["CFBundleVersion"] as? String) ?? "unknown"
-
-        let metadata = DiagnosticsEnvironmentMetadata(
-            appVersion: appVersion,
-            buildNumber: buildNumber,
-            osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-            localeIdentifier: Locale.current.identifier,
-            timeZoneIdentifier: TimeZone.current.identifier,
-            pricingProvider: pricingProvider.rawValue,
-            selectedFiatCurrency: selectedFiatCurrency.rawValue,
-            walletCount: wallets.count,
-            transactionCount: transactions.count
-        )
-
-        return DiagnosticsBundlePayload(
-            schemaVersion: 1,
-            generatedAt: Date(),
-            environment: metadata,
-            chainDegradedMessages: chainDegradedMessages,
-            bitcoinDiagnosticsJSON: bitcoinDiagnosticsJSON() ?? "{}",
-            bitcoinSVDiagnosticsJSON: bitcoinSVDiagnosticsJSON() ?? "{}",
-            litecoinDiagnosticsJSON: litecoinDiagnosticsJSON() ?? "{}",
-            ethereumDiagnosticsJSON: ethereumDiagnosticsJSON() ?? "{}",
-            arbitrumDiagnosticsJSON: arbitrumDiagnosticsJSON() ?? "{}",
-            optimismDiagnosticsJSON: optimismDiagnosticsJSON() ?? "{}",
-            bnbDiagnosticsJSON: bnbDiagnosticsJSON() ?? "{}",
-            avalancheDiagnosticsJSON: avalancheDiagnosticsJSON() ?? "{}",
-            hyperliquidDiagnosticsJSON: hyperliquidDiagnosticsJSON() ?? "{}",
-            tronDiagnosticsJSON: tronDiagnosticsJSON() ?? "{}",
-            solanaDiagnosticsJSON: solanaDiagnosticsJSON() ?? "{}",
-            stellarDiagnosticsJSON: stellarDiagnosticsJSON() ?? "{}",
-        )
-    }
-
     func runEthereumEndpointReachabilityDiagnostics() async {
         guard !isCheckingEthereumEndpointHealth else { return }
         isCheckingEthereumEndpointHealth = true
@@ -20110,7 +12666,7 @@ func resetImportForm() {
         )
     }
 
-    private func appendChainOperationalEvent(
+    func appendChainOperationalEvent(
         _ level: ChainOperationalEvent.Level,
         chainName: String,
         message: String,
@@ -20149,7 +12705,7 @@ func resetImportForm() {
         )
     }
 
-    private func loadChainOperationalEvents() -> [String: [ChainOperationalEvent]] {
+    func loadChainOperationalEvents() -> [String: [ChainOperationalEvent]] {
         guard let data = UserDefaults.standard.data(forKey: Self.chainOperationalEventsDefaultsKey),
               let decoded = try? JSONDecoder().decode([String: [ChainOperationalEvent]].self, from: data) else {
             return [:]
@@ -20201,11 +12757,11 @@ func resetImportForm() {
         }
     }
 
-    private func noteSendBroadcastFailure(for chainName: String, message: String) {
+    func noteSendBroadcastFailure(for chainName: String, message: String) {
         appendChainOperationalEvent(.error, chainName: chainName, message: "Send failed: \(message)")
     }
 
-    private func decoratePendingSendTransaction(
+    func decoratePendingSendTransaction(
         _ transaction: TransactionRecord,
         holding: Coin,
         confirmationCount: Int? = 0
@@ -20296,7 +12852,7 @@ func resetImportForm() {
         return true
     }
 
-    private func requiresSelfSendConfirmation(
+    func requiresSelfSendConfirmation(
         wallet: ImportedWallet,
         holding: Coin,
         destinationAddress: String,
@@ -20613,610 +13169,6 @@ func resetImportForm() {
         markTransactionStatusPollFailure(for: transaction, now: now)
     }
 
-    func refreshDogecoinTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
-        let walletSnapshot = wallets
-        let walletsToRefresh = walletSnapshot.compactMap { wallet -> (ImportedWallet, [String])? in
-            guard wallet.selectedChain == "Dogecoin",
-                  !knownDogecoinAddresses(for: wallet).isEmpty else {
-                return nil
-            }
-            if let targetWalletIDs, !targetWalletIDs.contains(wallet.id) {
-                return nil
-            }
-            return (wallet, knownDogecoinAddresses(for: wallet))
-        }
-
-        guard !walletsToRefresh.isEmpty else { return }
-
-        let fetchLimit = max(10, min(limit ?? HistoryPaging.endpointBatchSize, 200))
-        if !loadMore {
-            let walletIDs = Set(walletsToRefresh.map { $0.0.id })
-            dogecoinHistoryCursorByWallet = dogecoinHistoryCursorByWallet.filter { walletIDs.contains($0.key) }
-            exhaustedDogecoinHistoryWalletIDs = []
-            for walletID in walletIDs {
-                dogecoinHistoryCursorByWallet[walletID] = nil
-            }
-        }
-        var syncedTransactions: [TransactionRecord] = []
-        var encounteredErrors = false
-        for (wallet, dogecoinAddresses) in walletsToRefresh {
-            let ownAddressSet = Set(dogecoinAddresses.map { $0.lowercased() })
-            var snapshotsByHash: [String: [DogecoinBalanceService.AddressTransactionSnapshot]] = [:]
-            if loadMore && exhaustedDogecoinHistoryWalletIDs.contains(wallet.id) {
-                continue
-            }
-
-            for dogecoinAddress in dogecoinAddresses {
-                do {
-                    let page = try await DogecoinBalanceService.fetchTransactionPage(
-                        for: dogecoinAddress,
-                        limit: fetchLimit,
-                        cursor: loadMore ? dogecoinHistoryCursorByWallet[wallet.id] : nil,
-                        networkMode: wallet.dogecoinNetworkMode
-                    )
-                    let snapshots = page.snapshots
-                    for snapshot in snapshots {
-                        snapshotsByHash[snapshot.hash, default: []].append(snapshot)
-                    }
-                    if let nextCursor = page.nextCursor {
-                        dogecoinHistoryCursorByWallet[wallet.id] = nextCursor
-                        exhaustedDogecoinHistoryWalletIDs.remove(wallet.id)
-                    } else {
-                        dogecoinHistoryCursorByWallet[wallet.id] = nil
-                        exhaustedDogecoinHistoryWalletIDs.insert(wallet.id)
-                    }
-                } catch {
-                    encounteredErrors = true
-                    continue
-                }
-            }
-
-            guard !snapshotsByHash.isEmpty else { continue }
-
-            let mapped: [TransactionRecord] = snapshotsByHash.values.compactMap { groupedSnapshots in
-                guard let first = groupedSnapshots.first else { return nil }
-
-                let signedAmount = groupedSnapshots.reduce(0.0) { partialResult, snapshot in
-                    partialResult + (snapshot.kind == .receive ? snapshot.amount : -snapshot.amount)
-                }
-                guard abs(signedAmount) > 0 else { return nil }
-
-                let effectiveKind: TransactionKind = signedAmount > 0 ? .receive : .send
-                let effectiveAmount = abs(signedAmount)
-                let effectiveStatus: TransactionStatus = groupedSnapshots.contains(where: { $0.status == .pending }) ? .pending : .confirmed
-                let effectiveBlockNumber = groupedSnapshots.compactMap(\.blockNumber).max()
-                let knownDates = groupedSnapshots.map(\.createdAt).filter { $0 != Date.distantPast }
-                let effectiveCreatedAt = knownDates.min() ?? first.createdAt
-
-                let preferredCounterparty = groupedSnapshots
-                    .map(\.counterpartyAddress)
-                    .first(where: { !ownAddressSet.contains($0.lowercased()) && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
-                    ?? first.counterpartyAddress
-
-                return TransactionRecord(
-                    walletID: wallet.id,
-                    kind: effectiveKind,
-                    status: effectiveStatus,
-                    walletName: wallet.name,
-                    assetName: "Dogecoin",
-                    symbol: "DOGE",
-                    chainName: "Dogecoin",
-                    amount: effectiveAmount,
-                    address: preferredCounterparty,
-                    transactionHash: first.hash,
-                    receiptBlockNumber: effectiveBlockNumber,
-                    receiptGasUsed: nil,
-                    receiptEffectiveGasPriceGwei: nil,
-                    receiptNetworkFeeETH: nil,
-                    failureReason: nil,
-                    transactionHistorySource: "dogecoin.providers",
-                    createdAt: effectiveCreatedAt
-                )
-            }
-
-            syncedTransactions.append(contentsOf: mapped)
-        }
-
-        guard !syncedTransactions.isEmpty else {
-            if encounteredErrors {
-                    markChainDegraded("Dogecoin", detail: "Dogecoin history refresh failed. Using cached history.")
-            }
-            return
-        }
-        upsertDogecoinTransactions(syncedTransactions)
-        if encounteredErrors {
-            markChainDegraded("Dogecoin", detail: "Dogecoin history loaded with partial provider failures.")
-        } else {
-            markChainHealthy("Dogecoin")
-        }
-    }
-    
-    // Centralized side-effects whenever wallet collection changes.
-    // Keeps onboarding flag, persistence, and transaction pruning synchronized.
-    // MARK: - Persistence and Normalization
-    private func rebuildTokenPreferenceDerivedState() {
-        let resolvedPreferences = tokenPreferences.isEmpty
-            ? ChainTokenRegistryEntry.builtIn.map(\.tokenPreferenceEntry)
-            : tokenPreferences
-        cachedResolvedTokenPreferences = resolvedPreferences
-        cachedTokenPreferencesByChain = Dictionary(grouping: resolvedPreferences, by: \.chain)
-        cachedResolvedTokenPreferencesBySymbol = Dictionary(
-            grouping: resolvedPreferences,
-            by: { $0.symbol.uppercased() }
-        )
-        cachedEnabledTrackedTokenPreferences = resolvedPreferences.filter(\.isEnabled)
-        cachedTokenPreferenceByChainAndSymbol = resolvedPreferences.reduce(into: [:]) { partialResult, entry in
-            partialResult[tokenPreferenceLookupKey(chainName: entry.chain.rawValue, symbol: entry.symbol)] = entry
-        }
-    }
-
-    private func rebuildWalletDerivedState() {
-        cachedWalletByID = Dictionary(uniqueKeysWithValues: wallets.map { ($0.id, $0) })
-        cachedWalletByIDString = Dictionary(uniqueKeysWithValues: wallets.map { ($0.id.uuidString, $0) })
-        cachedRefreshableChainNames = Set(wallets.map(\.selectedChain))
-        cachedIncludedPortfolioWallets = wallets.filter(\.includeInPortfolioTotal)
-        cachedIncludedPortfolioHoldings = cachedIncludedPortfolioWallets.flatMap(\.holdings)
-        cachedIncludedPortfolioHoldingsBySymbol = Dictionary(
-            grouping: cachedIncludedPortfolioHoldings,
-            by: { $0.symbol.uppercased() }
-        )
-        var uniqueWalletPriceRequestCoinsByHoldingKey: [String: Coin] = [:]
-        var uniqueWalletPriceRequestCoinOrder: [String] = []
-        for coin in wallets.flatMap(\.holdings) where isPricedAsset(coin) {
-            let key = assetIdentityKey(for: coin)
-            guard uniqueWalletPriceRequestCoinsByHoldingKey[key] == nil else { continue }
-            uniqueWalletPriceRequestCoinsByHoldingKey[key] = coin
-            uniqueWalletPriceRequestCoinOrder.append(key)
-        }
-        cachedUniqueWalletPriceRequestCoins = uniqueWalletPriceRequestCoinOrder.compactMap { uniqueWalletPriceRequestCoinsByHoldingKey[$0] }
-
-        var groupedPortfolio: [String: Coin] = [:]
-        var portfolioOrder: [String] = []
-        var sendCoinsByWalletID: [String: [Coin]] = [:]
-        var receiveCoinsByWalletID: [String: [Coin]] = [:]
-        var receiveChainsByWalletID: [String: [String]] = [:]
-        var sendWallets: [ImportedWallet] = []
-        var receiveWallets: [ImportedWallet] = []
-        var signingMaterialWalletIDs: Set<UUID> = []
-        var privateKeyBackedWalletIDs: Set<UUID> = []
-
-        for wallet in wallets {
-            let walletID = wallet.id.uuidString
-            let signingMaterial = signingMaterialAvailability(for: wallet.id)
-            if signingMaterial.hasSigningMaterial {
-                signingMaterialWalletIDs.insert(wallet.id)
-            }
-            if signingMaterial.isPrivateKeyBacked {
-                privateKeyBackedWalletIDs.insert(wallet.id)
-            }
-            let sendCoins = WalletTransferAvailabilityCoordinator.availableSendCoins(
-                in: wallet,
-                hasSigningMaterial: signingMaterial.hasSigningMaterial,
-                supportsEVMToken: { [self] coin in supportedEVMToken(for: coin) != nil },
-                supportsSolanaSendCoin: { [self] coin in isSupportedSolanaSendCoin(coin) }
-            )
-            sendCoinsByWalletID[walletID] = sendCoins
-            if !sendCoins.isEmpty {
-                sendWallets.append(wallet)
-            }
-
-            let receiveCoins = WalletTransferAvailabilityCoordinator.availableReceiveCoins(in: wallet)
-            receiveCoinsByWalletID[walletID] = receiveCoins
-
-            let receiveChains = WalletTransferAvailabilityCoordinator.availableReceiveChains(for: receiveCoins)
-            receiveChainsByWalletID[walletID] = receiveChains
-            if !receiveCoins.isEmpty {
-                receiveWallets.append(wallet)
-            }
-        }
-
-        cachedSigningMaterialWalletIDs = signingMaterialWalletIDs
-        cachedPrivateKeyBackedWalletIDs = privateKeyBackedWalletIDs
-
-        for coin in cachedIncludedPortfolioHoldings {
-            let key = assetIdentityKey(for: coin)
-            if let existing = groupedPortfolio[key] {
-                groupedPortfolio[key] = Coin(
-                    name: existing.name,
-                    symbol: existing.symbol,
-                    marketDataID: existing.marketDataID,
-                    coinGeckoID: existing.coinGeckoID,
-                    chainName: existing.chainName,
-                    tokenStandard: existing.tokenStandard,
-                    contractAddress: existing.contractAddress,
-                    amount: existing.amount + coin.amount,
-                    priceUSD: coin.priceUSD,
-                    mark: existing.mark,
-                    color: existing.color
-                )
-            } else {
-                groupedPortfolio[key] = coin
-                portfolioOrder.append(key)
-            }
-        }
-
-        cachedPortfolio = portfolioOrder.compactMap { groupedPortfolio[$0] }
-        cachedAvailableSendCoinsByWalletID = sendCoinsByWalletID
-        cachedAvailableReceiveCoinsByWalletID = receiveCoinsByWalletID
-        cachedAvailableReceiveChainsByWalletID = receiveChainsByWalletID
-        cachedSendEnabledWallets = sendWallets
-        cachedReceiveEnabledWallets = receiveWallets
-    }
-
-    private func applyWalletCollectionSideEffects() {
-        rebuildWalletDerivedState()
-        rebuildDashboardDerivedState()
-        walletSideEffectsTask?.cancel()
-        walletSideEffectsTask = Task { [weak self] in
-            guard let self else { return }
-            try? await Task.sleep(nanoseconds: 200_000_000)
-            guard !Task.isCancelled else { return }
-            self.persistWallets()
-            self.pruneTransactionsForActiveWallets()
-            self.walletSideEffectsTask = nil
-        }
-    }
-
-    private func appendTransaction(_ transaction: TransactionRecord) {
-        transactions.insert(transaction, at: 0)
-    }
-
-    private func upsertBitcoinTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertStandardUTXOTransactions(newTransactions, chainName: "Bitcoin")
-    }
-
-    private func upsertBitcoinCashTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertStandardUTXOTransactions(newTransactions, chainName: "Bitcoin Cash")
-    }
-
-    private func upsertBitcoinSVTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertStandardUTXOTransactions(newTransactions, chainName: "Bitcoin SV")
-    }
-
-    private func upsertLitecoinTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertStandardUTXOTransactions(newTransactions, chainName: "Litecoin")
-    }
-
-    private func upsertStandardUTXOTransactions(_ newTransactions: [TransactionRecord], chainName: String) {
-        var mergedTransactions = transactions
-
-        for incoming in newTransactions {
-            guard incoming.chainName == chainName,
-                  let transactionHash = incoming.transactionHash else {
-                continue
-            }
-
-            if let existingIndex = mergedTransactions.firstIndex(where: { existing in
-                existing.chainName == chainName
-                    && existing.walletID == incoming.walletID
-                    && existing.transactionHash == transactionHash
-                    && existing.kind == incoming.kind
-            }) {
-                let existing = mergedTransactions[existingIndex]
-                mergedTransactions[existingIndex] = TransactionRecord(
-                    id: existing.id,
-                    walletID: incoming.walletID ?? existing.walletID,
-                    kind: incoming.kind,
-                    status: incoming.status,
-                    walletName: incoming.walletName,
-                    assetName: incoming.assetName,
-                    symbol: incoming.symbol,
-                    chainName: incoming.chainName,
-                    amount: incoming.amount,
-                    address: incoming.address,
-                    transactionHash: incoming.transactionHash,
-                    ethereumNonce: incoming.ethereumNonce ?? existing.ethereumNonce,
-                    receiptBlockNumber: incoming.receiptBlockNumber ?? existing.receiptBlockNumber,
-                    receiptGasUsed: existing.receiptGasUsed,
-                    receiptEffectiveGasPriceGwei: existing.receiptEffectiveGasPriceGwei,
-                    receiptNetworkFeeETH: existing.receiptNetworkFeeETH,
-                    feePriorityRaw: incoming.feePriorityRaw ?? existing.feePriorityRaw,
-                    feeRateDescription: incoming.feeRateDescription ?? existing.feeRateDescription,
-                    confirmationCount: incoming.confirmationCount ?? existing.confirmationCount,
-                    dogecoinConfirmedNetworkFeeDOGE: existing.dogecoinConfirmedNetworkFeeDOGE,
-                    dogecoinConfirmations: existing.dogecoinConfirmations,
-                    dogecoinFeePriorityRaw: existing.dogecoinFeePriorityRaw,
-                    dogecoinEstimatedFeeRateDOGEPerKB: existing.dogecoinEstimatedFeeRateDOGEPerKB,
-                    usedChangeOutput: incoming.usedChangeOutput ?? existing.usedChangeOutput,
-                    dogecoinUsedChangeOutput: existing.dogecoinUsedChangeOutput,
-                    sourceDerivationPath: existing.sourceDerivationPath,
-                    changeDerivationPath: existing.changeDerivationPath,
-                    sourceAddress: incoming.sourceAddress ?? existing.sourceAddress,
-                    changeAddress: incoming.changeAddress ?? existing.changeAddress,
-                    dogecoinRawTransactionHex: existing.dogecoinRawTransactionHex,
-                    signedTransactionPayload: incoming.signedTransactionPayload ?? existing.signedTransactionPayload,
-                    signedTransactionPayloadFormat: incoming.signedTransactionPayloadFormat ?? existing.signedTransactionPayloadFormat,
-                    failureReason: existing.failureReason,
-                    transactionHistorySource: incoming.transactionHistorySource ?? existing.transactionHistorySource,
-                    createdAt: incoming.createdAt
-                )
-            } else {
-                mergedTransactions.append(incoming)
-            }
-        }
-
-        let sortedTransactions = mergedTransactions.sorted(by: { $0.createdAt > $1.createdAt })
-        setTransactionsIfChanged(sortedTransactions)
-    }
-
-    private func upsertDogecoinTransactions(_ newTransactions: [TransactionRecord]) {
-        var mergedTransactions = transactions
-
-        for incoming in newTransactions {
-            guard incoming.chainName == "Dogecoin",
-                  let incomingWalletID = incoming.walletID,
-                  let transactionHash = incoming.transactionHash else {
-                continue
-            }
-
-            if let existingIndex = mergedTransactions.firstIndex(where: { existing in
-                existing.chainName == "Dogecoin"
-                    && existing.walletID == incomingWalletID
-                    && existing.transactionHash == transactionHash
-                    && existing.kind == incoming.kind
-            }) {
-                let existing = mergedTransactions[existingIndex]
-                mergedTransactions[existingIndex] = TransactionRecord(
-                    id: existing.id,
-                    walletID: incoming.walletID ?? existing.walletID,
-                    kind: incoming.kind,
-                    status: incoming.status,
-                    walletName: incoming.walletName,
-                    assetName: incoming.assetName,
-                    symbol: incoming.symbol,
-                    chainName: incoming.chainName,
-                    amount: incoming.amount,
-                    address: incoming.address,
-                    transactionHash: incoming.transactionHash,
-                    ethereumNonce: incoming.ethereumNonce ?? existing.ethereumNonce,
-                    receiptBlockNumber: incoming.receiptBlockNumber ?? existing.receiptBlockNumber,
-                    receiptGasUsed: existing.receiptGasUsed,
-                    receiptEffectiveGasPriceGwei: existing.receiptEffectiveGasPriceGwei,
-                    receiptNetworkFeeETH: existing.receiptNetworkFeeETH,
-                    feePriorityRaw: incoming.feePriorityRaw ?? existing.feePriorityRaw,
-                    feeRateDescription: incoming.feeRateDescription ?? existing.feeRateDescription,
-                    confirmationCount: incoming.confirmationCount ?? existing.confirmationCount,
-                    dogecoinConfirmedNetworkFeeDOGE: incoming.dogecoinConfirmedNetworkFeeDOGE ?? existing.dogecoinConfirmedNetworkFeeDOGE,
-                    dogecoinConfirmations: incoming.dogecoinConfirmations ?? existing.dogecoinConfirmations,
-                    dogecoinFeePriorityRaw: incoming.dogecoinFeePriorityRaw ?? existing.dogecoinFeePriorityRaw,
-                    dogecoinEstimatedFeeRateDOGEPerKB: incoming.dogecoinEstimatedFeeRateDOGEPerKB ?? existing.dogecoinEstimatedFeeRateDOGEPerKB,
-                    usedChangeOutput: incoming.usedChangeOutput ?? existing.usedChangeOutput,
-                    dogecoinUsedChangeOutput: incoming.dogecoinUsedChangeOutput ?? existing.dogecoinUsedChangeOutput,
-                    sourceDerivationPath: incoming.sourceDerivationPath ?? existing.sourceDerivationPath,
-                    changeDerivationPath: incoming.changeDerivationPath ?? existing.changeDerivationPath,
-                    sourceAddress: incoming.sourceAddress ?? existing.sourceAddress,
-                    changeAddress: incoming.changeAddress ?? existing.changeAddress,
-                    dogecoinRawTransactionHex: incoming.dogecoinRawTransactionHex ?? existing.dogecoinRawTransactionHex,
-                    signedTransactionPayload: incoming.signedTransactionPayload ?? existing.signedTransactionPayload,
-                    signedTransactionPayloadFormat: incoming.signedTransactionPayloadFormat ?? existing.signedTransactionPayloadFormat,
-                    failureReason: incoming.failureReason ?? existing.failureReason,
-                    transactionHistorySource: incoming.transactionHistorySource ?? existing.transactionHistorySource,
-                    createdAt: incoming.createdAt
-                )
-            } else {
-                mergedTransactions.append(incoming)
-            }
-        }
-
-        mergedTransactions.sort { lhs, rhs in
-            lhs.createdAt > rhs.createdAt
-        }
-        setTransactionsIfChanged(mergedTransactions)
-    }
-
-    private func upsertEthereumTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Ethereum")
-    }
-
-    private func upsertArbitrumTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Arbitrum")
-    }
-
-    private func upsertOptimismTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Optimism")
-    }
-
-    private func upsertBNBTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "BNB Chain")
-    }
-
-    private func upsertAvalancheTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Avalanche")
-    }
-
-    private func upsertETCTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Ethereum Classic")
-    }
-
-    private func upsertHyperliquidTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertEVMTransactions(newTransactions, chainName: "Hyperliquid")
-    }
-
-    private func upsertTronTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Tron", includeSymbolInIdentity: true)
-    }
-
-    private func upsertSolanaTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Solana")
-    }
-
-    private func upsertCardanoTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Cardano")
-    }
-
-    private func upsertXRPTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "XRP Ledger")
-    }
-
-    private func upsertStellarTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Stellar")
-    }
-
-    private func upsertMoneroTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Monero")
-    }
-
-    private func upsertSuiTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Sui")
-    }
-
-    private func upsertAptosTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Aptos")
-    }
-
-    private func upsertTONTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "TON")
-    }
-
-    private func upsertICPTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Internet Computer")
-    }
-
-    private func upsertNearTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "NEAR")
-    }
-
-    private func upsertPolkadotTransactions(_ newTransactions: [TransactionRecord]) {
-        upsertAccountBasedTransactions(newTransactions, chainName: "Polkadot")
-    }
-
-    // Shared upsert for account-based chains that key on (chain, hash, kind, wallet),
-    // with optional symbol matching for chains where hash collisions across assets are possible.
-    private func upsertAccountBasedTransactions(
-        _ newTransactions: [TransactionRecord],
-        chainName: String,
-        includeSymbolInIdentity: Bool = false
-    ) {
-        var mergedTransactions = transactions
-
-        for incoming in newTransactions {
-            guard incoming.chainName == chainName,
-                  let incomingWalletID = incoming.walletID,
-                  let transactionHash = incoming.transactionHash else {
-                continue
-            }
-
-            if let existingIndex = mergedTransactions.firstIndex(where: { existing in
-                existing.chainName == chainName
-                    && existing.transactionHash == transactionHash
-                    && existing.kind == incoming.kind
-                    && (!includeSymbolInIdentity || existing.symbol == incoming.symbol)
-                    && existing.walletID == incomingWalletID
-            }) {
-                let existing = mergedTransactions[existingIndex]
-                mergedTransactions[existingIndex] = TransactionRecord(
-                    id: existing.id,
-                    walletID: incoming.walletID ?? existing.walletID,
-                    kind: incoming.kind,
-                    status: incoming.status,
-                    walletName: incoming.walletName,
-                    assetName: incoming.assetName,
-                    symbol: incoming.symbol,
-                    chainName: incoming.chainName,
-                    amount: incoming.amount,
-                    address: incoming.address,
-                    transactionHash: incoming.transactionHash,
-                    ethereumNonce: existing.ethereumNonce,
-                    receiptBlockNumber: incoming.receiptBlockNumber ?? existing.receiptBlockNumber,
-                    receiptGasUsed: existing.receiptGasUsed,
-                    receiptEffectiveGasPriceGwei: existing.receiptEffectiveGasPriceGwei,
-                    receiptNetworkFeeETH: existing.receiptNetworkFeeETH,
-                    feePriorityRaw: incoming.feePriorityRaw ?? existing.feePriorityRaw,
-                    feeRateDescription: incoming.feeRateDescription ?? existing.feeRateDescription,
-                    confirmationCount: incoming.confirmationCount ?? existing.confirmationCount,
-                    dogecoinConfirmedNetworkFeeDOGE: existing.dogecoinConfirmedNetworkFeeDOGE,
-                    dogecoinConfirmations: existing.dogecoinConfirmations,
-                    dogecoinFeePriorityRaw: existing.dogecoinFeePriorityRaw,
-                    dogecoinEstimatedFeeRateDOGEPerKB: existing.dogecoinEstimatedFeeRateDOGEPerKB,
-                    usedChangeOutput: incoming.usedChangeOutput ?? existing.usedChangeOutput,
-                    dogecoinUsedChangeOutput: existing.dogecoinUsedChangeOutput,
-                    sourceDerivationPath: existing.sourceDerivationPath,
-                    changeDerivationPath: existing.changeDerivationPath,
-                    sourceAddress: incoming.sourceAddress ?? existing.sourceAddress,
-                    changeAddress: incoming.changeAddress ?? existing.changeAddress,
-                    dogecoinRawTransactionHex: existing.dogecoinRawTransactionHex,
-                    signedTransactionPayload: incoming.signedTransactionPayload ?? existing.signedTransactionPayload,
-                    signedTransactionPayloadFormat: incoming.signedTransactionPayloadFormat ?? existing.signedTransactionPayloadFormat,
-                    failureReason: incoming.failureReason ?? existing.failureReason,
-                    transactionHistorySource: incoming.transactionHistorySource ?? existing.transactionHistorySource,
-                    createdAt: incoming.createdAt == Date.distantPast ? existing.createdAt : incoming.createdAt
-                )
-            } else {
-                mergedTransactions.append(incoming)
-            }
-        }
-
-        mergedTransactions.sort { lhs, rhs in
-            lhs.createdAt > rhs.createdAt
-        }
-        setTransactionsIfChanged(mergedTransactions)
-    }
-
-    private func upsertEVMTransactions(_ newTransactions: [TransactionRecord], chainName: String) {
-        var mergedTransactions = transactions
-
-        for incoming in newTransactions {
-            guard incoming.chainName == chainName,
-                  let incomingWalletID = incoming.walletID,
-                  let transactionHash = incoming.transactionHash else {
-                continue
-            }
-
-            if let existingIndex = mergedTransactions.firstIndex(where: { existing in
-                existing.chainName == chainName
-                    && existing.transactionHash == transactionHash
-                    && existing.kind == incoming.kind
-                    && existing.symbol == incoming.symbol
-                    && EthereumWalletEngine.normalizeAddress(existing.address) == EthereumWalletEngine.normalizeAddress(incoming.address)
-                    && abs(existing.amount - incoming.amount) < 0.0000000001
-                    && existing.walletID == incomingWalletID
-            }) {
-                let existing = mergedTransactions[existingIndex]
-                mergedTransactions[existingIndex] = TransactionRecord(
-                    id: existing.id,
-                    walletID: incoming.walletID ?? existing.walletID,
-                    kind: incoming.kind,
-                    status: incoming.status,
-                    walletName: incoming.walletName,
-                    assetName: incoming.assetName,
-                    symbol: incoming.symbol,
-                    chainName: incoming.chainName,
-                    amount: incoming.amount,
-                    address: incoming.address,
-                    transactionHash: incoming.transactionHash,
-                    ethereumNonce: incoming.ethereumNonce ?? existing.ethereumNonce,
-                    receiptBlockNumber: incoming.receiptBlockNumber ?? existing.receiptBlockNumber,
-                    receiptGasUsed: incoming.receiptGasUsed ?? existing.receiptGasUsed,
-                    receiptEffectiveGasPriceGwei: incoming.receiptEffectiveGasPriceGwei ?? existing.receiptEffectiveGasPriceGwei,
-                    receiptNetworkFeeETH: incoming.receiptNetworkFeeETH ?? existing.receiptNetworkFeeETH,
-                    feePriorityRaw: incoming.feePriorityRaw ?? existing.feePriorityRaw,
-                    feeRateDescription: incoming.feeRateDescription ?? existing.feeRateDescription,
-                    confirmationCount: incoming.confirmationCount ?? existing.confirmationCount,
-                    dogecoinConfirmedNetworkFeeDOGE: existing.dogecoinConfirmedNetworkFeeDOGE,
-                    dogecoinConfirmations: existing.dogecoinConfirmations,
-                    dogecoinFeePriorityRaw: existing.dogecoinFeePriorityRaw,
-                    dogecoinEstimatedFeeRateDOGEPerKB: existing.dogecoinEstimatedFeeRateDOGEPerKB,
-                    usedChangeOutput: incoming.usedChangeOutput ?? existing.usedChangeOutput,
-                    dogecoinUsedChangeOutput: existing.dogecoinUsedChangeOutput,
-                    sourceDerivationPath: existing.sourceDerivationPath,
-                    changeDerivationPath: existing.changeDerivationPath,
-                    sourceAddress: existing.sourceAddress,
-                    changeAddress: existing.changeAddress,
-                    dogecoinRawTransactionHex: existing.dogecoinRawTransactionHex,
-                    failureReason: incoming.failureReason ?? existing.failureReason,
-                    transactionHistorySource: incoming.transactionHistorySource ?? existing.transactionHistorySource,
-                    createdAt: incoming.createdAt == Date.distantPast ? existing.createdAt : incoming.createdAt
-                )
-            } else {
-                mergedTransactions.append(incoming)
-            }
-        }
-
-        mergedTransactions.sort { lhs, rhs in
-            lhs.createdAt > rhs.createdAt
-        }
-        setTransactionsIfChanged(mergedTransactions)
-    }
     
     func updateTransactionStatus(id: UUID, to status: TransactionStatus) {
         guard let index = transactions.firstIndex(where: { $0.id == id }) else { return }
@@ -21294,212 +13246,6 @@ func resetImportForm() {
     
     func removePriceAlert(id: UUID) {
         priceAlerts.removeAll { $0.id == id }
-    }
-
-    private func markChainHealthy(_ chainName: String) {
-        diagnostics.markChainHealthy(chainName)
-    }
-
-    private func noteChainSuccessfulSync(_ chainName: String) {
-        diagnostics.noteChainSuccessfulSync(chainName)
-    }
-
-    private func normalizedWalletChainName(_ chainName: String) -> String {
-        WalletChainID(chainName)?.displayName ?? chainName.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func clearDeletedWalletDiagnostics(
-        walletID: UUID,
-        chainName: String,
-        hasRemainingWalletsOnChain: Bool
-    ) {
-        diagnostics.operationalLogs.removeAll { event in
-            if event.walletID == walletID {
-                return true
-            }
-            guard !hasRemainingWalletsOnChain else { return false }
-            return normalizedWalletChainName(event.chainName ?? "") == chainName
-        }
-
-        guard !hasRemainingWalletsOnChain else { return }
-        markChainHealthy(chainName)
-        chainOperationalEventsByChain[chainName] = nil
-        lastHistoryRefreshAtByChain[chainName] = nil
-    }
-
-    // Full history persistence path.
-    // Writes normalized transaction snapshots to the local history database in one replacement pass.
-    private func clearHistoryTracking(for walletID: UUID) {
-        bitcoinHistoryCursorByWallet[walletID] = nil
-        bitcoinCashHistoryCursorByWallet[walletID] = nil
-        bitcoinSVHistoryCursorByWallet[walletID] = nil
-        litecoinHistoryCursorByWallet[walletID] = nil
-        dogecoinHistoryCursorByWallet[walletID] = nil
-        tronHistoryCursorByWallet[walletID] = nil
-        ethereumHistoryPageByWallet[walletID] = nil
-        arbitrumHistoryPageByWallet[walletID] = nil
-        optimismHistoryPageByWallet[walletID] = nil
-        bnbHistoryPageByWallet[walletID] = nil
-        hyperliquidHistoryPageByWallet[walletID] = nil
-        exhaustedBitcoinHistoryWalletIDs.remove(walletID)
-        exhaustedBitcoinCashHistoryWalletIDs.remove(walletID)
-        exhaustedBitcoinSVHistoryWalletIDs.remove(walletID)
-        exhaustedLitecoinHistoryWalletIDs.remove(walletID)
-        exhaustedDogecoinHistoryWalletIDs.remove(walletID)
-        exhaustedEthereumHistoryWalletIDs.remove(walletID)
-        exhaustedArbitrumHistoryWalletIDs.remove(walletID)
-        exhaustedOptimismHistoryWalletIDs.remove(walletID)
-        exhaustedBNBHistoryWalletIDs.remove(walletID)
-        exhaustedHyperliquidHistoryWalletIDs.remove(walletID)
-        exhaustedTronHistoryWalletIDs.remove(walletID)
-        dogecoinHistoryDiagnosticsByWallet[walletID] = nil
-        bitcoinHistoryDiagnosticsByWallet[walletID] = nil
-        bitcoinCashHistoryDiagnosticsByWallet[walletID] = nil
-        bitcoinSVHistoryDiagnosticsByWallet[walletID] = nil
-        litecoinHistoryDiagnosticsByWallet[walletID] = nil
-        ethereumHistoryDiagnosticsByWallet[walletID] = nil
-        arbitrumHistoryDiagnosticsByWallet[walletID] = nil
-        optimismHistoryDiagnosticsByWallet[walletID] = nil
-        etcHistoryDiagnosticsByWallet[walletID] = nil
-        bnbHistoryDiagnosticsByWallet[walletID] = nil
-        avalancheHistoryDiagnosticsByWallet[walletID] = nil
-        hyperliquidHistoryDiagnosticsByWallet[walletID] = nil
-        tronHistoryDiagnosticsByWallet[walletID] = nil
-        solanaHistoryDiagnosticsByWallet[walletID] = nil
-        cardanoHistoryDiagnosticsByWallet[walletID] = nil
-        xrpHistoryDiagnosticsByWallet[walletID] = nil
-        stellarHistoryDiagnosticsByWallet[walletID] = nil
-        moneroHistoryDiagnosticsByWallet[walletID] = nil
-        suiHistoryDiagnosticsByWallet[walletID] = nil
-        aptosHistoryDiagnosticsByWallet[walletID] = nil
-        tonHistoryDiagnosticsByWallet[walletID] = nil
-        icpHistoryDiagnosticsByWallet[walletID] = nil
-        nearHistoryDiagnosticsByWallet[walletID] = nil
-        polkadotHistoryDiagnosticsByWallet[walletID] = nil
-    }
-
-    private func persistTransactionsFullSync() {
-        do {
-            let snapshots = transactions.map(\.persistedSnapshot)
-            try HistoryDatabaseStore.shared.replaceAll(with: snapshots)
-
-        } catch {
-            // Ignore persistence failures and keep runtime state intact.
-        }
-    }
-
-    // Incremental persistence path for transaction updates to avoid full rewrites on every change.
-    private func persistTransactionsDelta(from oldRecords: [TransactionRecord], to newRecords: [TransactionRecord]) {
-        let oldIDs = Set(oldRecords.map(\.id))
-        let newIDs = Set(newRecords.map(\.id))
-        let deletedIDs = Array(oldIDs.subtracting(newIDs))
-        let upsertSnapshots = newRecords.map(\.persistedSnapshot)
-
-        if deletedIDs.isEmpty && upsertSnapshots.isEmpty {
-            return
-        }
-
-        do {
-            try HistoryDatabaseStore.shared.delete(ids: deletedIDs)
-            try HistoryDatabaseStore.shared.upsert(records: upsertSnapshots)
-
-        } catch {
-            // Use a full rewrite if delta persistence fails.
-            persistTransactionsFullSync()
-        }
-    }
-    
-    private func loadPersistedTransactions() -> [TransactionRecord] {
-        do {
-            let persistedFromDatabase = try HistoryDatabaseStore.shared.fetchAll()
-            return persistedFromDatabase.map(TransactionRecord.init(snapshot:))
-        } catch {
-            return []
-        }
-    }
-
-    private func persistDogecoinKeypoolState() {
-        let payload = PersistedDogecoinKeypoolStore(
-            version: PersistedDogecoinKeypoolStore.currentVersion,
-            keypoolByWalletID: dogecoinKeypoolByWalletID
-        )
-        persistCodableToUserDefaults(payload, key: Self.dogecoinKeypoolDefaultsKey)
-    }
-
-    private func loadDogecoinKeypoolState() -> [UUID: DogecoinKeypoolState] {
-        guard let payload = loadCodableFromUserDefaults(
-            PersistedDogecoinKeypoolStore.self,
-            key: Self.dogecoinKeypoolDefaultsKey
-        ) else {
-            return [:]
-        }
-        guard payload.version == PersistedDogecoinKeypoolStore.currentVersion else {
-            return [:]
-        }
-        return payload.keypoolByWalletID
-    }
-
-    private func persistChainKeypoolState() {
-        let payload = PersistedChainKeypoolStore(
-            version: PersistedChainKeypoolStore.currentVersion,
-            keypoolByChain: chainKeypoolByChain
-        )
-        persistCodableToUserDefaults(payload, key: Self.chainKeypoolDefaultsKey)
-    }
-
-    private func loadChainKeypoolState() -> [String: [UUID: ChainKeypoolState]] {
-        guard let payload = loadCodableFromUserDefaults(
-            PersistedChainKeypoolStore.self,
-            key: Self.chainKeypoolDefaultsKey
-        ) else {
-            return [:]
-        }
-        guard payload.version == PersistedChainKeypoolStore.currentVersion else {
-            return [:]
-        }
-        return payload.keypoolByChain
-    }
-
-    private func persistDogecoinOwnedAddressMap() {
-        let payload = PersistedDogecoinOwnedAddressStore(
-            version: PersistedDogecoinOwnedAddressStore.currentVersion,
-            addressMap: dogecoinOwnedAddressMap
-        )
-        persistCodableToUserDefaults(payload, key: Self.dogecoinOwnedAddressMapDefaultsKey)
-    }
-
-    private func loadDogecoinOwnedAddressMap() -> [String: DogecoinOwnedAddressRecord] {
-        guard let payload = loadCodableFromUserDefaults(
-            PersistedDogecoinOwnedAddressStore.self,
-            key: Self.dogecoinOwnedAddressMapDefaultsKey
-        ) else {
-            return [:]
-        }
-        guard payload.version == PersistedDogecoinOwnedAddressStore.currentVersion else {
-            return [:]
-        }
-        return payload.addressMap
-    }
-
-    private func persistChainOwnedAddressMap() {
-        let payload = PersistedChainOwnedAddressStore(
-            version: PersistedChainOwnedAddressStore.currentVersion,
-            addressMapByChain: chainOwnedAddressMapByChain
-        )
-        persistCodableToUserDefaults(payload, key: Self.chainOwnedAddressMapDefaultsKey)
-    }
-
-    private func loadChainOwnedAddressMap() -> [String: [String: ChainOwnedAddressRecord]] {
-        guard let payload = loadCodableFromUserDefaults(
-            PersistedChainOwnedAddressStore.self,
-            key: Self.chainOwnedAddressMapDefaultsKey
-        ) else {
-            return [:]
-        }
-        guard payload.version == PersistedChainOwnedAddressStore.currentVersion else {
-            return [:]
-        }
-        return payload.addressMapByChain
     }
 
 }

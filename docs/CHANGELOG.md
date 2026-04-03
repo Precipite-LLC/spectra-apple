@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 13: Split WalletStore into fetch, send and derivation layers
+
+- **`WalletStore.swift` split by concern; behaviour unchanged**
+  - Fetch, send and address-resolution code moved out of `WalletStore.swift`
+    (21,505 → 13,251 lines) into `WalletFetchBalanceRefresh.swift`,
+    `WalletFetchLayer.swift`, `WalletFetchRefreshScheduler.swift`,
+    `WalletSendExecutionLayer.swift`, `WalletSendPreviewLayer.swift`,
+    `WalletSendRoutingLayer.swift`, `WalletSendLayer.swift` and
+    `WalletDerivationLayer.swift`; history refresh, diagnostics export, reset
+    and persistence normalization into new `Store*.swift` files.
+  - New `ChainProviderCatalog.swift` filters `AppEndpointDirectory` records by
+    role (broadcast, read, explorer).
+- Total: 17 .swift files changed (16 new), +14793 −14909 lines; data and config
+  files: none; test functions unchanged at 96.
+
 ## Beta 12: Reorganize store and backend files
 
 - **Store and backend files reorganized; behaviour unchanged**: `ChainBackends.swift`
