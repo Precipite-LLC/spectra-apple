@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 11: Read endpoint lists from the endpoint directory
+
+- **Settings endpoint lists and diagnostics reachability probes come from
+  `AppEndpointDirectory`** (`settingsEndpoints(for:)`,
+  `diagnosticsChecks(for:)`), replacing each provider's own list for Aptos,
+  Stellar, NEAR, Polkadot, ICP, Solana, Sui, TON, Bitcoin Cash, Bitcoin SV, XRP,
+  Cardano, Dogecoin, Litecoin and Tron.
+- **`DogecoinEngine+Account`, `+Codec`, `+Network` and `+Send.swift` merged back
+  into `DogecoinEngine.swift`**; behaviour unchanged.
+- Total: 22 .swift files changed (4 deleted), +645 −699 lines; data and config
+  files: none; test functions unchanged at 96.
+
 ## Beta 10: Add provider modules and endpoint directory
 
 - **Chain HTTP clients moved into one module per provider** (new
