@@ -1,5 +1,39 @@
 # Changelog
 
+## Beta 10: Add provider modules and endpoint directory
+
+- **Chain HTTP clients moved into one module per provider** (new
+  `app/ProviderCatalog/`: Esplora, BlockCypher, EVM explorer, Ethereum JSON-RPC,
+  Solana RPC, Sui RPC, Aptos RPC, TONCenter, NEAR RPC, Polkadot, Rosetta for
+  ICP, XRPL, Horizon for Stellar, Edge LWS for Monero, Bitcoin Cash and Bitcoin
+  SV multi-source, and a shared `ProviderHTTP`); balance services and engines
+  call them.
+- **One endpoint directory lists every endpoint with its roles** (new
+  `app/Settings/AppEndpointDirectory.swift`): read, balance, history, UTXO,
+  fee, broadcast, verification, RPC, explorer or backend, with settings
+  visibility and a probe URL per record.
+- **UTXO spend planning and relay policy are shared by Litecoin, Bitcoin Cash,
+  Bitcoin SV and Dogecoin** (new `app/Send/Engines/UTXOSpendPlanner.swift`,
+  `UTXOChainPolicy.swift`, `UTXOAddressCodec.swift`): one coin selection and
+  size estimate, sat/vB and per-kB fee policies, and change below the dust
+  threshold refused.
+- **Dogecoin reads balances, history, status, fee rates and UTXOs from
+  BlockCypher alone** (`DogecoinBalance.swift`, `DogecoinEngine+Network.swift`;
+  before: Blockchair, BlockCypher and Dogechain, reconciled across providers);
+  Blockchair is dropped from Dogecoin's broadcast providers.
+- **Dogecoin network choice (mainnet, testnet) is back on the import "Advanced"
+  page**, the testnet served by BlockCypher; each wallet stores its network
+  (`ImportedWallet.dogecoinNetworkMode`, persisted with a mainnet default),
+  and Endpoints settings list Dogecoin endpoints by network.
+- Tests: 2 new, 5 removed
+  - Dogecoin balance 1: a BlockCypher balance payload misparsed (replaces the
+    Dogechain payload test); the Dogechain → BlockCypher fallback test is
+    removed.
+  - In-app Dogecoin self-tests 1: Dogecoin endpoints not BlockCypher alone per
+    network; the three multi-provider reconciliation checks are removed.
+- Total: 77 .swift files changed (21 new), +4214 −3976 lines; data and config
+  files: `resources/Localization/Localizable.xcstrings`; test functions 99 → 96.
+
 ## Beta 9: Require live fee sources for send previews
 
 - **Send fees come from live sources or the preview fails; the fixed fallbacks
