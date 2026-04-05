@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 14: Add request-based seed derivation engine
+
+- **Seed-phrase derivation goes through one request-based engine** (new
+  `app/Derivation/WalletDerivationEngine.swift`, running on WalletCore): a
+  request names chain, network (mainnet, testnet, testnet4, signet), derivation
+  path, curve, passphrase and the outputs wanted (address, public key, private
+  key), and has a JSON form.
+  - Address and signing-key derivation moved out of each engine into
+    `app/Send/ChainSeedPhraseAddressDerivation.swift` and
+    `SeedPhraseSigningMaterial.swift`, and seed-phrase checks from
+    `BitcoinWalletEngine` into `SeedPhraseSafety.swift`; the store derives
+    addresses off the main thread (`deriveSeedPhraseAddressInBackground`).
+  - An address request with a curve the chain does not use is refused
+    (`unsupportedAddressCurve`); keys for another curve can still be derived.
+- **Swift side of a C ABI to a Rust derivation core** (new
+  `app/WalletRustDerivationBridge.swift`): frozen numeric ids for
+  chain (Bitcoin, Ethereum, Solana), network, curve, outputs, derivation and
+  address algorithms, public-key format and script type; nothing calls it, and
+  the app does not link a Rust core yet.
+- **Derivation presets moved from `CoreModels.swift` to `Presets.swift`**, with
+  per-chain API presets (network, path, curve).
+- **`AddressInventory.swift` renamed `WalletAddressInventory.swift`.**
+- Tests: 7 new
+  - Derivation engine 7: outputs beyond those requested returned (Bitcoin
+    testnet4); Solana signing material missing; keys for a custom curve not
+    derived, or an address for it not refused; the JSON request ignoring a
+    custom path or curve; Bitcoin testnet4 native-SegWit and Solana legacy
+    presets missing.
+- Docs: new `DerivationChecklist.md` (the
+  inputs that fix mnemonic → seed → key → address).
+- Total: 36 .swift files changed (7 new), +2821 −687 lines; data and config
+  files: `Spectra.xcodeproj/project.pbxproj`; test functions 96 → 103.
+
 ## Beta 13: Split WalletStore into fetch, send and derivation layers
 
 - **`WalletStore.swift` split by concern; behaviour unchanged**

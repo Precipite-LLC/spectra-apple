@@ -467,11 +467,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(inherited)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Spectra uses the camera to scan QR codes for wallet addresses.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Spectra uses Face ID to verify your identity before revealing your wallet seed phrase.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Spectra saves wallet QR codes to your photo library when you choose Save QR Code.";
@@ -506,11 +508,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(inherited)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Spectra uses the camera to scan QR codes for wallet addresses.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Spectra uses Face ID to verify your identity before revealing your wallet seed phrase.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Spectra saves wallet QR codes to your photo library when you choose Save QR Code.";
