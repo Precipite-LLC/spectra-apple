@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 15: Derive through the core in the derivation engine
+
+- **`WalletDerivationEngine` derives through the Rust core** (`deriveViaRust`;
+  `WalletRustDerivationBridge.derive` calls `spectra_derivation_derive` and
+  frees the reply with `spectra_derivation_response_free`): the WalletCore path
+  inside the engine is removed, and a Rust error surfaces as `rustCoreFailed`.
+  The request carries passphrase, PBKDF2 iteration count and HMAC key string;
+  the seed phrase and other secret buffers are zeroized after the call.
+- Total: 2 .swift files changed, +176 −270 lines; data and config files: none;
+  test functions unchanged at 103.
+
 ## Beta 14: Add request-based seed derivation engine
 
 - **Seed-phrase derivation goes through one request-based engine** (new
