@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 17: Split WalletStore into area extensions
+
+- **`WalletStore.swift` split into `WalletStore.swift` and area extensions;
+  behaviour unchanged** (`+BalanceRefresh`, `+DiagnosticsEndpoints`,
+  `+ImportLifecycle`, `+OperationalTelemetry`, `+PendingTxPolling`,
+  `+PricingFiat`, `+ReceiveFlow`, `+SendFlow`); `WalletDerivationLayer.swift`
+  split into the facade over `WalletDerivationEngine` and
+  `WalletAddressResolver.swift`.
+- **Derivation tests follow the Rust-backed engine**
+  (`NetworkClientTests.swift`): a key request with a curve the chain does not
+  use is now expected to fail, an address request with one only to throw, the
+  JSON request names the chain and passes an explicit iteration count, and
+  presets are checked through `WalletDerivationPresetCatalog` path and network
+  lists.
+- Total: 14 .swift files changed (10 new, 1 deleted), +13616 −13546 lines;
+  data and config files: none; test functions unchanged at 103.
+
 ## Beta 16: Derive every chain's seed addresses through the core
 
 - **Xcode builds and links the Rust derivation core** (`project.pbxproj`: a
