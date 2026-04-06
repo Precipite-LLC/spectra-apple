@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 18: Derive private-key import addresses through the core
+
+- **Private-key imports derive their address through the Rust core** (new FFI
+  call `spectra_derivation_derive_from_private_key`,
+  `WalletRustDerivationBridge.deriveFromPrivateKey`; used by
+  `SeedPhraseAddressDerivation` and `UTXOAddressCodec`; before: WalletCore
+  `PrivateKey` and `CoinType`); the key buffer is zeroized after the call.
+- **Address validation no longer consults WalletCore**
+  (`AddressValidation.swift`): the `CoinType.validate` checks are removed,
+  leaving Spectra's own per-chain rules.
+- **The legacy signing helper is renamed**
+  (`ChainSeedPhraseAddressDerivation.swift` →
+  `SeedPhraseAddressDerivation.swift`).
+- Total: 4 .swift files changed, +131 −151 lines; data and config files:
+  `Spectra.xcodeproj/project.pbxproj`,
+  `resources/Localization/Localizable.xcstrings`; test functions unchanged at
+  103.
+
 ## Beta 17: Split WalletStore into area extensions
 
 - **`WalletStore.swift` split into `WalletStore.swift` and area extensions;
