@@ -1,5 +1,28 @@
 # Changelog
 
+## Beta 16: Derive every chain's seed addresses through the core
+
+- **Xcode builds and links the Rust derivation core** (`project.pbxproj`: a
+  "Build Rust Derivation Core" script phase building `libspectra_derivation.a`
+  from the spectra-core checkout given by `SPECTRA` for simulator and device under
+  `.rust-build/`, plus library search paths and linker flags).
+- **Seed-phrase addresses and signing keys derive through the Rust core for
+  every chain** (`SeedPhraseSigningMaterial`, `ChainSeedPhraseAddressDerivation`
+  call `WalletDerivationEngine`;
+  `app/Derivation/WalletCore/WalletCoreDerivationSupport.swift` deleted): FFI
+  chain ids go from 3 to all 22 seed chains (`WalletRustFFIChain`); private-key
+  imports and address validation still use WalletCore.
+- **Derivation path helpers moved to new
+  `app/Derivation/DerivationSupport.swift`** (`WalletDerivationPath`,
+  `WalletDerivationBranch`).
+- **`.gitignore` added** (Xcode user data, SwiftPM build output and
+  `Package.resolved`, logs, `.env`, key files).
+- Docs: new `DerivationTestingFormat.md` (C request and response structs and ids
+  at the FFI boundary).
+- Total: 10 .swift files changed (1 new, 1 deleted), +594 −478 lines; data and
+  config files: `.gitignore`, `Spectra.xcodeproj/project.pbxproj`; test
+  functions unchanged at 103.
+
 ## Beta 15: Derive through the core in the derivation engine
 
 - **`WalletDerivationEngine` derives through the Rust core** (`deriveViaRust`;
