@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 19: Add simple and advanced wallet setup modes
+
+- **Derivation presets moved from a JSON string in `Presets.swift` to a bundled
+  file** (new `app/Derivation/DerivationPresets.json`; `Presets.swift`
+  −289); the presets are unchanged.
+- **The Rust bridge always sends the chain's catalog curve**
+  (`WalletRustDerivationBridge`); the caller's curve is ignored.
+- **Wallet setup starts with a choice of "Simple Setup" or "Advanced Setup"**
+  (`app/Wallets/WalletSetupViews.swift`,
+  `SetupPage.setupModeChoice`): Simple hides the Advanced page with derivation
+  paths and networks; editing a wallet skips the choice.
+- Total: 6 .swift files changed, +138 −300 lines; data and config files:
+  `app/Derivation/DerivationPresets.json`; test functions unchanged at
+  103.
+
 ## Beta 18: Derive private-key import addresses through the core
 
 - **Private-key imports derive their address through the Rust core** (new FFI
