@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 21: Remove six tests and unify bridge response handling
+
+- **Six tests deleted, and the Xcode project's leftover references to
+  `TronBalanceTests.swift` removed** (`BitcoinBalanceTests.swift`,
+  `CardanoBalanceTests.swift`, `NetworkClientTests.swift`).
+- **The two Rust bridge calls share one response handler**
+  (`WalletRustDerivationBridge.withRustResponse`,
+  `WalletDerivationQuery(request:)`); behaviour unchanged.
+- Tests: 0 new, 6 removed
+  - Bitcoin balance 1 (Blockchair dashboard), Cardano 2 (Koios balance,
+    stake-account history), Stellar import selection 1, and derivation with a
+    curve the chain does not use 2 lose their coverage.
+- Total: 7 .swift files changed, +50 −162 lines; data and config files: none;
+  test functions 91 → 85.
+
 ## Beta 20: Remove Tron balance tests
 
 - **`tests/TronBalanceTests.swift` deleted.**
