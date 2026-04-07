@@ -1,5 +1,28 @@
 # Changelog
 
+## Beta 22: Add Home wallet pager and add-wallet page
+
+- **Home shows one wallet card at a time in a swipeable pager**
+  (`app/Dashboard/DashboardViews.swift`): "Wallet N of M", previous and
+  next buttons, and page dots.
+- **Adding a wallet opens a page with three choices: Create New Wallet, Import
+  Wallet, Watch Addresses** (new
+  `app/Wallets/AddWalletEntryView.swift`; before: a menu on Home).
+- **A custom seed-phrase word count from 1 to 48 can be entered**
+  (`ImportDraft.applyCustomSeedPhraseWordCount`, `seedPhraseLengthWarning`;
+  `WalletSetupViews.swift`): fewer than 12 words or a non-BIP-39 length shows a
+  warning, and generating a new phrase is disabled for a non-standard length.
+- **Per-chain derivation request settings moved from Swift switches to a JSON
+  catalog** (new
+  `app/Derivation/DerivationRequestCompilationPresets.json`,
+  `WalletDerivationRequestCompilationPreset`;
+  `WalletRustDerivationBridge.swift`): derivation algorithm, address algorithm,
+  public-key format and script type per chain, with Bitcoin's script chosen by
+  path purpose (44, 49, 84, 86); a missing or invalid catalog is fatal.
+- Total: 6 .swift files changed (1 new), +370 −130 lines; data and config
+  files: `app/Derivation/DerivationRequestCompilationPresets.json`; test
+  functions unchanged at 85.
+
 ## Beta 21: Remove six tests and unify bridge response handling
 
 - **Six tests deleted, and the Xcode project's leftover references to
