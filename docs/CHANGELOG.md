@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 20: Remove Tron balance tests
+
+- **`tests/TronBalanceTests.swift` deleted.**
+- Tests: 0 new, 12 removed
+  - Tron balance and history 12: TRX parsing and fallbacks across TronScan and
+    TronGrid, token balances, and send classification for hex addresses lose
+    their coverage.
+- Total: 1 .swift file changed (1 deleted), +0 −337 lines; data and config
+  files: none; test functions 103 → 91.
+
 ## Beta 19: Add simple and advanced wallet setup modes
 
 - **Derivation presets moved from a JSON string in `Presets.swift` to a bundled
