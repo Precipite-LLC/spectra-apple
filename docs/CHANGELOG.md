@@ -1,5 +1,48 @@
 # Changelog
 
+## Beta 23: Load endpoint catalog and presets through the core
+
+- **The endpoint catalog is a JSON file served through the Rust core** (new
+  `app/RustBridge/AppEndpointDirectory.json` and
+  `app/ProviderCatalog/WalletRustEndpointCatalogBridge.swift`;
+  `AppEndpointDirectory.swift`, `app/Fetch/ChainBackendModels.swift`,
+  `ChainBackendRegistry.swift`)
+  - Endpoint records, settings groups, diagnostics probes, EVM RPC endpoints,
+    explorer links, Bitcoin Esplora URLs, broadcast-provider options, chain
+    backends and the live chain list come from `spectra_app_core_*_json` exports
+    (before: Swift tables in those three files, which are deleted).
+  - A failed catalog lookup stops the app (`preconditionFailure`).
+- **Derivation presets, request-compilation presets, path resolution and
+  per-preset path sets come from the Rust core**
+  (`WalletRustAppCoreBridge.chainPresets`, `requestCompilationPresets`,
+  `resolve`, `derivationPaths`; `app/Presets.swift`,
+  `app/Models/CoreModels.swift`); a catalog load failure is fatal.
+- **Wallet import is planned by the Rust core**
+  (`WalletRustAppCoreBridge.planWalletImport`; `WalletStore+ReceiveFlow.swift`
+  −541): the planned wallets and secret instructions replace the Swift per-chain
+  import code, and a planning error is shown as the import error.
+- **Refresh planning, history normalization and transaction merging call the
+  Rust core** (`app/Shell/RefreshPlan.swift`,
+  `Store+Formatting.swift`, `StorePersistenceNormalization.swift`): active and
+  background maintenance, chain and history refresh plans fall back to the Swift
+  rules when the call fails; a failed merge yields no result.
+- **Wallets are also saved as a Rust core snapshot** (`PersistenceStore.swift`,
+  keychain account `wallets.core.snapshot.v1`): loading prefers the snapshot
+  exported back to the `PersistedWalletStore` shape and falls back to the legacy
+  payload.
+- **Localized content documents are read from the Rust core first, then from the
+  bundle** (`StaticContentCatalog.loadResource`; ChainWikiEntries,
+  CommonContent, DiagnosticsContent, DonationsContent, EndpointsContent,
+  ImportFlowContent, SettingsContent).
+- **The new `app/RustBridge/WalletRustAppCoreBridge.swift` also declares
+  bootstrap and state-reducer calls** that nothing calls yet.
+- **The Rust `target/debug` library search paths are removed from the Xcode
+  project** (`project.pbxproj`).
+- Total: 15 .swift files changed (2 new), +1880 −1552 lines; data and config
+  files: `Spectra.xcodeproj/project.pbxproj`,
+  `app/RustBridge/AppEndpointDirectory.json`; test functions
+  unchanged at 85.
+
 ## Beta 22: Add Home wallet pager and add-wallet page
 
 - **Home shows one wallet card at a time in a swipeable pager**
