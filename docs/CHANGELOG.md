@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 25: Load short UI strings from RuntimeStrings.json
+
+- **Short UI strings come from a platform-neutral `RuntimeStrings.json`** (new
+  `resources/Localization/RuntimeStrings.json`;
+  `app/Views/AppLocalization.swift`)
+  - `AppLocalization.string` looks a key up in the runtime catalog (preferred
+    locales with fallbacks, then the source language) before the Apple bundles.
+  - The catalog holds `en` (1,053 strings), `zh-Hans` and `zh-Hant` (1,104
+    each), taken from `Localizable.xcstrings`.
+  - Supported locales include the catalog's; preferred languages also read
+    `Locale.preferredLanguages`; the empty-localization fallback is `en`
+    (before: `Base`).
+- Docs: `LOCALIZATION_GUIDE.md`: short strings belong in `RuntimeStrings.json`;
+  new "Platform Strategy" and "Sync Workflow" sections.
+- Total: 1 .swift file changed, +77 −8 lines; data and config files: none; test
+  functions unchanged at 85.
+
 ## Beta 24: Plan UTXO spends, send routing and refresh targets in core
 
 - **UTXO coin selection and fee previews for Bitcoin Cash, Bitcoin SV, Litecoin

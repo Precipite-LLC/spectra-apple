@@ -2,7 +2,7 @@
 
 ## Ownership Rules
 
-- Use `Localizable.xcstrings` for short UI strings:
+- Use `RuntimeStrings.json` for short UI strings:
   - buttons
   - navigation titles
   - alerts
@@ -13,6 +13,17 @@
   - explanatory paragraphs
   - feature configuration copy
   - grouped format strings owned by one feature
+
+## Platform Strategy
+
+- `RuntimeStrings.json` is the platform-neutral source of truth and should be shared across Swift, Android, web, and future clients.
+- Prefer `AppLocalization.string(...)` for Swift short-string lookups instead of direct Apple catalog APIs.
+
+## Sync Workflow
+
+- Edit `RuntimeStrings.json` directly when adding or removing short runtime strings.
+- Update locale-specific feature JSON files under `resources/strings/<locale>/` for longer structured copy.
+- Delete stale keys from the runtime catalog instead of leaving removed strings behind.
 
 ## String Authoring Rules
 
