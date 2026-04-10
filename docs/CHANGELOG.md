@@ -1,5 +1,59 @@
 # Changelog
 
+## Beta 27: Validate addresses and build signing material in core
+
+- **Address validation and normalization run in Rust**
+  (`app/Send/AddressValidation.swift`,
+  `coreValidateAddressJson`, `coreValidateStringIdentifierJson`): each
+  `isValid…Address` sends the chain kind, value and network mode; the normalized
+  EVM, Sui, Aptos, TON, ICP and NEAR forms come from the same call
+  (`app/Shell/WalletAddressResolver.swift`). Before: Swift prefix,
+  alphabet and length checks, and the Bitcoin and EVM engines' and Dogecoin
+  balance service's validators.
+- **Signing material built in Rust**
+  (`app/Send/SeedPhraseSigningMaterial.swift`,
+  `WalletRustDerivationBridge.buildSigningMaterial`,
+  `buildSigningMaterialFromPrivateKey`)
+  - Address, private key, path, account, branch and index come back from Rust
+    (before: `WalletDerivationEngine` plus Swift path parsing; private-key
+    material took its address from a separate `deriveFromPrivateKey` call and
+    fixed account, branch and index at 0).
+  - The C request structs and their Swift-side buffer zeroization are removed
+    from `WalletRustDerivationBridge.swift`.
+- **Endpoint reliability ordering and counters computed in Rust**
+  (`app/Fetch/EndpointReliability.swift`,
+  `coreOrderEndpointsByReliabilityJson`, `coreRecordEndpointAttemptJson`): the
+  counters kept in `UserDefaults` change to `UInt32` counts and an `Int64`
+  timestamp; when the call fails, candidates keep their given order and the
+  attempt is not recorded.
+- **Bitcoin history merged in Rust**
+  (`app/StoreHistoryRefresh.swift`,
+  `coreMergeBitcoinHistorySnapshotsJson`): snapshots from several addresses are
+  netted per txid there.
+- **Balance-refresh health decided in Rust**
+  (`app/Fetch/Layers/WalletFetchBalanceRefresh.swift`,
+  `corePlanBalanceRefreshHealthJson`): healthy, degraded with detail text, and
+  last-successful-sync come from attempted and resolved wallet counts, with the
+  Swift rule as fallback; the separate Tron, Stellar and Polkadot sync notes are
+  dropped.
+- **Portfolio, price-request list and signing-material sets derived in Rust**
+  (`app/App/StorePersistenceNormalization.swift`,
+  `corePlanStoreDerivedStateJson`)
+  - Included holdings, unique price-request coins, grouped portfolio totals and
+    the signing-material and private-key-backed wallet sets come from one plan.
+  - The Swift transfer-availability fallback is removed: a failed Rust plan
+    asserts in debug builds and yields no send or receive assets.
+- **Chain catalog fallback lists removed**
+  (`app/Fetch/ChainBackendRegistry.swift`): a failed Rust load is a
+  `preconditionFailure` again.
+- **The `app/ContentView.swift` stub is deleted.**
+- Docs: `DerivationTestingFormat.md` rewritten for the UniFFI exports and JSON
+  request and response payloads; `VIEWS_STRUCTURE.md` location of
+  `ContentView.swift`.
+- Total: 14 .swift files changed (1 deleted), +596 −650 lines; data and config
+  files: `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at
+  85.
+
 ## Beta 26: Call the core through UniFFI bindings
 
 - **Rust core called through UniFFI-generated Swift bindings**
