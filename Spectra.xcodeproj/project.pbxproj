@@ -48,6 +48,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		9069DCDD2F889F960040B236 /* Spectra.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Spectra.xcodeproj; sourceTree = "<group>"; };
 		907491632F56D1E500D098D2 /* Spectra.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Spectra.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		90AEE1792F5AFB43008CFE5E /* Spectra.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Spectra.xctestplan; sourceTree = "<group>"; };
 		91B000012F5B000100AAA001 /* SpectraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpectraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -126,6 +127,11 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9069DCDF2F889F960040B236 /* Products */ = {
+			isa = PBXGroup;
+			name = Products;
+			sourceTree = "<group>";
+		};
 		9074915A2F56D1E500D098D2 = {
 			isa = PBXGroup;
 			children = (
@@ -270,6 +276,12 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 907491642F56D1E500D098D2 /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = 9069DCDF2F889F960040B236 /* Products */;
+					ProjectRef = 9069DCDD2F889F960040B236 /* Spectra.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				907491622F56D1E500D098D2 /* Spectra */,
@@ -319,12 +331,12 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(SRCROOT)/.rust-build/apple/ios-simulator/libspectra_derivation.a",
-				"$(SRCROOT)/.rust-build/apple/ios-device/libspectra_derivation.a",
+				"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_derivation.a",
+				"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_derivation.a",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\n\nRUST_DIR=\"${SPECTRA}/core\"\nCARGO_TARGET_DIR=\"${SRCROOT}/.rust-build/cargo-target\"\nTARGET_ROOT=\"${SRCROOT}/.rust-build/apple\"\nSIM_OUT=\"${TARGET_ROOT}/ios-simulator\"\nDEVICE_OUT=\"${TARGET_ROOT}/ios-device\"\n\n# Xcode build phases run in a minimal shell, so cargo may not be on PATH.\nexport PATH=\"${HOME}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}\"\nif [[ -f \"${HOME}/.cargo/env\" ]]; then\n  # shellcheck disable=SC1090\n  source \"${HOME}/.cargo/env\"\nfi\n\nif ! command -v cargo >/dev/null 2>&1; then\n  echo \"error: cargo is required to build the Rust wallet core\"\n  echo \"hint: install Rust with 'brew install rustup-init && rustup-init' or from https://rustup.rs\"\n  exit 1\nfi\n\nif [[ \"${PLATFORM_NAME}\" == *simulator* ]]; then\n  mkdir -p \"${SIM_OUT}\"\n  if command -v rustup >/dev/null 2>&1; then\n    rustup target add aarch64-apple-ios-sim x86_64-apple-ios >/dev/null 2>&1 || true\n  fi\n\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target aarch64-apple-ios-sim\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target x86_64-apple-ios\n\n  lipo -create \\\n    \"${CARGO_TARGET_DIR}/aarch64-apple-ios-sim/debug/libspectra_derivation.a\" \\\n    \"${CARGO_TARGET_DIR}/x86_64-apple-ios/debug/libspectra_derivation.a\" \\\n    -output \"${SIM_OUT}/libspectra_derivation.a\"\nelse\n  mkdir -p \"${DEVICE_OUT}\"\n  if command -v rustup >/dev/null 2>&1; then\n    rustup target add aarch64-apple-ios >/dev/null 2>&1 || true\n  fi\n\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target aarch64-apple-ios\n  cp \"${CARGO_TARGET_DIR}/aarch64-apple-ios/debug/libspectra_derivation.a\" \"${DEVICE_OUT}/libspectra_derivation.a\"\nfi\n";
+			shellScript = "set -euo pipefail\n\nRUST_DIR=\"${SPECTRA}/core\"\nRUST_BUILD_ROOT=\"${PROJECT_TEMP_DIR}/spectra-rust\"\nCARGO_TARGET_DIR=\"${RUST_BUILD_ROOT}/cargo-target\"\nTARGET_ROOT=\"${RUST_BUILD_ROOT}/apple\"\nSIM_OUT=\"${TARGET_ROOT}/ios-simulator\"\nDEVICE_OUT=\"${TARGET_ROOT}/ios-device\"\nGENERATED_SWIFT_DIR=\"${SRCROOT}/app/generated\"\nBINDGEN_MANIFEST=\"${RUST_DIR}/tools/uniffi-bindgen/Cargo.toml\"\nHOST_DYLIB=\"${CARGO_TARGET_DIR}/debug/libspectra_derivation.dylib\"\n\n# Xcode build phases run in a minimal shell, so cargo may not be on PATH.\nexport PATH=\"${HOME}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}\"\nif [[ -f \"${HOME}/.cargo/env\" ]]; then\n  # shellcheck disable=SC1090\n  source \"${HOME}/.cargo/env\"\nfi\n\nif ! command -v cargo >/dev/null 2>&1; then\n  echo \"error: cargo is required to build the Rust wallet core\"\n  echo \"hint: install Rust with 'brew install rustup-init && rustup-init' or from https://rustup.rs\"\n  exit 1\nfi\n\nmkdir -p \"${GENERATED_SWIFT_DIR}\"\nCARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\"\n(\n  cd \"${RUST_DIR}\"\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo run --manifest-path \"${BINDGEN_MANIFEST}\" -- generate --language swift --library \"${HOST_DYLIB}\" --out-dir \"${GENERATED_SWIFT_DIR}\"\n)\ncp \"${GENERATED_SWIFT_DIR}/spectra_derivationFFI.modulemap\" \"${GENERATED_SWIFT_DIR}/module.modulemap\"\n\nif [[ \"${PLATFORM_NAME}\" == *simulator* ]]; then\n  mkdir -p \"${SIM_OUT}\"\n  if command -v rustup >/dev/null 2>&1; then\n    rustup target add aarch64-apple-ios-sim x86_64-apple-ios >/dev/null 2>&1 || true\n  fi\n\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target aarch64-apple-ios-sim\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target x86_64-apple-ios\n\n  lipo -create \\\n    \"${CARGO_TARGET_DIR}/aarch64-apple-ios-sim/debug/libspectra_derivation.a\" \\\n    \"${CARGO_TARGET_DIR}/x86_64-apple-ios/debug/libspectra_derivation.a\" \\\n    -output \"${SIM_OUT}/libspectra_derivation.a\"\nelse\n  mkdir -p \"${DEVICE_OUT}\"\n  if command -v rustup >/dev/null 2>&1; then\n    rustup target add aarch64-apple-ios >/dev/null 2>&1 || true\n  fi\n\n  CARGO_TARGET_DIR=\"${CARGO_TARGET_DIR}\" cargo build --manifest-path \"${RUST_DIR}/Cargo.toml\" --target aarch64-apple-ios\n  cp \"${CARGO_TARGET_DIR}/aarch64-apple-ios/debug/libspectra_derivation.a\" \"${DEVICE_OUT}/libspectra_derivation.a\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -499,7 +511,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(inherited)";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/app/generated",
+				);
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Spectra uses the camera to scan QR codes for wallet addresses.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Spectra uses Face ID to verify your identity before revealing your wallet seed phrase.";
@@ -516,19 +531,28 @@
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
 				);
 				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/.rust-build/apple/ios-device",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
 				);
 				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/.rust-build/apple/ios-simulator",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
 				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = (
+				OTHER_LDFLAGS = "$(inherited)";
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
-					"-lspectra_derivation",
+					"-force_load",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_derivation.a",
+				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					"-force_load",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_derivation.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.precipite.spectra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -540,6 +564,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -556,7 +581,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(inherited)";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/app/generated",
+				);
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Spectra uses the camera to scan QR codes for wallet addresses.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Spectra uses Face ID to verify your identity before revealing your wallet seed phrase.";
@@ -573,22 +601,32 @@
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
 				);
 				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/.rust-build/apple/ios-device",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
 				);
 				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/.rust-build/apple/ios-simulator",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
 				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = (
+				OTHER_LDFLAGS = "$(inherited)";
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
-					"-lspectra_derivation",
+					"-force_load",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_derivation.a",
+				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					"-force_load",
+					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_derivation.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.precipite.spectra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

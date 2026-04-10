@@ -1,5 +1,40 @@
 # Changelog
 
+## Beta 26: Call the core through UniFFI bindings
+
+- **Rust core called through UniFFI-generated Swift bindings**
+  (`WalletRustDerivationBridge.swift`, `WalletRustAppCoreBridge.swift`,
+  `app/ProviderCatalog/WalletRustEndpointCatalogBridge.swift`)
+  - The `@_silgen_name` C-ABI declarations are replaced by generated functions
+    taking and returning JSON strings (`derivationDeriveJson`,
+    `coreBootstrapJson`, `corePlanUtxoSpendJson`,
+    `appCoreEndpointRecordsJson`, …); errors arrive as `SpectraBridgeError`.
+  - The Xcode Rust build phase builds core from the spectra-core checkout given by
+    `SPECTRA` into `PROJECT_TEMP_DIR` and runs `uniffi-bindgen` into
+    `app/generated/`.
+- **`Localizable.xcstrings` deleted; views read strings through
+  `AppLocalization`** (`resources/strings/`; `HistoryView.swift`,
+  `DiagnosticsViews.swift`, `WalletSetupViews.swift`, `ContentView.swift`, …):
+  `NSLocalizedString`, `String(localized:)` and literal `Text` keys switch to
+  `AppLocalization.string`, and format strings use `AppLocalization.locale`.
+- **`StaticContentCatalog` is a bundle-file loader**
+  (`app/Models/StaticContentCatalog.swift`): JSON and text
+  resources resolve per preferred locale from the bundle (before: also from
+  Rust-served resource paths); the 325-entry
+  `LocalizationCatalogReferenceKeeper` list is emptied.
+- **Chain catalog load failures fall back to built-in lists**
+  (`app/Fetch/ChainBackendRegistry.swift`): a failed Rust
+  chain-backend, live-chain or app-chain load returns a Swift list of 24 chains
+  (before: `preconditionFailure`).
+- **Derivation path load failures fall back to built-in default paths**
+  (`app/Models/CoreModels.swift`; before: `fatalError`).
+- **`ContentView.swift` moved to `app/Components/`**; `app/ContentView.swift`
+  keeps a comment pointing there.
+- **The `AddressValidation` validators are `nonisolated`.**
+- Total: 49 .swift files changed (1 new), +810 −1590 lines; data and config
+  files: `resources/Localization/Localizable.xcstrings`,
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 85.
+
 ## Beta 25: Load short UI strings from RuntimeStrings.json
 
 - **Short UI strings come from a platform-neutral `RuntimeStrings.json`** (new
