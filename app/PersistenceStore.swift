@@ -30,6 +30,7 @@ extension WalletStore {
             }
             SecureStore.deleteValue(for: Self.walletsAccount)
             SecureStore.deleteValue(for: Self.walletsCoreSnapshotAccount)
+            clearWalletSecretIndex()
             dogecoinOwnedAddressMap = [:]
             chainOwnedAddressMapByChain = [:]
             chainKeypoolByChain = [:]
@@ -75,12 +76,28 @@ extension WalletStore {
             return
         }
         SecureStore.saveData(data, for: Self.walletsAccount)
-        if let coreSnapshotData = try? WalletRustAppCoreBridge.migrateLegacyWalletStoreData(data) {
+        if let coreStateData = try? WalletRustAppCoreBridge.migrateLegacyWalletStoreData(data),
+           let coreSnapshotData = try? WalletRustAppCoreBridge.buildPersistedSnapshotData(
+                appStateData: coreStateData,
+                secretObservations: currentWalletSecretObservations(for: currentWalletIDs)
+           ) {
             SecureStore.saveData(coreSnapshotData, for: Self.walletsCoreSnapshotAccount)
+            if let secretIndex = try? WalletRustAppCoreBridge.walletSecretIndex(fromCoreSnapshotData: coreSnapshotData) {
+                applyWalletSecretIndex(secretIndex)
+            }
+        } else if let coreStateData = try? WalletRustAppCoreBridge.migrateLegacyWalletStoreData(data) {
+            SecureStore.saveData(coreStateData, for: Self.walletsCoreSnapshotAccount)
         }
     }
 
     func loadPersistedWallets() -> [ImportedWallet] {
+        if let coreSnapshotData = SecureStore.loadData(for: Self.walletsCoreSnapshotAccount),
+           let secretIndex = try? WalletRustAppCoreBridge.walletSecretIndex(fromCoreSnapshotData: coreSnapshotData) {
+            applyWalletSecretIndex(secretIndex)
+        } else {
+            clearWalletSecretIndex()
+        }
+
         if let coreSnapshotData = SecureStore.loadData(for: Self.walletsCoreSnapshotAccount),
            let exportedLegacyData = try? WalletRustAppCoreBridge.exportLegacyWalletStoreData(fromCoreStateData: coreSnapshotData),
            let wallets = decodedWalletSnapshots(from: exportedLegacyData) {
@@ -258,6 +275,34 @@ extension WalletStore {
             logBalanceTelemetry(source: "local", chainName: "PersistedWalletStore", wallet: wallet, holdings: wallet.holdings)
 #endif
             return wallet
+        }
+    }
+
+    private func currentWalletSecretObservations(for walletIDs: Set<UUID>) -> [WalletRustSecretObservation] {
+        walletIDs.map { walletID in
+            let seedAccount = Self.seedPhraseAccount(for: walletID)
+            let passwordAccount = Self.seedPhrasePasswordAccount(for: walletID)
+            let privateKeyAccount = Self.privateKeyAccount(for: walletID)
+
+            let hasSeedPhrase = ((try? SecureSeedStore.loadValue(for: seedAccount)) ?? "").isEmpty == false
+            let hasPrivateKey = SecurePrivateKeyStore.loadValue(for: privateKeyAccount).isEmpty == false
+            let hasPassword = SecureSeedPasswordStore.hasPassword(for: passwordAccount)
+            let secretKind: String?
+            if hasPrivateKey {
+                secretKind = "privateKey"
+            } else if hasSeedPhrase {
+                secretKind = "seedPhrase"
+            } else {
+                secretKind = "watchOnly"
+            }
+
+            return WalletRustSecretObservation(
+                walletID: walletID.uuidString,
+                secretKind: secretKind,
+                hasSeedPhrase: hasSeedPhrase,
+                hasPrivateKey: hasPrivateKey,
+                hasPassword: hasPassword
+            )
         }
     }
 }

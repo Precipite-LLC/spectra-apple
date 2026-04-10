@@ -192,13 +192,14 @@ extension WalletFetchLayer {
     static func refreshDogecoinBalances(using store: WalletStore) async {
         guard store.allowsBalanceNetworkRefresh else { return }
         let walletSnapshot = store.wallets
-        let walletsToRefresh = walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, [String])? in
-            guard wallet.selectedChain == "Dogecoin",
-                  !store.knownDogecoinAddresses(for: wallet).isEmpty else {
-                return nil
+        let walletsToRefresh = store.plannedDogecoinRefreshTargets(walletSnapshot: walletSnapshot) ??
+            walletSnapshot.enumerated().compactMap { index, wallet -> (Int, ImportedWallet, [String])? in
+                guard wallet.selectedChain == "Dogecoin",
+                      !store.knownDogecoinAddresses(for: wallet).isEmpty else {
+                    return nil
+                }
+                return (index, wallet, store.knownDogecoinAddresses(for: wallet))
             }
-            return (index, wallet, store.knownDogecoinAddresses(for: wallet))
-        }
 
         guard !walletsToRefresh.isEmpty else { return }
 
@@ -966,24 +967,35 @@ extension WalletFetchLayer {
     ) async {
         guard store.allowsBalanceNetworkRefresh else { return }
         let walletSnapshot = store.wallets
-        let walletsToRefresh: [EVMBalanceRefreshTarget] = walletSnapshot.enumerated().compactMap { index, wallet in
-            guard wallet.selectedChain == chainName,
-                  let evmAddress = store.resolvedEVMAddress(for: wallet, chainName: chainName) else {
-                return nil
+        let walletsToRefresh: [EVMBalanceRefreshTarget] = store
+            .plannedEVMBalanceRefreshTargets(for: chainName, walletSnapshot: walletSnapshot)
+            ?? walletSnapshot.enumerated().compactMap { index, wallet in
+                guard wallet.selectedChain == chainName,
+                      let evmAddress = store.resolvedEVMAddress(for: wallet, chainName: chainName) else {
+                    return nil
+                }
+                return (index, wallet, evmAddress)
             }
-            return (index, wallet, evmAddress)
-        }
 
         guard !walletsToRefresh.isEmpty else { return }
 
         var updatedWallets = walletSnapshot
-        let targetsByAddress = Dictionary(grouping: walletsToRefresh) { target in
-            EthereumWalletEngine.normalizeAddress(target.address)
+        let plannedGroups = store.plannedEVMRefreshGroups(
+            for: chainName,
+            walletSnapshot: walletSnapshot,
+            groupByNormalizedAddress: true
+        )
+        let targetsByAddress = if let plannedGroups {
+            Dictionary(uniqueKeysWithValues: plannedGroups.map { ($0.normalizedAddress, $0.address) })
+        } else {
+            Dictionary(grouping: walletsToRefresh) { target in
+                EthereumWalletEngine.normalizeAddress(target.address)
+            }
+            .compactMapValues { $0.first?.address }
         }
         var resolvedPortfoliosByAddress: [String: EVMBalanceRefreshPortfolio] = [:]
         await withTaskGroup(of: (String, EVMBalanceRefreshPortfolio?).self) { group in
-            for (normalizedAddress, targets) in targetsByAddress {
-                guard let address = targets.first?.address else { continue }
+            for (normalizedAddress, address) in targetsByAddress {
                 group.addTask {
                     (normalizedAddress, await fetchPortfolio(address))
                 }
@@ -1058,6 +1070,87 @@ extension WalletFetchLayer {
             store.markChainDegraded(chainName, detail: "\(chainName) providers are unavailable. Using cached balances and history.")
         } else {
             store.markChainDegraded(chainName, detail: "\(chainName) providers are unavailable. Using cached balances and history.")
+        }
+    }
+}
+
+private extension WalletStore {
+    func plannedEVMBalanceRefreshTargets(
+        for chainName: String,
+        walletSnapshot: [ImportedWallet]
+    ) -> [(index: Int, wallet: ImportedWallet, address: String)]? {
+        let request = WalletRustEVMRefreshTargetsRequest(
+            chainName: chainName,
+            wallets: walletSnapshot.enumerated().map { index, wallet in
+                WalletRustEVMRefreshWalletInput(
+                    index: index,
+                    walletID: wallet.id.uuidString,
+                    selectedChain: wallet.selectedChain,
+                    address: resolvedEVMAddress(for: wallet, chainName: chainName)
+                )
+            },
+            allowedWalletIDs: nil,
+            groupByNormalizedAddress: true
+        )
+
+        guard let plan = try? WalletRustAppCoreBridge.planEVMRefreshTargets(request) else {
+            return nil
+        }
+
+        return plan.walletTargets.compactMap { target in
+            guard walletSnapshot.indices.contains(target.index) else { return nil }
+            let wallet = walletSnapshot[target.index]
+            guard wallet.id.uuidString == target.walletID else { return nil }
+            return (target.index, wallet, target.address)
+        }
+    }
+
+    func plannedEVMRefreshGroups(
+        for chainName: String,
+        walletSnapshot: [ImportedWallet],
+        groupByNormalizedAddress: Bool
+    ) -> [WalletRustEVMGroupedTarget]? {
+        let request = WalletRustEVMRefreshTargetsRequest(
+            chainName: chainName,
+            wallets: walletSnapshot.enumerated().map { index, wallet in
+                WalletRustEVMRefreshWalletInput(
+                    index: index,
+                    walletID: wallet.id.uuidString,
+                    selectedChain: wallet.selectedChain,
+                    address: resolvedEVMAddress(for: wallet, chainName: chainName)
+                )
+            },
+            allowedWalletIDs: nil,
+            groupByNormalizedAddress: groupByNormalizedAddress
+        )
+
+        return try? WalletRustAppCoreBridge.planEVMRefreshTargets(request).groupedTargets
+    }
+
+    func plannedDogecoinRefreshTargets(
+        walletSnapshot: [ImportedWallet]
+    ) -> [(index: Int, wallet: ImportedWallet, addresses: [String])]? {
+        let request = WalletRustDogecoinRefreshTargetsRequest(
+            wallets: walletSnapshot.enumerated().map { index, wallet in
+                WalletRustDogecoinRefreshWalletInput(
+                    index: index,
+                    walletID: wallet.id.uuidString,
+                    selectedChain: wallet.selectedChain,
+                    addresses: knownDogecoinAddresses(for: wallet)
+                )
+            },
+            allowedWalletIDs: nil
+        )
+
+        guard let targets = try? WalletRustAppCoreBridge.planDogecoinRefreshTargets(request) else {
+            return nil
+        }
+
+        return targets.compactMap { target in
+            guard walletSnapshot.indices.contains(target.index) else { return nil }
+            let wallet = walletSnapshot[target.index]
+            guard wallet.id.uuidString == target.walletID else { return nil }
+            return (target.index, wallet, target.addresses)
         }
     }
 }

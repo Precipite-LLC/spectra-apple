@@ -25,11 +25,9 @@ struct DogecoinWalletEngine {
     static let dustThresholdDOGE: Double = 0.01
     static let koinuPerDOGE: Double = 100_000_000
     static let feePolicy = UTXOKilobyteFeePolicy(
-        chainName: "Dogecoin",
         baseUnitsPerCoin: koinuPerDOGE,
         dustThreshold: UInt64((dustThresholdDOGE * koinuPerDOGE).rounded()),
-        minimumRelayFeePerKB: minRelayFeePerKB,
-        maxStandardTransactionBytes: UInt64(maxStandardTransactionBytes)
+        minimumRelayFeePerKB: minRelayFeePerKB
     )
     static let networkTimeoutSeconds: TimeInterval = 12
     static let networkRetryCount = 2
@@ -265,12 +263,8 @@ struct DogecoinWalletEngine {
             maxInputCount: maxInputCount
         )
         let spendableBalanceDOGE = Double(spendableUTXOs.reduce(0) { $0 + $1.value }) / koinuPerDOGE
-        let preview = feePolicy.preview(
-            for: spendableUTXOs.reduce(0) { $0 + $1.value },
-            inputCount: spendableUTXOs.count,
-            feeRatePerKB: feeRateDOGEPerKB
-        )
-        let maxSendableDOGE = Double(preview.spendable) / koinuPerDOGE
+        let preview = try rustPreviewPlan(from: spendableUTXOs, feeRateDOGEPerKB: feeRateDOGEPerKB)
+        let maxSendableDOGE = Double(preview.spendableValue) / koinuPerDOGE
 
         return DogecoinSendPreview(
             spendableBalanceDOGE: spendableBalanceDOGE,
@@ -854,48 +848,84 @@ extension DogecoinWalletEngine {
         feeRateDOGEPerKB: Double,
         maxInputCount: Int?
     ) throws -> DogecoinSpendPlan {
-        guard amountDOGE >= dustThresholdDOGE else {
-            throw DogecoinWalletEngineError.amountBelowDustThreshold
-        }
-
         let targetKoinu = UInt64((amountDOGE * koinuPerDOGE).rounded())
-        guard let spendPlan = UTXOSpendPlanner.buildPlan(
-            from: utxos,
-            targetValue: targetKoinu,
-            dustThreshold: feePolicy.dustThreshold,
-            maxInputCount: maxInputCount,
-            sortBy: {
-                if $0.value != $1.value { return $0.value > $1.value }
-                if $0.transactionHash != $1.transactionHash { return $0.transactionHash < $1.transactionHash }
-                return $0.index < $1.index
-            },
-            value: \.value,
-            feeForLayout: { inputCount, outputCount in
-                feePolicy.estimatedFeeBaseUnits(
-                    estimatedBytes: UTXOSpendPlanner.estimateTransactionBytes(
-                        inputCount: inputCount,
-                        outputCount: outputCount
-                    ),
-                    feeRatePerKB: feeRateDOGEPerKB
+        let rustPlan: WalletRustUTXOSpendPlan
+        do {
+            rustPlan = try WalletRustAppCoreBridge.planUTXOSpend(
+                WalletRustUTXOSpendPlanRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    targetValue: targetKoinu,
+                    feeRate: feeRateDOGEPerKB,
+                    feePolicy: rustFeePolicy(),
+                    maxInputCount: maxInputCount
                 )
-            }
-        ) else {
-            throw DogecoinWalletEngineError.insufficientFunds
-        }
-        return spendPlan
-    }
-
-    static func estimateTransactionBytes(inputCount: Int, outputCount: Int) -> Int {
-        UTXOSpendPlanner.estimateTransactionBytes(inputCount: inputCount, outputCount: outputCount)
-    }
-
-    static func estimateNetworkFeeDOGE(estimatedBytes: Int, feeRateDOGEPerKB: Double) -> Double {
-        Double(
-            feePolicy.estimatedFeeBaseUnits(
-                estimatedBytes: estimatedBytes,
-                feeRatePerKB: feeRateDOGEPerKB
             )
-        ) / koinuPerDOGE
+        } catch {
+            throw mapRustUTXOPlannerError(error)
+        }
+
+        return UTXOSpendPlan(
+            utxos: rustPlan.selectedIndices.map { utxos[$0] },
+            totalInputValue: rustPlan.totalInputValue,
+            fee: rustPlan.fee,
+            change: rustPlan.change,
+            usesChangeOutput: rustPlan.usesChangeOutput,
+            estimatedTransactionBytes: rustPlan.estimatedTransactionBytes
+        )
+    }
+
+    static func rustPreviewPlan(
+        from utxos: [DogecoinUTXO],
+        feeRateDOGEPerKB: Double
+    ) throws -> WalletRustUTXOPreviewPlan {
+        do {
+            return try WalletRustAppCoreBridge.planUTXOPreview(
+                WalletRustUTXOPreviewRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    feeRate: feeRateDOGEPerKB,
+                    feePolicy: rustFeePolicy()
+                )
+            )
+        } catch {
+            throw mapRustUTXOPlannerError(error)
+        }
+    }
+
+    static func rustFeePolicy() -> WalletRustUTXOFeePolicy {
+        WalletRustUTXOFeePolicy(
+            chainName: "Dogecoin",
+            feeModel: "kilobyte",
+            dustThreshold: feePolicy.dustThreshold,
+            minimumRelayFeeRate: nil,
+            minimumAbsoluteFee: nil,
+            minimumRelayFeePerKB: minRelayFeePerKB,
+            baseUnitsPerCoin: koinuPerDOGE,
+            maxStandardTransactionBytes: UInt64(maxStandardTransactionBytes),
+            inputBytes: 148,
+            outputBytes: 34,
+            overheadBytes: 10
+        )
+    }
+
+    static func mapRustUTXOPlannerError(_ error: Error) -> DogecoinWalletEngineError {
+        switch error.localizedDescription {
+        case "utxo.insufficientFunds":
+            return .insufficientFunds
+        case "utxo.amountBelowDustThreshold":
+            return .amountBelowDustThreshold
+        case "utxo.feeBelowRelayPolicy":
+            return .transactionBuildFailed("Dogecoin fee rate is below standard relay policy.")
+        case "utxo.transactionTooLarge":
+            return .transactionTooLarge
+        case "utxo.changeBelowDustThreshold":
+            return .changeBelowDustThreshold
+        default:
+            return .transactionBuildFailed(error.localizedDescription)
+        }
     }
 
     static func broadcastRawTransaction(

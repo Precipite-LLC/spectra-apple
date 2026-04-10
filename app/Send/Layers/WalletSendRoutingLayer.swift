@@ -1,7 +1,7 @@
 import Foundation
 
 extension WalletSendLayer {
-    private enum SendPreviewKind {
+    private enum SendPreviewKind: String {
         case bitcoin
         case bitcoinCash
         case bitcoinSV
@@ -33,7 +33,7 @@ extension WalletSendLayer {
 
         await store.refreshSendDestinationRiskWarning(for: selectedSendCoin)
 
-        let activePreview = previewKind(for: selectedSendCoin, using: store)
+        let activePreview = plannedPreviewKind(for: selectedSendCoin, using: store)
         resetInactiveSendPreviews(except: activePreview, on: store)
 
         switch activePreview {
@@ -78,49 +78,27 @@ extension WalletSendLayer {
         }
     }
 
-    private static func previewKind(for coin: Coin, using store: WalletStore) -> SendPreviewKind? {
-        switch (coin.chainName, coin.symbol) {
-        case ("Bitcoin", "BTC"):
-            return .bitcoin
-        case ("Bitcoin Cash", "BCH"):
-            return .bitcoinCash
-        case ("Bitcoin SV", "BSV"):
-            return .bitcoinSV
-        case ("Litecoin", "LTC"):
-            return .litecoin
-        case ("Dogecoin", "DOGE"):
-            return .dogecoin
-        case ("Tron", "TRX"), ("Tron", "USDT"):
-            return .tron
-        case ("XRP Ledger", "XRP"):
-            return .xrp
-        case ("Stellar", "XLM"):
-            return .stellar
-        case ("Monero", "XMR"):
-            return .monero
-        case ("Cardano", "ADA"):
-            return .cardano
-        case ("Sui", "SUI"):
-            return .sui
-        case ("Aptos", "APT"):
-            return .aptos
-        case ("TON", "TON"):
-            return .ton
-        case ("Internet Computer", "ICP"):
-            return .icp
-        case ("NEAR", "NEAR"):
-            return .near
-        case ("Polkadot", "DOT"):
-            return .polkadot
-        default:
-            if store.isEVMChain(coin.chainName) {
-                return .ethereum
-            }
-            if store.isSupportedSolanaSendCoin(coin) {
-                return .solana
-            }
+    private static func plannedPreviewKind(for coin: Coin, using store: WalletStore) -> SendPreviewKind? {
+        let request = WalletRustSendPreviewRoutingRequest(
+            asset: rustSendAssetRoutingInput(for: coin, using: store)
+        )
+        guard let plan = try? WalletRustAppCoreBridge.planSendPreviewRouting(request),
+              let activePreviewKind = plan.activePreviewKind else {
             return nil
         }
+        return SendPreviewKind(rawValue: activePreviewKind)
+    }
+
+    private static func rustSendAssetRoutingInput(
+        for coin: Coin,
+        using store: WalletStore
+    ) -> WalletRustSendAssetRoutingInput {
+        WalletRustSendAssetRoutingInput(
+            chainName: coin.chainName,
+            symbol: coin.symbol,
+            isEVMChain: store.isEVMChain(coin.chainName),
+            supportsSolanaSendCoin: store.isSupportedSolanaSendCoin(coin)
+        )
     }
 
     private static func resetAllSendPreviews(on store: WalletStore) {

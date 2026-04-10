@@ -1,5 +1,65 @@
 # Changelog
 
+## Beta 24: Plan UTXO spends, send routing and refresh targets in core
+
+- **UTXO coin selection and fee previews for Bitcoin Cash, Bitcoin SV, Litecoin
+  and Dogecoin come from Rust** (`app/Send/Engines/*Engine.swift`,
+  `WalletRustAppCoreBridge.planUTXOSpend`, `planUTXOPreview`)
+  - Each engine sends its UTXO values, target, fee rate and fee policy (sat/vB
+    with minimum absolute fee, or per-kB for Dogecoin; dust threshold, relay
+    minimum, maximum standard size, 148/34/10-byte input, output and overhead
+    sizes) and maps the returned indices back to its UTXOs.
+  - Rust error codes (`utxo.insufficientFunds`, `utxo.amountBelowDustThreshold`,
+    `utxo.feeBelowRelayPolicy`, `utxo.transactionTooLarge`,
+    `utxo.changeBelowDustThreshold`) map to each engine's errors.
+  - Swift `UTXOSpendPlanner.buildPlan`, `UTXOSatVBytePolicy` and its plan
+    validation are deleted; `UTXOSpendPlan` remains as the result type and
+    `UTXOKilobyteFeePolicy` keeps only rate adjustment and per-kB fee
+    estimation.
+- **Send routing and submit preflight decided in Rust**
+  (`app/Send/Layers/WalletSendRoutingLayer.swift`,
+  `WalletSendExecutionLayer.swift`; `planSendPreviewRouting`,
+  `planSendSubmitPreflight`)
+  - Which fee preview a selected asset uses comes from Rust (before: a Swift
+    `switch` over chain and symbol).
+  - Submit checks (wallet and asset found, destination present, amount parses,
+    not negative, not above balance) and the normalized destination come from
+    Rust; its error text becomes the send error.
+  - The native EVM fee symbol and whether the asset is the native EVM coin come
+    from the preflight plan (before: hard-coded per chain).
+- **Refresh targets planned in Rust, Swift as fallback**
+  (`app/Fetch/Layers/WalletFetchBalanceRefresh.swift`,
+  `app/StoreHistoryRefresh.swift`,
+  `app/Fetch/WalletFetchLayer.swift`)
+  - EVM balance and history refreshes pick wallets and group them by normalized
+    address from `planEVMRefreshTargets`; Dogecoin refreshes pick wallets and
+    addresses from `planDogecoinRefreshTargets`.
+  - Single-wallet balance refresh routes by the `serviceKind` Rust returns
+    (`bitcoinBulk`, `utxoSingleAddress`, `evmPortfolio`, `tronPortfolio`, …),
+    with no Swift fallback: without a plan the wallet is not refreshed.
+- **Send and receive availability per wallet from Rust, Swift as fallback**
+  (`app/App/StorePersistenceNormalization.swift`,
+  `planTransferAvailability`)
+- **The Rust wallet snapshot carries a secret index**
+  (`app/PersistenceStore.swift`,
+  `app/Store/WalletStore.swift`)
+  - On save, the migrated core state and what the keychain holds per wallet
+    (seed phrase, private key, password) are built into the snapshot stored
+    under `walletsCoreSnapshotAccount` (before: the migrated core state
+    alone); the legacy `walletsAccount` blob is still written.
+  - The snapshot's secret index (per-wallet keychain keys, signing-material,
+    private-key-backed and password-protected wallet IDs) is cached on load and
+    save; keychain lookups use its keys and fall back to the fixed account
+    names.
+  - Reset also deletes the snapshot; reset and deleting the last wallet clear
+    the index.
+- **Token, chain and buy-provider registries and the BIP39 word list load
+  through Rust first**
+  (`app/Models/StaticContentCatalog.swift`,
+  `staticDocumentData`, `staticText`); the bundled files stay as fallback.
+- Total: 21 .swift files changed, +1352 −634 lines; data and config files:
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 85.
+
 ## Beta 23: Load endpoint catalog and presets through the core
 
 - **The endpoint catalog is a JSON file served through the Rust core** (new

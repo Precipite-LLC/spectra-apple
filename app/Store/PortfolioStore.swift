@@ -81,6 +81,16 @@ extension WalletStore {
         set { portfolioState.privateKeyBackedWalletIDs = newValue }
     }
 
+    var cachedPasswordProtectedWalletIDs: Set<UUID> {
+        get { portfolioState.passwordProtectedWalletIDs }
+        set { portfolioState.passwordProtectedWalletIDs = newValue }
+    }
+
+    var cachedSecretDescriptorsByWalletID: [UUID: WalletRustSecretMaterialDescriptor] {
+        get { portfolioState.secretDescriptorsByWalletID }
+        set { portfolioState.secretDescriptorsByWalletID = newValue }
+    }
+
     @discardableResult
     func applyIndexedWalletHoldingUpdates(
         _ updates: [(index: Int, holdings: [Coin])],

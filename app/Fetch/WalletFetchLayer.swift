@@ -49,81 +49,93 @@ enum WalletFetchLayer {
     static func refreshWalletBalance(_ walletID: UUID, using store: WalletStore) async {
         await store.withBalanceRefreshWindow {
             guard let wallet = store.wallets.first(where: { $0.id == walletID }) else { return }
+            guard let refreshPlan = store.plannedWalletBalanceRefresh(for: wallet),
+                  let serviceKind = refreshPlan.serviceKind else { return }
 
             let updatedHoldings: [Coin]?
 
-            switch wallet.selectedChain {
-            case "Bitcoin":
+            switch serviceKind {
+            case "bitcoinBulk":
                 await store.refreshBitcoinBalances()
                 return
-            case "Bitcoin Cash":
-                guard let address = store.resolvedBitcoinCashAddress(for: wallet) else { return }
-                guard let balance = try? await BitcoinCashBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyBitcoinCashBalance(balance, to: wallet.holdings)
-            case "Bitcoin SV":
-                guard let address = store.resolvedBitcoinSVAddress(for: wallet) else { return }
-                guard let balance = try? await BitcoinSVBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyBitcoinSVBalance(balance, to: wallet.holdings)
-            case "Litecoin":
-                guard let address = store.resolvedLitecoinAddress(for: wallet) else { return }
-                guard let balance = try? await LitecoinBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyLitecoinBalance(balance, to: wallet.holdings)
-            case "Dogecoin":
+            case "utxoSingleAddress":
+                switch wallet.selectedChain {
+                case "Bitcoin Cash":
+                    guard let address = store.resolvedBitcoinCashAddress(for: wallet) else { return }
+                    guard let balance = try? await BitcoinCashBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyBitcoinCashBalance(balance, to: wallet.holdings)
+                case "Bitcoin SV":
+                    guard let address = store.resolvedBitcoinSVAddress(for: wallet) else { return }
+                    guard let balance = try? await BitcoinSVBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyBitcoinSVBalance(balance, to: wallet.holdings)
+                case "Litecoin":
+                    guard let address = store.resolvedLitecoinAddress(for: wallet) else { return }
+                    guard let balance = try? await LitecoinBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyLitecoinBalance(balance, to: wallet.holdings)
+                default:
+                    return
+                }
+            case "dogecoinBulk":
                 await store.refreshDogecoinBalances()
                 return
-            case "Ethereum":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Ethereum") else { return }
-                guard let portfolio = try? await store.fetchEthereumPortfolio(for: address) else { return }
-                updatedHoldings = store.applyEthereumBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Ethereum Classic":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Ethereum Classic") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Ethereum Classic") else { return }
-                updatedHoldings = store.applyETCBalances(nativeBalance: portfolio.nativeBalance, to: wallet.holdings)
-            case "Arbitrum":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Arbitrum") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Arbitrum") else { return }
-                updatedHoldings = store.applyArbitrumBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Optimism":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Optimism") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Optimism") else { return }
-                updatedHoldings = store.applyOptimismBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "BNB Chain":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "BNB Chain") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "BNB Chain") else { return }
-                updatedHoldings = store.applyBNBBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Avalanche":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Avalanche") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Avalanche") else { return }
-                updatedHoldings = store.applyAvalancheBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Hyperliquid":
-                guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Hyperliquid") else { return }
-                guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Hyperliquid") else { return }
-                updatedHoldings = store.applyHyperliquidBalances(
-                    nativeBalance: portfolio.nativeBalance,
-                    tokenBalances: portfolio.tokenBalances,
-                    to: wallet.holdings
-                )
-            case "Tron":
+            case "evmPortfolio":
+                switch wallet.selectedChain {
+                case "Ethereum":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Ethereum") else { return }
+                    guard let portfolio = try? await store.fetchEthereumPortfolio(for: address) else { return }
+                    updatedHoldings = store.applyEthereumBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                case "Ethereum Classic":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Ethereum Classic") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Ethereum Classic") else { return }
+                    updatedHoldings = store.applyETCBalances(nativeBalance: portfolio.nativeBalance, to: wallet.holdings)
+                case "Arbitrum":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Arbitrum") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Arbitrum") else { return }
+                    updatedHoldings = store.applyArbitrumBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                case "Optimism":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Optimism") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Optimism") else { return }
+                    updatedHoldings = store.applyOptimismBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                case "BNB Chain":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "BNB Chain") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "BNB Chain") else { return }
+                    updatedHoldings = store.applyBNBBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                case "Avalanche":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Avalanche") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Avalanche") else { return }
+                    updatedHoldings = store.applyAvalancheBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                case "Hyperliquid":
+                    guard let address = store.resolvedEVMAddress(for: wallet, chainName: "Hyperliquid") else { return }
+                    guard let portfolio = try? await store.fetchEVMNativePortfolio(for: address, chainName: "Hyperliquid") else { return }
+                    updatedHoldings = store.applyHyperliquidBalances(
+                        nativeBalance: portfolio.nativeBalance,
+                        tokenBalances: portfolio.tokenBalances,
+                        to: wallet.holdings
+                    )
+                default:
+                    return
+                }
+            case "tronPortfolio":
                 guard let address = store.resolvedTronAddress(for: wallet) else { return }
                 guard let balances = try? await TronBalanceService.fetchBalances(
                     for: address,
@@ -139,7 +151,7 @@ enum WalletFetchLayer {
                     tokenBalances: balances.tokenBalances,
                     to: wallet.holdings
                 )
-            case "Solana":
+            case "solanaPortfolio":
                 guard let address = store.resolvedSolanaAddress(for: wallet) else { return }
                 guard let portfolio = try? await SolanaBalanceService.fetchPortfolio(
                     for: address,
@@ -150,23 +162,36 @@ enum WalletFetchLayer {
                     tokenBalances: portfolio.tokenBalances,
                     to: wallet.holdings
                 )
-            case "Cardano":
-                guard let address = store.resolvedCardanoAddress(for: wallet) else { return }
-                guard let balance = try? await CardanoBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyCardanoBalance(balance, to: wallet.holdings)
-            case "XRP Ledger":
-                guard let address = store.resolvedXRPAddress(for: wallet) else { return }
-                guard let balance = try? await XRPBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyXRPBalance(balance, to: wallet.holdings)
-            case "Stellar":
-                guard let address = store.resolvedStellarAddress(for: wallet) else { return }
-                guard let balance = try? await StellarBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyStellarBalance(balance, to: wallet.holdings)
-            case "Monero":
-                guard let address = store.resolvedMoneroAddress(for: wallet) else { return }
-                guard let balance = try? await MoneroBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyMoneroBalance(balance, to: wallet.holdings)
-            case "Sui":
+            case "singleBalance":
+                switch wallet.selectedChain {
+                case "Cardano":
+                    guard let address = store.resolvedCardanoAddress(for: wallet) else { return }
+                    guard let balance = try? await CardanoBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyCardanoBalance(balance, to: wallet.holdings)
+                case "XRP Ledger":
+                    guard let address = store.resolvedXRPAddress(for: wallet) else { return }
+                    guard let balance = try? await XRPBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyXRPBalance(balance, to: wallet.holdings)
+                case "Stellar":
+                    guard let address = store.resolvedStellarAddress(for: wallet) else { return }
+                    guard let balance = try? await StellarBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyStellarBalance(balance, to: wallet.holdings)
+                case "Monero":
+                    guard let address = store.resolvedMoneroAddress(for: wallet) else { return }
+                    guard let balance = try? await MoneroBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyMoneroBalance(balance, to: wallet.holdings)
+                case "Internet Computer":
+                    guard let address = store.resolvedICPAddress(for: wallet) else { return }
+                    guard let balance = try? await ICPBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyICPBalance(balance, to: wallet.holdings)
+                case "Polkadot":
+                    guard let address = store.resolvedPolkadotAddress(for: wallet) else { return }
+                    guard let balance = try? await PolkadotBalanceService.fetchBalance(for: address) else { return }
+                    updatedHoldings = store.applyPolkadotBalance(balance, to: wallet.holdings)
+                default:
+                    return
+                }
+            case "suiPortfolio":
                 guard let address = store.resolvedSuiAddress(for: wallet) else { return }
                 guard let portfolio = try? await SuiBalanceService.fetchPortfolio(
                     for: address,
@@ -177,7 +202,7 @@ enum WalletFetchLayer {
                     tokenBalances: portfolio.tokenBalances,
                     to: wallet.holdings
                 )
-            case "Aptos":
+            case "aptosPortfolio":
                 guard let address = store.resolvedAptosAddress(for: wallet) else { return }
                 guard let portfolio = try? await AptosBalanceService.fetchPortfolio(
                     for: address,
@@ -188,7 +213,7 @@ enum WalletFetchLayer {
                     tokenBalances: portfolio.tokenBalances,
                     to: wallet.holdings
                 )
-            case "TON":
+            case "tonPortfolio":
                 guard let address = store.resolvedTONAddress(for: wallet) else { return }
                 guard let portfolio = try? await TONBalanceService.fetchPortfolio(
                     for: address,
@@ -199,11 +224,7 @@ enum WalletFetchLayer {
                     tokenBalances: portfolio.tokenBalances,
                     to: wallet.holdings
                 )
-            case "Internet Computer":
-                guard let address = store.resolvedICPAddress(for: wallet) else { return }
-                guard let balance = try? await ICPBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyICPBalance(balance, to: wallet.holdings)
-            case "NEAR":
+            case "nearPortfolio":
                 guard let address = store.resolvedNearAddress(for: wallet) else { return }
                 async let nativeBalanceTask = try? await NearBalanceService.fetchBalance(for: address)
                 async let tokenBalancesTask = try? await NearBalanceService.fetchTrackedTokenBalances(
@@ -217,10 +238,6 @@ enum WalletFetchLayer {
                     tokenBalances: tokenBalances,
                     to: wallet.holdings
                 )
-            case "Polkadot":
-                guard let address = store.resolvedPolkadotAddress(for: wallet) else { return }
-                guard let balance = try? await PolkadotBalanceService.fetchBalance(for: address) else { return }
-                updatedHoldings = store.applyPolkadotBalance(balance, to: wallet.holdings)
             default:
                 return
             }
@@ -230,5 +247,78 @@ enum WalletFetchLayer {
             store.wallets[index] = store.walletByReplacingHoldings(store.wallets[index], with: updatedHoldings)
             store.applyWalletCollectionSideEffects()
         }
+    }
+}
+
+private extension WalletStore {
+    func plannedWalletBalanceRefresh(
+        for wallet: ImportedWallet
+    ) -> WalletRustWalletBalanceRefreshPlan? {
+        let request = WalletRustWalletBalanceRefreshRequest(
+            selectedChain: wallet.selectedChain,
+            hasSeedPhrase: storedSeedPhrase(for: wallet.id) != nil,
+            hasExtendedPublicKey: !(wallet.bitcoinXPub?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true),
+            availableAddressKinds: availableAddressKinds(for: wallet)
+        )
+        return try? WalletRustAppCoreBridge.planWalletBalanceRefresh(request)
+    }
+
+    func availableAddressKinds(for wallet: ImportedWallet) -> [String] {
+        var kinds: [String] = []
+        if !(wallet.bitcoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) {
+            kinds.append("bitcoin")
+        }
+        if resolvedBitcoinCashAddress(for: wallet) != nil {
+            kinds.append("bitcoinCash")
+        }
+        if resolvedBitcoinSVAddress(for: wallet) != nil {
+            kinds.append("bitcoinSV")
+        }
+        if resolvedLitecoinAddress(for: wallet) != nil {
+            kinds.append("litecoin")
+        }
+        if !knownDogecoinAddresses(for: wallet).isEmpty {
+            kinds.append("dogecoin")
+        }
+        if resolvedEVMAddress(for: wallet, chainName: wallet.selectedChain) != nil {
+            kinds.append("evm")
+        }
+        if resolvedTronAddress(for: wallet) != nil {
+            kinds.append("tron")
+        }
+        if resolvedSolanaAddress(for: wallet) != nil {
+            kinds.append("solana")
+        }
+        if resolvedCardanoAddress(for: wallet) != nil {
+            kinds.append("cardano")
+        }
+        if resolvedXRPAddress(for: wallet) != nil {
+            kinds.append("xrp")
+        }
+        if resolvedStellarAddress(for: wallet) != nil {
+            kinds.append("stellar")
+        }
+        if resolvedMoneroAddress(for: wallet) != nil {
+            kinds.append("monero")
+        }
+        if resolvedSuiAddress(for: wallet) != nil {
+            kinds.append("sui")
+        }
+        if resolvedAptosAddress(for: wallet) != nil {
+            kinds.append("aptos")
+        }
+        if resolvedTONAddress(for: wallet) != nil {
+            kinds.append("ton")
+        }
+        if resolvedICPAddress(for: wallet) != nil {
+            kinds.append("icp")
+        }
+        if resolvedNearAddress(for: wallet) != nil {
+            kinds.append("near")
+        }
+        if resolvedPolkadotAddress(for: wallet) != nil {
+            kinds.append("polkadot")
+        }
+        return kinds
     }
 }

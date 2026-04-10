@@ -347,6 +347,15 @@ enum StaticContentCatalog {
         "ImportFlowContent",
         "SettingsContent"
     ]
+    private static let rustStaticJSONResources: Set<String> = [
+        "TokenVisualRegistry",
+        "ChainVisualRegistry",
+        "BuyCryptoProviders",
+        "BuiltInTokenRegistry"
+    ]
+    private static let rustStaticTextResources: Set<String> = [
+        "BIP39EnglishWordList"
+    ]
     private static let candidateBundles: [Bundle] = {
         var seen = Set<URL>()
         return ([Bundle.main, Bundle(for: BundleMarker.self)] + Bundle.allBundles + Bundle.allFrameworks).filter { bundle in
@@ -376,6 +385,12 @@ enum StaticContentCatalog {
             decodedResourceCache[cacheKey] = decodedValue
             return decodedValue
         }
+        if rustStaticJSONResources.contains(resourceName),
+           let data = try? WalletRustAppCoreBridge.staticDocumentData(named: resourceName),
+           let decodedValue = try? decoder.decode(type, from: data) {
+            decodedResourceCache[cacheKey] = decodedValue
+            return decodedValue
+        }
         guard let url = resourceURL(named: resourceName),
               let data = try? Data(contentsOf: url) else {
             return nil
@@ -398,6 +413,12 @@ enum StaticContentCatalog {
         let cacheKey = "\(localizationCacheKeyPrefix())|text|\(resourceName)|\(fileExtension)"
         if let cachedValue = textResourceCache[cacheKey] {
             return cachedValue
+        }
+        if fileExtension == "txt",
+           rustStaticTextResources.contains(resourceName),
+           let text = try? WalletRustAppCoreBridge.staticText(named: resourceName) {
+            textResourceCache[cacheKey] = text
+            return text
         }
         guard let url = resourceURL(named: resourceName, fileExtension: fileExtension) else {
             return nil

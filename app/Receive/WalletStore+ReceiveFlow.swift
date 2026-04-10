@@ -1134,9 +1134,9 @@ extension WalletStore {
 
             for instruction in importPlan.secretInstructions {
                 guard let walletID = UUID(uuidString: instruction.walletID) else { continue }
-                let account = Self.seedPhraseAccount(for: walletID)
-                let passwordAccount = Self.seedPhrasePasswordAccount(for: walletID)
-                let privateKeyAccount = Self.privateKeyAccount(for: walletID)
+                let account = resolvedSeedPhraseAccount(for: walletID)
+                let passwordAccount = resolvedSeedPhrasePasswordAccount(for: walletID)
+                let privateKeyAccount = resolvedPrivateKeyAccount(for: walletID)
 
                 if instruction.shouldStoreSeedPhrase {
                     try? SecureSeedStore.save(trimmedSeedPhrase, for: account)

@@ -2,36 +2,47 @@ import Foundation
 
 extension WalletSendLayer {
     static func submitSend(using store: WalletStore) async {
-        guard let walletIndex = store.wallets.firstIndex(where: { $0.id.uuidString == store.sendWalletID }) else {
-            store.sendError = "Select a wallet"
+        let walletIndex = store.wallets.firstIndex(where: { $0.id.uuidString == store.sendWalletID })
+        let holdingIndex = walletIndex.flatMap { index in
+            store.wallets[index].holdings.firstIndex(where: { $0.holdingKey == store.sendHoldingKey })
+        }
+        let selectedCoin = holdingIndex.flatMap { holdingIndex in
+            walletIndex.map { store.wallets[$0].holdings[holdingIndex] }
+        }
+
+        let preflight: WalletRustSendSubmitPreflightPlan
+        do {
+            preflight = try WalletRustAppCoreBridge.planSendSubmitPreflight(
+                WalletRustSendSubmitPreflightRequest(
+                    walletFound: walletIndex != nil,
+                    assetFound: holdingIndex != nil,
+                    destinationAddress: store.sendAddress,
+                    amountInput: store.sendAmount,
+                    availableBalance: selectedCoin?.amount ?? 0,
+                    asset: selectedCoin.map {
+                        WalletRustSendAssetRoutingInput(
+                            chainName: $0.chainName,
+                            symbol: $0.symbol,
+                            isEVMChain: store.isEVMChain($0.chainName),
+                            supportsSolanaSendCoin: store.isSupportedSolanaSendCoin($0)
+                        )
+                    }
+                )
+            )
+        } catch {
+            store.sendError = error.localizedDescription
             return
         }
-        guard let holdingIndex = store.wallets[walletIndex].holdings.firstIndex(where: { $0.holdingKey == store.sendHoldingKey }) else {
+
+        guard let walletIndex, let holdingIndex else {
             store.sendError = "Select an asset"
             return
         }
-        guard !store.sendAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            store.sendError = "Enter a destination address"
-            return
-        }
-        guard let amount = Double(store.sendAmount) else {
-            store.sendError = "Enter a valid amount"
-            return
-        }
-        
         let wallet = store.wallets[walletIndex]
         let holding = wallet.holdings[holdingIndex]
-        let destinationInput = store.sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        var destinationAddress = destinationInput
+        var destinationAddress = preflight.normalizedDestinationAddress
         var usedENSResolution = false
-        if amount < 0 {
-            store.sendError = "Enter a valid amount"
-            return
-        }
-        if amount > holding.amount {
-            store.sendError = "Amount exceeds the available balance"
-            return
-        }
+        let amount = preflight.amount
 
         if holding.chainName == "Sui", holding.symbol == "SUI" {
             guard !store.isSendingSui else { return }
@@ -1317,13 +1328,7 @@ extension WalletSendLayer {
                 return
             }
 
-            let nativeSymbol: String = {
-                if holding.chainName == "BNB Chain" { return "BNB" }
-                if holding.chainName == "Ethereum Classic" { return "ETC" }
-                if holding.chainName == "Avalanche" { return "AVAX" }
-                if holding.chainName == "Hyperliquid" { return "HYPE" }
-                return "ETH"
-            }()
+            let nativeSymbol = preflight.nativeEVMSymbol ?? "ETH"
             let nativeBalance = wallet.holdings.first(where: { $0.chainName == holding.chainName && $0.symbol == nativeSymbol })?.amount ?? 0
             if store.ethereumSendPreview == nil {
                 await refreshEthereumSendPreview(using: store)
@@ -1333,7 +1338,7 @@ extension WalletSendLayer {
                 return
             }
 
-            if holding.symbol == "ETH" || holding.symbol == "ETC" || holding.symbol == "BNB" || holding.symbol == "AVAX" || holding.symbol == "HYPE" {
+            if preflight.isNativeEVMAsset {
                 let totalCost = amount + preview.estimatedNetworkFeeETH
                 if totalCost > nativeBalance {
                     store.sendError = "Insufficient \(nativeSymbol) for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) \(nativeSymbol))."

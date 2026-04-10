@@ -780,10 +780,40 @@ class WalletStore: ObservableObject {
         "wallet.privatekey.\(walletID.uuidString)"
     }
 
+    func resolvedSeedPhraseAccount(for walletID: UUID) -> String {
+        cachedSecretDescriptorsByWalletID[walletID]?.seedPhraseStoreKey ?? Self.seedPhraseAccount(for: walletID)
+    }
+
+    func resolvedSeedPhrasePasswordAccount(for walletID: UUID) -> String {
+        cachedSecretDescriptorsByWalletID[walletID]?.passwordStoreKey ?? Self.seedPhrasePasswordAccount(for: walletID)
+    }
+
+    func resolvedPrivateKeyAccount(for walletID: UUID) -> String {
+        cachedSecretDescriptorsByWalletID[walletID]?.privateKeyStoreKey ?? Self.privateKeyAccount(for: walletID)
+    }
+
+    func applyWalletSecretIndex(_ index: WalletRustWalletSecretIndex) {
+        cachedSigningMaterialWalletIDs = Set(index.signingMaterialWalletIDs.compactMap(UUID.init(uuidString:)))
+        cachedPrivateKeyBackedWalletIDs = Set(index.privateKeyBackedWalletIDs.compactMap(UUID.init(uuidString:)))
+        cachedPasswordProtectedWalletIDs = Set(index.passwordProtectedWalletIDs.compactMap(UUID.init(uuidString:)))
+        cachedSecretDescriptorsByWalletID = Dictionary(
+            uniqueKeysWithValues: index.descriptors.compactMap { descriptor in
+                UUID(uuidString: descriptor.walletID).map { ($0, descriptor) }
+            }
+        )
+    }
+
+    func clearWalletSecretIndex() {
+        cachedSigningMaterialWalletIDs = []
+        cachedPrivateKeyBackedWalletIDs = []
+        cachedPasswordProtectedWalletIDs = []
+        cachedSecretDescriptorsByWalletID = [:]
+    }
+
     // Reads seed phrase material for a wallet from the dedicated seed keychain namespace.
     // Returns nil when no seed exists, which is the expected state for some watched-address wallets.
     func storedSeedPhrase(for walletID: UUID) -> String? {
-        let account = Self.seedPhraseAccount(for: walletID)
+        let account = resolvedSeedPhraseAccount(for: walletID)
         guard let seedPhrase = try? SecureSeedStore.loadValue(for: account), !seedPhrase.isEmpty else {
             return nil
         }
@@ -791,13 +821,16 @@ class WalletStore: ObservableObject {
     }
 
     func storedPrivateKey(for walletID: UUID) -> String? {
-        let account = Self.privateKeyAccount(for: walletID)
+        let account = resolvedPrivateKeyAccount(for: walletID)
         let privateKey = SecurePrivateKeyStore.loadValue(for: account)
         return privateKey.isEmpty ? nil : privateKey
     }
 
     func walletRequiresSeedPhrasePassword(_ walletID: UUID) -> Bool {
-        SecureSeedPasswordStore.hasPassword(for: Self.seedPhrasePasswordAccount(for: walletID))
+        if let descriptor = cachedSecretDescriptorsByWalletID[walletID] {
+            return descriptor.hasPassword
+        }
+        return SecureSeedPasswordStore.hasPassword(for: resolvedSeedPhrasePasswordAccount(for: walletID))
     }
 
     func signingMaterialAvailability(for walletID: UUID) -> (hasSigningMaterial: Bool, isPrivateKeyBacked: Bool) {
@@ -807,32 +840,30 @@ class WalletStore: ObservableObject {
     }
 
     func walletHasSigningMaterial(_ walletID: UUID) -> Bool {
-        if cachedSigningMaterialWalletIDs.contains(walletID) {
-            return true
-        }
-        if !cachedWalletByID.isEmpty || !cachedWalletByIDString.isEmpty {
-            return false
+        if let descriptor = cachedSecretDescriptorsByWalletID[walletID] {
+            return descriptor.hasSigningMaterial
         }
         return signingMaterialAvailability(for: walletID).hasSigningMaterial
     }
 
     func isPrivateKeyBackedWallet(_ walletID: UUID) -> Bool {
-        if cachedPrivateKeyBackedWalletIDs.contains(walletID) {
-            return true
-        }
-        if !cachedWalletByID.isEmpty || !cachedWalletByIDString.isEmpty {
-            return false
+        if let descriptor = cachedSecretDescriptorsByWalletID[walletID] {
+            return descriptor.hasPrivateKey
         }
         return signingMaterialAvailability(for: walletID).isPrivateKeyBacked
     }
 
     func deleteWalletSecrets(for walletID: UUID) {
-        let seedAccount = Self.seedPhraseAccount(for: walletID)
-        let seedPasswordAccount = Self.seedPhrasePasswordAccount(for: walletID)
-        let privateKeyAccount = Self.privateKeyAccount(for: walletID)
+        let seedAccount = resolvedSeedPhraseAccount(for: walletID)
+        let seedPasswordAccount = resolvedSeedPhrasePasswordAccount(for: walletID)
+        let privateKeyAccount = resolvedPrivateKeyAccount(for: walletID)
         try? SecureSeedStore.deleteValue(for: seedAccount)
         try? SecureSeedPasswordStore.deleteValue(for: seedPasswordAccount)
         SecurePrivateKeyStore.deleteValue(for: privateKeyAccount)
+        cachedSigningMaterialWalletIDs.remove(walletID)
+        cachedPrivateKeyBackedWalletIDs.remove(walletID)
+        cachedPasswordProtectedWalletIDs.remove(walletID)
+        cachedSecretDescriptorsByWalletID[walletID] = nil
     }
 
     // Parses user-configured Esplora endpoints supporting comma/newline/semicolon separators.

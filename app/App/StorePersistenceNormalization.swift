@@ -50,6 +50,13 @@ extension WalletStore {
         var signingMaterialWalletIDs: Set<UUID> = []
         var privateKeyBackedWalletIDs: Set<UUID> = []
 
+        let transferAvailabilityPlan = rustTransferAvailabilityPlan(for: wallets)
+        let transferAvailabilityByWalletID = Dictionary(
+            uniqueKeysWithValues: transferAvailabilityPlan?.wallets.map { ($0.walletID, $0) } ?? []
+        )
+        let rustSendEnabledWalletIDs = Set(transferAvailabilityPlan?.sendEnabledWalletIDs ?? [])
+        let rustReceiveEnabledWalletIDs = Set(transferAvailabilityPlan?.receiveEnabledWalletIDs ?? [])
+
         for wallet in wallets {
             let walletID = wallet.id.uuidString
             let signingMaterial = signingMaterialAvailability(for: wallet.id)
@@ -59,23 +66,36 @@ extension WalletStore {
             if signingMaterial.isPrivateKeyBacked {
                 privateKeyBackedWalletIDs.insert(wallet.id)
             }
-            let sendCoins = WalletTransferAvailabilityCoordinator.availableSendCoins(
-                in: wallet,
-                hasSigningMaterial: signingMaterial.hasSigningMaterial,
-                supportsEVMToken: { [self] coin in supportedEVMToken(for: coin) != nil },
-                supportsSolanaSendCoin: { [self] coin in isSupportedSolanaSendCoin(coin) }
-            )
+            let sendCoins = transferAvailabilityByWalletID[walletID]
+                .map { availability in
+                    availability.sendHoldingIndices.compactMap { index in
+                        wallet.holdings.indices.contains(index) ? wallet.holdings[index] : nil
+                    }
+                }
+                ?? WalletTransferAvailabilityCoordinator.availableSendCoins(
+                    in: wallet,
+                    hasSigningMaterial: signingMaterial.hasSigningMaterial,
+                    supportsEVMToken: { [self] coin in supportedEVMToken(for: coin) != nil },
+                    supportsSolanaSendCoin: { [self] coin in isSupportedSolanaSendCoin(coin) }
+                )
             sendCoinsByWalletID[walletID] = sendCoins
-            if !sendCoins.isEmpty {
+            if rustSendEnabledWalletIDs.contains(walletID) || (!sendCoins.isEmpty && transferAvailabilityPlan == nil) {
                 sendWallets.append(wallet)
             }
 
-            let receiveCoins = WalletTransferAvailabilityCoordinator.availableReceiveCoins(in: wallet)
+            let receiveCoins = transferAvailabilityByWalletID[walletID]
+                .map { availability in
+                    availability.receiveHoldingIndices.compactMap { index in
+                        wallet.holdings.indices.contains(index) ? wallet.holdings[index] : nil
+                    }
+                }
+                ?? WalletTransferAvailabilityCoordinator.availableReceiveCoins(in: wallet)
             receiveCoinsByWalletID[walletID] = receiveCoins
 
-            let receiveChains = WalletTransferAvailabilityCoordinator.availableReceiveChains(for: receiveCoins)
+            let receiveChains = transferAvailabilityByWalletID[walletID]?.receiveChains
+                ?? WalletTransferAvailabilityCoordinator.availableReceiveChains(for: receiveCoins)
             receiveChainsByWalletID[walletID] = receiveChains
-            if !receiveCoins.isEmpty {
+            if rustReceiveEnabledWalletIDs.contains(walletID) || (!receiveCoins.isEmpty && transferAvailabilityPlan == nil) {
                 receiveWallets.append(wallet)
             }
         }
@@ -853,5 +873,34 @@ private extension WalletRustTransactionRecord {
             transactionHistorySource: transactionHistorySource,
             createdAt: Date(timeIntervalSince1970: createdAtUnix)
         )
+    }
+}
+
+private extension WalletStore {
+    func rustTransferAvailabilityPlan(
+        for wallets: [ImportedWallet]
+    ) -> WalletRustTransferAvailabilityPlan? {
+        let request = WalletRustTransferAvailabilityRequest(
+            wallets: wallets.map { wallet in
+                let hasSigningMaterial = signingMaterialAvailability(for: wallet.id).hasSigningMaterial
+                return WalletRustTransferWalletInput(
+                    walletID: wallet.id.uuidString,
+                    hasSigningMaterial: hasSigningMaterial,
+                    holdings: wallet.holdings.enumerated().map { index, holding in
+                        WalletRustTransferHoldingInput(
+                            index: index,
+                            chainName: holding.chainName,
+                            symbol: holding.symbol,
+                            supportsSend: ChainBackendRegistry.supportsSend(for: holding.chainName),
+                            supportsReceiveAddress: ChainBackendRegistry.supportsReceiveAddress(for: holding.chainName),
+                            isLiveChain: ChainBackendRegistry.liveChainNames.contains(holding.chainName),
+                            supportsEVMToken: supportedEVMToken(for: holding) != nil,
+                            supportsSolanaSendCoin: isSupportedSolanaSendCoin(holding)
+                        )
+                    }
+                )
+            }
+        )
+        return try? WalletRustAppCoreBridge.planTransferAvailability(request)
     }
 }

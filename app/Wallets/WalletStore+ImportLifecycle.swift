@@ -186,7 +186,7 @@ func resetImportForm() {
     }
 
     func verifySeedPhrasePassword(_ password: String, for walletID: UUID) -> Bool {
-        let account = Self.seedPhrasePasswordAccount(for: walletID)
+        let account = resolvedSeedPhrasePasswordAccount(for: walletID)
         return SecureSeedPasswordStore.verify(password, for: account)
     }
 

@@ -24,4 +24,6 @@ final class WalletPortfolioState: ObservableObject {
     var refreshableChainNames: Set<String> = []
     var signingMaterialWalletIDs: Set<UUID> = []
     var privateKeyBackedWalletIDs: Set<UUID> = []
+    var passwordProtectedWalletIDs: Set<UUID> = []
+    var secretDescriptorsByWalletID: [UUID: WalletRustSecretMaterialDescriptor] = [:]
 }

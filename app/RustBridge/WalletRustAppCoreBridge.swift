@@ -40,6 +40,10 @@ private struct WalletRustFFICoreJSONRequest {
     var jsonUTF8: WalletRustFFIBuffer
 }
 
+private struct WalletRustStaticResourceRequest: Encodable {
+    let resourceName: String
+}
+
 struct WalletRustImportAddresses: Codable {
     let bitcoinAddress: String?
     let bitcoinXpub: String?
@@ -116,6 +120,38 @@ struct WalletRustImportPlan: Decodable {
     let secretKind: String
     let wallets: [WalletRustPlannedWallet]
     let secretInstructions: [WalletRustSecretInstruction]
+}
+
+struct WalletRustSecretObservation: Encodable {
+    let walletID: String
+    let secretKind: String?
+    let hasSeedPhrase: Bool
+    let hasPrivateKey: Bool
+    let hasPassword: Bool
+}
+
+struct WalletRustPersistedSnapshotBuildRequest: Encodable {
+    let appStateJSON: String
+    let secretObservations: [WalletRustSecretObservation]
+}
+
+struct WalletRustSecretMaterialDescriptor: Decodable {
+    let walletID: String
+    let secretKind: String
+    let hasSeedPhrase: Bool
+    let hasPrivateKey: Bool
+    let hasPassword: Bool
+    let hasSigningMaterial: Bool
+    let seedPhraseStoreKey: String
+    let passwordStoreKey: String
+    let privateKeyStoreKey: String
+}
+
+struct WalletRustWalletSecretIndex: Decodable {
+    let descriptors: [WalletRustSecretMaterialDescriptor]
+    let signingMaterialWalletIDs: [String]
+    let privateKeyBackedWalletIDs: [String]
+    let passwordProtectedWalletIDs: [String]
 }
 
 struct WalletRustActiveMaintenancePlanRequest: Encodable {
@@ -264,6 +300,196 @@ struct WalletRustTransactionMergeRequest: Encodable {
     let preserveCreatedAtSentinelUnix: Double?
 }
 
+struct WalletRustEVMRefreshWalletInput: Encodable {
+    let index: Int
+    let walletID: String
+    let selectedChain: String
+    let address: String?
+}
+
+struct WalletRustEVMRefreshTargetsRequest: Encodable {
+    let chainName: String
+    let wallets: [WalletRustEVMRefreshWalletInput]
+    let allowedWalletIDs: [String]?
+    let groupByNormalizedAddress: Bool
+}
+
+struct WalletRustEVMRefreshWalletTarget: Decodable {
+    let index: Int
+    let walletID: String
+    let address: String
+    let normalizedAddress: String
+}
+
+struct WalletRustEVMGroupedTarget: Decodable {
+    let walletIDs: [String]
+    let address: String
+    let normalizedAddress: String
+}
+
+struct WalletRustEVMRefreshPlan: Decodable {
+    let walletTargets: [WalletRustEVMRefreshWalletTarget]
+    let groupedTargets: [WalletRustEVMGroupedTarget]
+}
+
+struct WalletRustDogecoinRefreshWalletInput: Encodable {
+    let index: Int
+    let walletID: String
+    let selectedChain: String
+    let addresses: [String]
+}
+
+struct WalletRustDogecoinRefreshTargetsRequest: Encodable {
+    let wallets: [WalletRustDogecoinRefreshWalletInput]
+    let allowedWalletIDs: [String]?
+}
+
+struct WalletRustDogecoinRefreshWalletTarget: Decodable {
+    let index: Int
+    let walletID: String
+    let addresses: [String]
+}
+
+struct WalletRustWalletBalanceRefreshRequest: Encodable {
+    let selectedChain: String
+    let hasSeedPhrase: Bool
+    let hasExtendedPublicKey: Bool
+    let availableAddressKinds: [String]
+}
+
+struct WalletRustWalletBalanceRefreshPlan: Decodable {
+    let serviceKind: String?
+    let usesBulkRefresh: Bool
+    let needsTrackedTokens: Bool
+}
+
+struct WalletRustSendAssetRoutingInput: Encodable {
+    let chainName: String
+    let symbol: String
+    let isEVMChain: Bool
+    let supportsSolanaSendCoin: Bool
+}
+
+struct WalletRustSendAssetRoutingPlan: Decodable {
+    let previewKind: String?
+    let submitKind: String?
+    let nativeEVMSymbol: String?
+    let isNativeEVMAsset: Bool
+    let allowsZeroAmount: Bool
+}
+
+struct WalletRustSendPreviewRoutingRequest: Encodable {
+    let asset: WalletRustSendAssetRoutingInput?
+}
+
+struct WalletRustSendPreviewRoutingPlan: Decodable {
+    let activePreviewKind: String?
+}
+
+struct WalletRustSendSubmitPreflightRequest: Encodable {
+    let walletFound: Bool
+    let assetFound: Bool
+    let destinationAddress: String
+    let amountInput: String
+    let availableBalance: Double
+    let asset: WalletRustSendAssetRoutingInput?
+}
+
+struct WalletRustSendSubmitPreflightPlan: Decodable {
+    let submitKind: String
+    let previewKind: String?
+    let normalizedDestinationAddress: String
+    let amount: Double
+    let chainName: String
+    let symbol: String
+    let nativeEVMSymbol: String?
+    let isNativeEVMAsset: Bool
+    let allowsZeroAmount: Bool
+}
+
+struct WalletRustUTXOEntry: Encodable {
+    let index: Int
+    let value: UInt64
+}
+
+struct WalletRustUTXOFeePolicy: Encodable {
+    let chainName: String
+    let feeModel: String
+    let dustThreshold: UInt64
+    let minimumRelayFeeRate: Double?
+    let minimumAbsoluteFee: UInt64?
+    let minimumRelayFeePerKB: Double?
+    let baseUnitsPerCoin: Double?
+    let maxStandardTransactionBytes: UInt64
+    let inputBytes: Int?
+    let outputBytes: Int?
+    let overheadBytes: Int?
+}
+
+struct WalletRustUTXOPreviewRequest: Encodable {
+    let inputs: [WalletRustUTXOEntry]
+    let feeRate: Double
+    let feePolicy: WalletRustUTXOFeePolicy
+}
+
+struct WalletRustUTXOPreviewPlan: Decodable {
+    let estimatedTransactionBytes: Int
+    let estimatedFee: UInt64
+    let spendableValue: UInt64
+    let inputCount: Int
+}
+
+struct WalletRustUTXOSpendPlanRequest: Encodable {
+    let inputs: [WalletRustUTXOEntry]
+    let targetValue: UInt64
+    let feeRate: Double
+    let feePolicy: WalletRustUTXOFeePolicy
+    let maxInputCount: Int?
+}
+
+struct WalletRustUTXOSpendPlan: Decodable {
+    let selectedIndices: [Int]
+    let totalInputValue: UInt64
+    let fee: UInt64
+    let change: UInt64
+    let usesChangeOutput: Bool
+    let estimatedTransactionBytes: Int
+}
+
+struct WalletRustTransferHoldingInput: Encodable {
+    let index: Int
+    let chainName: String
+    let symbol: String
+    let supportsSend: Bool
+    let supportsReceiveAddress: Bool
+    let isLiveChain: Bool
+    let supportsEVMToken: Bool
+    let supportsSolanaSendCoin: Bool
+}
+
+struct WalletRustTransferWalletInput: Encodable {
+    let walletID: String
+    let hasSigningMaterial: Bool
+    let holdings: [WalletRustTransferHoldingInput]
+}
+
+struct WalletRustTransferAvailabilityRequest: Encodable {
+    let wallets: [WalletRustTransferWalletInput]
+}
+
+struct WalletRustWalletTransferAvailability: Decodable {
+    let walletID: String
+    let sendHoldingIndices: [Int]
+    let receiveHoldingIndices: [Int]
+    let receiveChains: [String]
+}
+
+struct WalletRustTransferAvailabilityPlan: Decodable {
+    let wallets: [WalletRustWalletTransferAvailability]
+    let sendEnabledWalletIDs: [String]
+    let receiveEnabledWalletIDs: [String]
+}
+
 struct WalletRustCoreBootstrap: Decodable {
     struct Capabilities: Decodable {
         let schemaVersion: UInt32
@@ -400,6 +626,16 @@ private func spectra_core_localization_document_json(
     _ request: UnsafePointer<WalletRustFFICoreLocalizationDocumentRequest>?
 ) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
 
+@_silgen_name("spectra_core_static_resource_json")
+private func spectra_core_static_resource_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_static_text_resource_utf8")
+private func spectra_core_static_text_resource_utf8(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
 @_silgen_name("spectra_core_reduce_state_json")
 private func spectra_core_reduce_state_json(
     _ request: UnsafePointer<WalletRustFFICoreStateReduceRequest>?
@@ -412,6 +648,16 @@ private func spectra_core_migrate_legacy_wallet_store_json(
 
 @_silgen_name("spectra_core_export_legacy_wallet_store_json")
 private func spectra_core_export_legacy_wallet_store_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_build_persisted_snapshot_json")
+private func spectra_core_build_persisted_snapshot_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_wallet_secret_index_json")
+private func spectra_core_wallet_secret_index_json(
     _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
 ) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
 
@@ -442,6 +688,51 @@ private func spectra_core_history_refresh_plans_json(
 
 @_silgen_name("spectra_core_normalize_history_json")
 private func spectra_core_normalize_history_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_evm_refresh_targets_json")
+private func spectra_core_plan_evm_refresh_targets_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_dogecoin_refresh_targets_json")
+private func spectra_core_plan_dogecoin_refresh_targets_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_wallet_balance_refresh_json")
+private func spectra_core_plan_wallet_balance_refresh_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_transfer_availability_json")
+private func spectra_core_plan_transfer_availability_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_route_send_asset_json")
+private func spectra_core_route_send_asset_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_send_preview_routing_json")
+private func spectra_core_plan_send_preview_routing_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_send_submit_preflight_json")
+private func spectra_core_plan_send_submit_preflight_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_utxo_preview_json")
+private func spectra_core_plan_utxo_preview_json(
+    _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
+) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
+
+@_silgen_name("spectra_core_plan_utxo_spend_json")
+private func spectra_core_plan_utxo_spend_json(
     _ request: UnsafePointer<WalletRustFFICoreJSONRequest>?
 ) -> UnsafeMutablePointer<WalletRustFFIJSONResponse>?
 
@@ -494,6 +785,32 @@ enum WalletRustAppCoreBridge {
                 )
             }
         }
+    }
+
+    static func staticDocumentData(named resourceName: String) throws -> Data {
+        let request = WalletRustStaticResourceRequest(resourceName: resourceName)
+        let data = try JSONEncoder().encode(request)
+        return try withCoreJSONRequest(data) { requestPointer in
+            try decodeRawPayload(
+                invoke: { spectra_core_static_resource_json(requestPointer) },
+                free: spectra_core_json_response_free
+            )
+        }
+    }
+
+    static func staticText(named resourceName: String) throws -> String {
+        let request = WalletRustStaticResourceRequest(resourceName: resourceName)
+        let data = try JSONEncoder().encode(request)
+        let payload = try withCoreJSONRequest(data) { requestPointer in
+            try decodeRawPayload(
+                invoke: { spectra_core_static_text_resource_utf8(requestPointer) },
+                free: spectra_core_json_response_free
+            )
+        }
+        guard let text = String(data: payload, encoding: .utf8) else {
+            throw WalletRustAppCoreBridgeError.invalidPayload("Rust static text resource was not valid UTF-8.")
+        }
+        return text
     }
 
     static func reduceState<State: Encodable, Command: Encodable, Transition: Decodable>(
@@ -549,6 +866,36 @@ enum WalletRustAppCoreBridge {
         }
     }
 
+    static func buildPersistedSnapshotData(
+        appStateData: Data,
+        secretObservations: [WalletRustSecretObservation]
+    ) throws -> Data {
+        guard let appStateJSON = String(data: appStateData, encoding: .utf8) else {
+            throw WalletRustAppCoreBridgeError.invalidPayload("Core state payload was not valid UTF-8 JSON.")
+        }
+        let request = WalletRustPersistedSnapshotBuildRequest(
+            appStateJSON: appStateJSON,
+            secretObservations: secretObservations
+        )
+        let data = try JSONEncoder().encode(request)
+        return try withCoreJSONRequest(data) { requestPointer in
+            try decodeRawPayload(
+                invoke: { spectra_core_build_persisted_snapshot_json(requestPointer) },
+                free: spectra_core_json_response_free
+            )
+        }
+    }
+
+    static func walletSecretIndex(fromCoreSnapshotData data: Data) throws -> WalletRustWalletSecretIndex {
+        try withCoreJSONRequest(data) { request in
+            try decodePayload(
+                WalletRustWalletSecretIndex.self,
+                invoke: { spectra_core_wallet_secret_index_json(request) },
+                free: spectra_core_json_response_free
+            )
+        }
+    }
+
     static func planWalletImport(_ request: WalletRustImportPlanRequest) throws -> WalletRustImportPlan {
         let data = try JSONEncoder().encode(request)
         return try withCoreJSONRequest(data) { requestPointer in
@@ -588,6 +935,60 @@ enum WalletRustAppCoreBridge {
         _ request: WalletRustNormalizeHistoryRequest
     ) throws -> [WalletRustNormalizedHistoryEntry] {
         try sendCoreJSONRequest(request, decode: [WalletRustNormalizedHistoryEntry].self, invoke: spectra_core_normalize_history_json)
+    }
+
+    static func planEVMRefreshTargets(
+        _ request: WalletRustEVMRefreshTargetsRequest
+    ) throws -> WalletRustEVMRefreshPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustEVMRefreshPlan.self, invoke: spectra_core_plan_evm_refresh_targets_json)
+    }
+
+    static func planDogecoinRefreshTargets(
+        _ request: WalletRustDogecoinRefreshTargetsRequest
+    ) throws -> [WalletRustDogecoinRefreshWalletTarget] {
+        try sendCoreJSONRequest(request, decode: [WalletRustDogecoinRefreshWalletTarget].self, invoke: spectra_core_plan_dogecoin_refresh_targets_json)
+    }
+
+    static func planWalletBalanceRefresh(
+        _ request: WalletRustWalletBalanceRefreshRequest
+    ) throws -> WalletRustWalletBalanceRefreshPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustWalletBalanceRefreshPlan.self, invoke: spectra_core_plan_wallet_balance_refresh_json)
+    }
+
+    static func planTransferAvailability(
+        _ request: WalletRustTransferAvailabilityRequest
+    ) throws -> WalletRustTransferAvailabilityPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustTransferAvailabilityPlan.self, invoke: spectra_core_plan_transfer_availability_json)
+    }
+
+    static func routeSendAsset(
+        _ request: WalletRustSendAssetRoutingInput
+    ) throws -> WalletRustSendAssetRoutingPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustSendAssetRoutingPlan.self, invoke: spectra_core_route_send_asset_json)
+    }
+
+    static func planSendPreviewRouting(
+        _ request: WalletRustSendPreviewRoutingRequest
+    ) throws -> WalletRustSendPreviewRoutingPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustSendPreviewRoutingPlan.self, invoke: spectra_core_plan_send_preview_routing_json)
+    }
+
+    static func planSendSubmitPreflight(
+        _ request: WalletRustSendSubmitPreflightRequest
+    ) throws -> WalletRustSendSubmitPreflightPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustSendSubmitPreflightPlan.self, invoke: spectra_core_plan_send_submit_preflight_json)
+    }
+
+    static func planUTXOPreview(
+        _ request: WalletRustUTXOPreviewRequest
+    ) throws -> WalletRustUTXOPreviewPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustUTXOPreviewPlan.self, invoke: spectra_core_plan_utxo_preview_json)
+    }
+
+    static func planUTXOSpend(
+        _ request: WalletRustUTXOSpendPlanRequest
+    ) throws -> WalletRustUTXOSpendPlan {
+        try sendCoreJSONRequest(request, decode: WalletRustUTXOSpendPlan.self, invoke: spectra_core_plan_utxo_spend_json)
     }
 
     static func mergeTransactions(

@@ -47,14 +47,6 @@ enum LitecoinWalletEngine {
     private static let minimumFeeLitoshi: UInt64 = 1_000
     private static let dustThresholdLitoshi: UInt64 = 1_000
     private static let maxStandardTransactionBytes: UInt64 = 100_000
-    private static let feePolicy = UTXOSatVBytePolicy(
-        chainName: "Litecoin",
-        baseUnitsPerCoin: litoshiPerLTC,
-        dustThreshold: dustThresholdLitoshi,
-        minimumRelayFeeRate: minimumFeeRateSatVb,
-        minimumAbsoluteFee: minimumFeeLitoshi,
-        maxStandardTransactionBytes: maxStandardTransactionBytes
-    )
     private static let providerReliabilityDefaultsKey = "litecoin.engine.provider.reliability.v1"
     private static let utxoCacheTTLSeconds: TimeInterval = 60
     private static let utxoCacheLock = NSLock()
@@ -135,14 +127,9 @@ enum LitecoinWalletEngine {
         } else {
             utxos = fetched
         }
-        let totalInputLitoshi = utxos.reduce(UInt64(0)) { $0 + $1.value }
         let rate = try await fetchFeeRate(priority: feePriority)
-        let preview = feePolicy.preview(
-            for: totalInputLitoshi,
-            inputCount: utxos.count,
-            feeRate: rate
-        )
-        let spendable = preview.spendable
+        let preview = try rustPreviewPlan(from: utxos, feeRateSatVb: rate)
+        let spendable = preview.spendableValue
         if spendable == 0 {
             throw LitecoinWalletEngineError.insufficientFunds
         }
@@ -151,7 +138,7 @@ enum LitecoinWalletEngine {
             estimatedNetworkFeeBTC: Double(preview.estimatedFee) / litoshiPerLTC,
             feeRateDescription: "\(rate) sat/vB",
             spendableBalance: Double(spendable) / litoshiPerLTC,
-            estimatedTransactionBytes: preview.estimatedBytes,
+            estimatedTransactionBytes: preview.estimatedTransactionBytes,
             selectedInputCount: utxos.count,
             usesChangeOutput: nil,
             maxSendable: Double(spendable) / litoshiPerLTC
@@ -217,11 +204,6 @@ enum LitecoinWalletEngine {
             sendAmountLitoshi: amountLitoshi,
             feeRateSatVb: feeRate,
             maxInputCount: effectiveOptions.maxInputCount
-        )
-        try validatePolicyRules(
-            sendAmount: amountLitoshi,
-            spendPlan: spendPlan,
-            feeRateSatVb: feeRate
         )
         let changeAddress: String
         switch effectiveOptions.changeStrategy {
@@ -767,40 +749,83 @@ enum LitecoinWalletEngine {
         feeRateSatVb: UInt64,
         maxInputCount: Int?
     ) throws -> UTXOSpendPlan<LitecoinUTXO> {
-        guard let plan = UTXOSpendPlanner.buildPlan(
-            from: utxos,
-            targetValue: sendAmountLitoshi,
-            dustThreshold: dustThresholdLitoshi,
-            maxInputCount: maxInputCount,
-            sortBy: { $0.value > $1.value },
-            value: \.value,
-            feeForLayout: { inputCount, outputCount in
-                feePolicy.estimatedFee(
-                    estimatedBytes: UTXOSpendPlanner.estimateTransactionBytes(
-                        inputCount: inputCount,
-                        outputCount: outputCount
-                    ),
-                    feeRate: feeRateSatVb
+        let rustPlan: WalletRustUTXOSpendPlan
+        do {
+            rustPlan = try WalletRustAppCoreBridge.planUTXOSpend(
+                WalletRustUTXOSpendPlanRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    targetValue: sendAmountLitoshi,
+                    feeRate: Double(feeRateSatVb),
+                    feePolicy: rustFeePolicy(),
+                    maxInputCount: maxInputCount
                 )
-            }
-        ) else {
-            throw LitecoinWalletEngineError.insufficientFunds
+            )
+        } catch {
+            throw mapRustUTXOPlannerError(error)
         }
-        return plan
+
+        return UTXOSpendPlan(
+            utxos: rustPlan.selectedIndices.map { utxos[$0] },
+            totalInputValue: rustPlan.totalInputValue,
+            fee: rustPlan.fee,
+            change: rustPlan.change,
+            usesChangeOutput: rustPlan.usesChangeOutput,
+            estimatedTransactionBytes: rustPlan.estimatedTransactionBytes
+        )
     }
 
-    private static func validatePolicyRules(
-        sendAmount: UInt64,
-        spendPlan: UTXOSpendPlan<LitecoinUTXO>,
+    private static func rustPreviewPlan(
+        from utxos: [LitecoinUTXO],
         feeRateSatVb: UInt64
-    ) throws {
-        try feePolicy.validatePlan(
-            sendAmount: sendAmount,
-            spendPlan: spendPlan,
-            feeRate: feeRateSatVb,
-            error: { LitecoinWalletEngineError.policyViolation($0) },
-            insufficientFunds: LitecoinWalletEngineError.insufficientFunds
+    ) throws -> WalletRustUTXOPreviewPlan {
+        do {
+            return try WalletRustAppCoreBridge.planUTXOPreview(
+                WalletRustUTXOPreviewRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    feeRate: Double(feeRateSatVb),
+                    feePolicy: rustFeePolicy()
+                )
+            )
+        } catch {
+            throw mapRustUTXOPlannerError(error)
+        }
+    }
+
+    private static func rustFeePolicy() -> WalletRustUTXOFeePolicy {
+        WalletRustUTXOFeePolicy(
+            chainName: "Litecoin",
+            feeModel: "satVbyte",
+            dustThreshold: dustThresholdLitoshi,
+            minimumRelayFeeRate: Double(minimumFeeRateSatVb),
+            minimumAbsoluteFee: minimumFeeLitoshi,
+            minimumRelayFeePerKB: nil,
+            baseUnitsPerCoin: nil,
+            maxStandardTransactionBytes: maxStandardTransactionBytes,
+            inputBytes: 148,
+            outputBytes: 34,
+            overheadBytes: 10
         )
+    }
+
+    private static func mapRustUTXOPlannerError(_ error: Error) -> LitecoinWalletEngineError {
+        switch error.localizedDescription {
+        case "utxo.insufficientFunds":
+            return .insufficientFunds
+        case "utxo.amountBelowDustThreshold":
+            return .policyViolation("Amount is below Litecoin dust threshold.")
+        case "utxo.feeBelowRelayPolicy":
+            return .policyViolation("Litecoin fee rate is below standard relay policy.")
+        case "utxo.transactionTooLarge":
+            return .policyViolation("Litecoin transaction is too large for standard relay policy.")
+        case "utxo.changeBelowDustThreshold":
+            return .policyViolation("Calculated Litecoin change is below dust threshold.")
+        default:
+            return .networkFailure(error.localizedDescription)
+        }
     }
 
     private static func scriptPubKey(for address: String) -> Data? {

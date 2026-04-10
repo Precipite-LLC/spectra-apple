@@ -1146,7 +1146,11 @@ func refreshEVMTokenTransactions(
 ) async {
     guard let chain = evmChainContext(for: chainName) else { return }
     let walletSnapshot = wallets
-    let walletsToRefresh = walletSnapshot.compactMap { wallet -> (ImportedWallet, String)? in
+    let walletsToRefresh = plannedEVMHistoryWallets(
+        chainName: chainName,
+        walletSnapshot: walletSnapshot,
+        targetWalletIDs: targetWalletIDs
+    ) ?? walletSnapshot.compactMap { wallet -> (ImportedWallet, String)? in
         guard wallet.selectedChain == chainName,
               let address = resolvedEVMAddress(for: wallet, chainName: chainName) else {
             return nil
@@ -1159,10 +1163,16 @@ func refreshEVMTokenTransactions(
 
     guard !walletsToRefresh.isEmpty else { return }
     let refreshedWalletIDs = Set(walletsToRefresh.map { $0.0.id })
-    let historyTargets: [([ImportedWallet], String, String)] = if loadMore {
-        walletsToRefresh.map { ([$0.0], $0.1, EthereumWalletEngine.normalizeAddress($0.1)) }
-    } else {
-        Dictionary(grouping: walletsToRefresh) {
+    let historyTargets: [([ImportedWallet], String, String)] = plannedEVMHistoryGroups(
+        chainName: chainName,
+        walletSnapshot: walletSnapshot,
+        loadMore: loadMore,
+        targetWalletIDs: targetWalletIDs
+    ) ?? {
+        if loadMore {
+            return walletsToRefresh.map { ([$0.0], $0.1, EthereumWalletEngine.normalizeAddress($0.1)) }
+        }
+        return Dictionary(grouping: walletsToRefresh) {
             EthereumWalletEngine.normalizeAddress($0.1)
         }
         .values
@@ -1170,7 +1180,7 @@ func refreshEVMTokenTransactions(
             guard let first = group.first else { return nil }
             return (group.map(\.0), first.1, EthereumWalletEngine.normalizeAddress(first.1))
         }
-    }
+    }()
 
     var syncedTransactions: [TransactionRecord] = []
     var encounteredErrors = false
@@ -1538,7 +1548,10 @@ func refreshEVMTokenTransactions(
 
 func refreshDogecoinTransactions(limit: Int? = nil, loadMore: Bool = false, targetWalletIDs: Set<UUID>? = nil) async {
     let walletSnapshot = wallets
-    let walletsToRefresh = walletSnapshot.compactMap { wallet -> (ImportedWallet, [String])? in
+    let walletsToRefresh = plannedDogecoinHistoryWallets(
+        walletSnapshot: walletSnapshot,
+        targetWalletIDs: targetWalletIDs
+    ) ?? walletSnapshot.compactMap { wallet -> (ImportedWallet, [String])? in
         guard wallet.selectedChain == "Dogecoin",
               !knownDogecoinAddresses(for: wallet).isEmpty else {
             return nil
@@ -1651,6 +1664,98 @@ func refreshDogecoinTransactions(limit: Int? = nil, loadMore: Bool = false, targ
         markChainDegraded("Dogecoin", detail: "Dogecoin history loaded with partial provider failures.")
     } else {
         markChainHealthy("Dogecoin")
+    }
+}
+
+private func plannedEVMHistoryWallets(
+    chainName: String,
+    walletSnapshot: [ImportedWallet],
+    targetWalletIDs: Set<UUID>?
+) -> [(ImportedWallet, String)]? {
+    let allowedWalletIDs = targetWalletIDs?.map(\.uuidString)
+    let request = WalletRustEVMRefreshTargetsRequest(
+        chainName: chainName,
+        wallets: walletSnapshot.enumerated().map { index, wallet in
+            WalletRustEVMRefreshWalletInput(
+                index: index,
+                walletID: wallet.id.uuidString,
+                selectedChain: wallet.selectedChain,
+                address: resolvedEVMAddress(for: wallet, chainName: chainName)
+            )
+        },
+        allowedWalletIDs: allowedWalletIDs,
+        groupByNormalizedAddress: false
+    )
+
+    guard let plan = try? WalletRustAppCoreBridge.planEVMRefreshTargets(request) else {
+        return nil
+    }
+
+    return plan.walletTargets.compactMap { target in
+        guard let wallet = walletSnapshot.first(where: { $0.id.uuidString == target.walletID }) else {
+            return nil
+        }
+        return (wallet, target.address)
+    }
+}
+
+private func plannedEVMHistoryGroups(
+    chainName: String,
+    walletSnapshot: [ImportedWallet],
+    loadMore: Bool,
+    targetWalletIDs: Set<UUID>?
+) -> [([ImportedWallet], String, String)]? {
+    let allowedWalletIDs = targetWalletIDs?.map(\.uuidString)
+    let request = WalletRustEVMRefreshTargetsRequest(
+        chainName: chainName,
+        wallets: walletSnapshot.enumerated().map { index, wallet in
+            WalletRustEVMRefreshWalletInput(
+                index: index,
+                walletID: wallet.id.uuidString,
+                selectedChain: wallet.selectedChain,
+                address: resolvedEVMAddress(for: wallet, chainName: chainName)
+            )
+        },
+        allowedWalletIDs: allowedWalletIDs,
+        groupByNormalizedAddress: !loadMore
+    )
+
+    guard let plan = try? WalletRustAppCoreBridge.planEVMRefreshTargets(request) else {
+        return nil
+    }
+
+    let walletByID = Dictionary(uniqueKeysWithValues: walletSnapshot.map { ($0.id.uuidString, $0) })
+    return plan.groupedTargets.compactMap { target in
+        let wallets = target.walletIDs.compactMap { walletByID[$0] }
+        guard !wallets.isEmpty else { return nil }
+        return (wallets, target.address, target.normalizedAddress)
+    }
+}
+
+private func plannedDogecoinHistoryWallets(
+    walletSnapshot: [ImportedWallet],
+    targetWalletIDs: Set<UUID>?
+) -> [(ImportedWallet, [String])]? {
+    let request = WalletRustDogecoinRefreshTargetsRequest(
+        wallets: walletSnapshot.enumerated().map { index, wallet in
+            WalletRustDogecoinRefreshWalletInput(
+                index: index,
+                walletID: wallet.id.uuidString,
+                selectedChain: wallet.selectedChain,
+                addresses: knownDogecoinAddresses(for: wallet)
+            )
+        },
+        allowedWalletIDs: targetWalletIDs?.map(\.uuidString)
+    )
+
+    guard let targets = try? WalletRustAppCoreBridge.planDogecoinRefreshTargets(request) else {
+        return nil
+    }
+
+    let walletByID = Dictionary(uniqueKeysWithValues: walletSnapshot.map { ($0.id.uuidString, $0) })
+    return targets.compactMap { target in
+        guard let wallet = walletByID[target.walletID] else { return nil }
+        return (wallet, target.addresses)
     }
 }
 }

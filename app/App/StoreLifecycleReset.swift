@@ -137,7 +137,9 @@ extension WalletStore {
         }
 
         SecureStore.deleteValue(for: Self.walletsAccount)
+        SecureStore.deleteValue(for: Self.walletsCoreSnapshotAccount)
         SecureStore.deleteValue(for: Self.coinGeckoAPIKeyAccount)
+        clearWalletSecretIndex()
 
         UserDefaults.standard.set(true, forKey: Self.installMarkerDefaultsKey)
     }
@@ -191,8 +193,9 @@ extension WalletStore {
             deleteWalletSecrets(for: $0)
         }
         SecureStore.deleteValue(for: Self.walletsAccount)
-        SecureStore.deleteValue(for: Self.walletsAccount)
+        SecureStore.deleteValue(for: Self.walletsCoreSnapshotAccount)
         UserDefaults.standard.removeObject(forKey: Self.walletsAccount)
+        clearWalletSecretIndex()
         wallets = []
         dogecoinKeypoolByWalletID = [:]
         dogecoinOwnedAddressMap = [:]

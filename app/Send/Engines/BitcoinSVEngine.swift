@@ -40,14 +40,6 @@ enum BitcoinSVWalletEngine {
     private static let minimumFeeSatoshis: UInt64 = 1_000
     private static let dustThresholdSatoshis: UInt64 = 546
     private static let maxStandardTransactionBytes: UInt64 = 100_000
-    private static let feePolicy = UTXOSatVBytePolicy(
-        chainName: "Bitcoin SV",
-        baseUnitsPerCoin: satoshisPerBSV,
-        dustThreshold: dustThresholdSatoshis,
-        minimumRelayFeeRate: minimumFeeRateSatVb,
-        minimumAbsoluteFee: minimumFeeSatoshis,
-        maxStandardTransactionBytes: maxStandardTransactionBytes
-    )
     private static let whatsonchainBroadcastURL = ChainBackendRegistry.BitcoinSVRuntimeEndpoints.whatsonchainBroadcastURL
     private static let whatsonchainTransactionURLPrefix = ChainBackendRegistry.BitcoinSVRuntimeEndpoints.whatsonchainTransactionURLPrefix
     private static let blockchairPushURL = ChainBackendRegistry.BitcoinSVRuntimeEndpoints.blockchairPushURL
@@ -113,14 +105,9 @@ enum BitcoinSVWalletEngine {
     ) async throws -> BitcoinSendPreview {
         let fetched = try await BitcoinSVBalanceService.fetchUTXOs(for: sourceAddress)
         let utxos = limitedUTXOs(from: fetched, maxInputCount: maxInputCount)
-        let totalInputSatoshis = utxos.reduce(UInt64(0)) { $0 + $1.value }
         let feeRateSatVb = try await fetchLiveFeeRateSatVb()
-        let preview = feePolicy.preview(
-            for: totalInputSatoshis,
-            inputCount: utxos.count,
-            feeRate: feeRateSatVb
-        )
-        let spendable = preview.spendable
+        let preview = try rustPreviewPlan(from: utxos, feeRateSatVb: feeRateSatVb)
+        let spendable = preview.spendableValue
         guard spendable > 0 else {
             throw BitcoinSVWalletEngineError.insufficientFunds
         }
@@ -129,7 +116,7 @@ enum BitcoinSVWalletEngine {
             estimatedNetworkFeeBTC: Double(preview.estimatedFee) / satoshisPerBSV,
             feeRateDescription: "\(feeRateSatVb) sat/vB",
             spendableBalance: Double(spendable) / satoshisPerBSV,
-            estimatedTransactionBytes: preview.estimatedBytes,
+            estimatedTransactionBytes: preview.estimatedTransactionBytes,
             selectedInputCount: utxos.count,
             usesChangeOutput: nil,
             maxSendable: Double(spendable) / satoshisPerBSV
@@ -187,11 +174,6 @@ enum BitcoinSVWalletEngine {
             sendAmountSatoshis: amountSatoshis,
             feeRateSatVb: feeRateSatVb,
             maxInputCount: effectiveOptions.maxInputCount
-        )
-        try validatePolicyRules(
-            sendAmountSatoshis: amountSatoshis,
-            spendPlan: spendPlan,
-            feeRateSatVb: feeRateSatVb
         )
 
         let sourceScript = try sourceScript(for: sourceAddress)
@@ -292,38 +274,83 @@ enum BitcoinSVWalletEngine {
         feeRateSatVb: UInt64,
         maxInputCount: Int?
     ) throws -> UTXOSpendPlan<BitcoinSVUTXO> {
-        guard let plan = UTXOSpendPlanner.buildPlan(
-            from: utxos,
-            targetValue: sendAmountSatoshis,
-            dustThreshold: dustThresholdSatoshis,
-            maxInputCount: maxInputCount,
-            sortBy: { $0.value > $1.value },
-            value: \.value,
-            feeForLayout: { inputCount, outputCount in
-                feePolicy.estimatedFee(
-                    inputCount: inputCount,
-                    outputCount: outputCount,
-                    feeRate: feeRateSatVb
+        let rustPlan: WalletRustUTXOSpendPlan
+        do {
+            rustPlan = try WalletRustAppCoreBridge.planUTXOSpend(
+                WalletRustUTXOSpendPlanRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    targetValue: sendAmountSatoshis,
+                    feeRate: Double(feeRateSatVb),
+                    feePolicy: rustFeePolicy(),
+                    maxInputCount: maxInputCount
                 )
-            }
-        ) else {
-            throw BitcoinSVWalletEngineError.insufficientFunds
+            )
+        } catch {
+            throw mapRustUTXOPlannerError(error)
         }
-        return plan
+
+        return UTXOSpendPlan(
+            utxos: rustPlan.selectedIndices.map { utxos[$0] },
+            totalInputValue: rustPlan.totalInputValue,
+            fee: rustPlan.fee,
+            change: rustPlan.change,
+            usesChangeOutput: rustPlan.usesChangeOutput,
+            estimatedTransactionBytes: rustPlan.estimatedTransactionBytes
+        )
     }
 
-    private static func validatePolicyRules(
-        sendAmountSatoshis: UInt64,
-        spendPlan: UTXOSpendPlan<BitcoinSVUTXO>,
+    private static func rustPreviewPlan(
+        from utxos: [BitcoinSVUTXO],
         feeRateSatVb: UInt64
-    ) throws {
-        try feePolicy.validatePlan(
-            sendAmount: sendAmountSatoshis,
-            spendPlan: spendPlan,
-            feeRate: feeRateSatVb,
-            error: { BitcoinSVWalletEngineError.policyViolation($0) },
-            insufficientFunds: BitcoinSVWalletEngineError.insufficientFunds
+    ) throws -> WalletRustUTXOPreviewPlan {
+        do {
+            return try WalletRustAppCoreBridge.planUTXOPreview(
+                WalletRustUTXOPreviewRequest(
+                    inputs: utxos.enumerated().map { index, utxo in
+                        WalletRustUTXOEntry(index: index, value: utxo.value)
+                    },
+                    feeRate: Double(feeRateSatVb),
+                    feePolicy: rustFeePolicy()
+                )
+            )
+        } catch {
+            throw mapRustUTXOPlannerError(error)
+        }
+    }
+
+    private static func rustFeePolicy() -> WalletRustUTXOFeePolicy {
+        WalletRustUTXOFeePolicy(
+            chainName: "Bitcoin SV",
+            feeModel: "satVbyte",
+            dustThreshold: dustThresholdSatoshis,
+            minimumRelayFeeRate: Double(minimumFeeRateSatVb),
+            minimumAbsoluteFee: minimumFeeSatoshis,
+            minimumRelayFeePerKB: nil,
+            baseUnitsPerCoin: nil,
+            maxStandardTransactionBytes: maxStandardTransactionBytes,
+            inputBytes: 148,
+            outputBytes: 34,
+            overheadBytes: 10
         )
+    }
+
+    private static func mapRustUTXOPlannerError(_ error: Error) -> BitcoinSVWalletEngineError {
+        switch error.localizedDescription {
+        case "utxo.insufficientFunds":
+            return .insufficientFunds
+        case "utxo.amountBelowDustThreshold":
+            return .policyViolation("Amount is below Bitcoin SV dust threshold.")
+        case "utxo.feeBelowRelayPolicy":
+            return .policyViolation("Bitcoin SV fee rate is below standard relay policy.")
+        case "utxo.transactionTooLarge":
+            return .policyViolation("Bitcoin SV transaction is too large for standard relay policy.")
+        case "utxo.changeBelowDustThreshold":
+            return .policyViolation("Calculated Bitcoin SV change is below dust threshold.")
+        default:
+            return .broadcastFailed(error.localizedDescription)
+        }
     }
 
     private static func sourceScript(for address: String) throws -> Data {
