@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 28: Fetch single-wallet balances through WalletService
+
+- **Single-wallet balance refresh fetches through a Rust `WalletService`** (new
+  `app/App/WalletServiceBridge.swift`;
+  `app/Fetch/WalletFetchLayer.refreshWalletBalance`)
+  - `WalletServiceBridge` is an actor owning one `WalletService`, configured
+    from the endpoint catalog keyed by a fixed chain-ID table (`SpectraChainID`)
+    that mirrors Rust's; it exposes balance, history, fee-estimate and
+    sign-and-send calls.
+  - Bitcoin Cash, Litecoin, Ethereum, Ethereum Classic, Arbitrum, Optimism,
+    Avalanche, Tron, Solana, Cardano, XRP, Stellar, Monero, ICP, Polkadot, Sui,
+    Aptos, TON and NEAR read the native balance from Rust's JSON in base units;
+    Bitcoin SV, BNB Chain and Hyperliquid keep the Swift services.
+  - On those chains this path returns no token balances (before: tracked ERC-20,
+    TRC-20, SPL, Sui, Aptos, jetton and NEAR tokens).
+- **Owned-address aggregation, receive selection and self-send confirmation
+  planned in Rust, Swift as fallback**
+  (`app/Wallets/WalletStore+ImportLifecycle.swift`,
+  `WalletStore+OperationalTelemetry.swift`; `coreAggregateOwnedAddressesJson`,
+  `corePlanReceiveSelectionJson`, `corePlanSelfSendConfirmationJson`)
+- **Timeout and seed-phrase access errors are English-only**
+  (`app/Store/WalletStore.swift`; before: localized through
+  `localizedStoreString`).
+- **Unused endpoint constants, `futureIntegrationHeadline` and
+  `AppEndpointDirectory.records` removed**
+  (`app/Fetch/ChainBackendRegistry.swift`,
+  `app/Settings/AppEndpointDirectory.swift`).
+- Total: 10 .swift files changed (1 new), +729 −130 lines; data and config
+  files: none; test functions unchanged at 85.
+
 ## Beta 27: Validate addresses and build signing material in core
 
 - **Address validation and normalization run in Rust**
