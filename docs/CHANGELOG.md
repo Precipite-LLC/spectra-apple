@@ -1,5 +1,60 @@
 # Changelog
 
+## Beta 29: Sign and broadcast sends through the core
+
+- **Sends sign and broadcast in Rust**
+  (`app/Send/Layers/WalletSendExecutionLayer.swift`,
+  `WalletServiceBridge.signAndSend*`; generated `WalletService`)
+  - Bitcoin, Bitcoin Cash, Bitcoin SV, Litecoin, Dogecoin, Tron, Solana, XRP,
+    Stellar, Monero, Cardano, Sui, Aptos, TON, ICP, NEAR, Polkadot, and EVM
+    sends of ETH, ETC, BNB and supported tokens on chains in the Rust chain
+    table: Swift derives the key from the seed (or takes the imported private
+    key), puts the private key hex into a JSON parameter string, and calls
+    `signAndSend` or `signAndSendToken`.
+  - The transaction hash is read from the returned JSON, which is stored as the
+    signed payload with format `<chain>.rust_json`; post-send verification
+    status is always `.verified`.
+  - UTXO sends pass only amount and fee (Bitcoin: preview fee rate, default 10
+    sat/vB; BCH and BSV: preview fee, default 0.00001; Litecoin: default
+    0.0001); max input count, RBF and the Litecoin change strategy are no longer
+    passed.
+  - Chain-specific user-facing send errors are replaced by the error's
+    description.
+  - Bitcoin SV and BNB Chain join the Rust chain-ID table.
+- **Send fee previews from Rust**
+  (`app/Send/Layers/WalletSendPreviewLayer.swift`): UTXO previews from
+  `fetchUtxoFeePreview` (a zero rate asks Rust for a live one), EVM previews
+  from Rust with custom max and priority fees applied in Swift, the Bitcoin HD
+  preview from the xpub balance and a fee estimate at a fixed 250 vB.
+- **Prices and fiat rates fetched in Rust**
+  (`app/Dashboard/WalletStore+PricingFiat.swift`, `fetchPrices`,
+  `fetchFiatRates`): the Swift `LivePriceService` (CoinGecko, Binance, Coinbase,
+  CoinPaprika, CoinLore) and `FiatRateService` are deleted from
+  `app/Views/PricingModels.swift`.
+- **Bitcoin HD balance through an xpub in Rust**
+  (`app/Fetch/Layers/WalletFetchBalanceRefresh.swift`,
+  `WalletStore+ReceiveFlow.swift`): the stored xpub, or one derived at
+  `m/84'/0'/0'`, goes to `fetchBitcoinXpubBalance`; single-address
+  Blockstream/Mempool lookup is the fallback.
+- **EVM balances, token balances, history, receipts, nonces, contract code and
+  ENS through Rust** (`WalletStore+BalanceRefresh.swift`,
+  `StoreHistoryRefresh.swift`, `WalletStore+PendingTxPolling.swift`,
+  `WalletStore+SendFlow.swift`, `WalletStore+DiagnosticsEndpoints.swift`).
+- **Mnemonic generation and validation in Rust**
+  (`app/Shell/SeedPhraseSafety.swift`, `generateMnemonic`,
+  `validateMnemonic`); the file no longer imports WalletCore.
+- **Live prices, token preferences, price alerts and the address book also
+  written to Rust SQLite** (`app/PersistenceStore.swift`,
+  `Documents/spectra_state.db`): each `UserDefaults` write is mirrored, and
+  after startup `reloadPersistedStateFromSQLite` replaces the in-memory values
+  with the SQLite copies.
+- **EVM address and contract helpers and UTXO engine types moved into new
+  files** (`app/Send/Engines/EVM/EVMAddressUtils.swift`,
+  `EVMContractUtils.swift`, `app/Send/Engines/UTXOEngineTypes.swift`)
+- Total: 30 .swift files changed (3 new), +2054 −1397 lines; data and config
+  files: `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at
+  85.
+
 ## Beta 28: Fetch single-wallet balances through WalletService
 
 - **Single-wallet balance refresh fetches through a Rust `WalletService`** (new
