@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 30: Delete Swift send engines and balance clients
+
+- **Swift send engines and balance clients deleted; chain networking and signing
+  go through Rust** (`app/Send/Engines/`, `app/Fetch/Services/`)
+  - Deleted engines: Aptos, Bitcoin Cash, Bitcoin SV, Cardano, Dogecoin,
+    Ethereum (`EthereumEngine.swift`, `+Account`, `+History`, `+Send`), ICP,
+    Litecoin, Monero, NEAR, Polkadot, Solana, Stellar, Sui, TON, Tron, XRP,
+    with `UTXOSpendPlanner.swift`; `BitcoinEngine.swift` remains.
+  - The balance services for Aptos, Cardano, ICP, Monero, NEAR, Polkadot,
+    Solana, Stellar, Sui, TON, Tron and XRP shrink to endpoint and diagnostics
+    lists; Bitcoin's loses its xpub lookups.
+  - History for every chain comes from `fetchHistory`
+    (`app/StoreHistoryRefresh.swift`); endpoint diagnostics use
+    `fetchBalance` and `fetchHistory`
+    (`WalletStore+DiagnosticsEndpoints.swift`); UTXO transaction status from
+    `fetchUtxoTxStatus`.
+- **Built-in token list served by Rust** (`resources/BuiltInTokenRegistry.json`
+  deleted; `app/Models/StaticContentCatalog.swift`,
+  `listBuiltinTokensJson`).
+- **Seed phrase checks in the import draft use Rust**
+  (`app/Wallets/WalletImportDraft.swift`): checksum validation, the BIP39 word
+  list and generation go through `WalletServiceBridge`; word count and the
+  `xpub`/`ypub`/`zpub` prefix are checked inline (before: `BitcoinWalletEngine`
+  helpers).
+- Tests: 0 new, 11 removed
+  - Removed: balance-service tests whose fetching moved to Rust: Cardano
+    (stake-account balance, invalid address, alternate hash and timestamp
+    fields), Monero, Sui and XRP (primary source, fallback source, invalid
+    address), Solana (invalid address for balance and portfolio).
+- Total: 58 .swift files changed (25 deleted), +1695 −19419 lines; data and
+  config files: `resources/BuiltInTokenRegistry.json`; test functions 85 → 74.
+
 ## Beta 29: Sign and broadcast sends through the core
 
 - **Sends sign and broadcast in Rust**
