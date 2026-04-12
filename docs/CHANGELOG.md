@@ -1,5 +1,50 @@
 # Changelog
 
+## Beta 32: Refresh balances through the core's refresh engine
+
+- **Balance refresh runs in a Rust engine that pushes results to the app** (new
+  `app/Fetch/WalletBalanceObserver.swift`;
+  `app/App/WalletStore+BalanceRefresh.swift`; generated
+  `BalanceRefreshEngine`, `BalanceObserver`)
+  - `setupRustRefreshEngine` registers the observer, hands the engine each
+    wallet's chain and address, and starts a 30-second cycle.
+  - `onBalanceUpdated` decodes the native amount per chain (sats, wei, lamports,
+    drops, …) into the wallet's holdings; `onRefreshCycleComplete` clears the
+    refreshing flag and records the time.
+  - Every per-chain `refresh…Balances()` triggers an immediate Rust cycle; the
+    Swift balance fetch layer is deleted (`WalletFetchBalanceRefresh.swift`,
+    `WalletFetchRefreshScheduler.swift`, most of `WalletFetchLayer.swift`).
+- **History pagination state kept in Rust**
+  (`app/StoreHistoryRefresh.swift`,
+  `app/Store/WalletStore.swift`): the per-chain cursor, page and
+  exhausted-wallet properties leave `WalletStore`; the setting changes that
+  cleared them call `resetHistoryForChain`.
+- **Seed import derives every chain's address in one Rust call**
+  (`app/Receive/WalletStore+ReceiveFlow.swift`,
+  `WalletRustDerivationBridge.deriveAllAddresses`; before: one background
+  derivation per chain).
+- **Keypool state loads from Rust SQLite**
+  (`app/PersistenceStore.swift`): when present it replaces the
+  Dogecoin and per-chain keypool maps.
+- **Bitcoin engine deleted; balance and history fetching leave the UTXO balance
+  services** (`app/Send/Engines/BitcoinEngine.swift` deleted;
+  `app/Fetch/Services/BitcoinCashBalance.swift`, `BitcoinSVBalance.swift`,
+  `DogecoinBalance.swift` and `LitecoinBalance.swift` keep endpoint lists,
+  diagnostics checks and transaction status, `BitcoinBalance.swift` its
+  single-address balance and transaction status; most of
+  `app/Fetch/Support/UTXOEngineSupport.swift` removed);
+  `applyBitcoinRuntimeConfiguration` removed.
+- **Rust send state machine driver added** (new
+  `app/Send/Layers/SendMachineDriver.swift`): wraps `SendStateMachine` and
+  routes fee-preview and submit effects per chain family; nothing instantiates
+  it.
+- Tests: 0 new, 3 removed
+  - Removed: the Dogecoin balance test (BlockCypher payload) and two Litecoin
+    balance tests (litecoinspace response, BlockCypher fallback), whose
+    balance fetching was removed.
+- Total: 31 .swift files changed (3 new, 3 deleted), +2341 −5915 lines; data
+  and config files: none; test functions 74 → 71.
+
 ## Beta 31: Fetch tracked token balances and expose the Keychain
 
 - **Tracked token balances for Sui, Aptos and TON fetched again**
