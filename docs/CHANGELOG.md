@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 31: Fetch tracked token balances and expose the Keychain
+
+- **Tracked token balances for Sui, Aptos and TON fetched again**
+  (`app/Fetch/Layers/WalletFetchBalanceRefresh.swift`,
+  `fetchTokenBalancesJSON`): after the native balance, tracked coin types and
+  jettons are fetched from Rust and non-zero balances join the holdings (before:
+  these refreshes returned no token balances).
+- **Keychain exposed to Rust** (new
+  `app/Shell/SpectraSecretStoreAdapter.swift`): implements the
+  generated `SecretStore` trait, routing `wallet.seed.*` keys to
+  `SecureSeedStore`, `wallet.privatekey.*` to `SecurePrivateKeyStore` and others
+  to `SecureStore`; `listKeys` returns nothing; registered with `WalletService`
+  at app start.
+- **Bridge gains Rust balance and history caches, a send state machine, and
+  SQLite wallet-snapshot and app-settings storage**
+  (`app/App/WalletServiceBridge.swift`); nothing calls them yet.
+- **Remaining Swift provider clients removed**
+  (`app/ProviderCatalog/`): the EVM explorer provider is deleted,
+  and the Horizon, NEAR RPC, Rosetta, Sui RPC and XRPL providers keep only
+  endpoint and diagnostics lists; `app/Send/Engines/UTXOChainPolicy.swift`
+  deleted; send preview types gathered in new
+  `app/Send/SendPreviewTypes.swift`, EVM types in new
+  `app/Fetch/Services/EVMBalance.swift`.
+- **TON TonCenter v3 secondary endpoints are passed to Rust** (chain ID offset
+  100)
+- Total: 24 .swift files changed (3 new, 2 deleted), +801 −973 lines; data and
+  config files: none; test functions unchanged at 74.
+
 ## Beta 30: Delete Swift send engines and balance clients
 
 - **Swift send engines and balance clients deleted; chain networking and signing
