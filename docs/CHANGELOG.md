@@ -1,5 +1,36 @@
 # Changelog
 
+## Beta 35: Save settings as one record in core
+
+- **The build phase builds and links core's library under its new name,
+  `libspectra_core.a`** (`Spectra.xcodeproj/project.pbxproj`; before:
+  `libspectra_derivation.a`); the exported function set is unchanged.
+- **Settings saved as one record in Rust SQLite**
+  (`app/Store/WalletStore.swift`,
+  `app/PersistenceStore.persistAppSettings`)
+  - Each setting's `didSet` writes the whole `PersistedAppSettings` (pricing and
+    fiat providers, RPC endpoints and API keys, Monero backend, network modes,
+    Esplora endpoints, stop gap, fee priorities, privacy, notification and
+    refresh settings) instead of its own `UserDefaults` key.
+  - The SQLite reload also restores fiat rates and per-chain display decimals.
+- **Transaction history persisted in Rust SQLite** (`PersistenceStore.swift`,
+  `WalletServiceBridge` history-record calls): history loads from
+  `fetchAllHistoryRecords` (one base64 payload per record); the Swift
+  `HistoryDatabaseStore` is deleted (`app/Fetch/Support/HistoryStore.swift`).
+- **Send previews for Solana, XRP, Stellar, Monero, Cardano, Sui, Aptos, TON,
+  ICP, NEAR and Polkadot from one Rust call**
+  (`app/Send/Layers/WalletSendPreviewLayer.swift`,
+  `refreshSimpleChainSendPreview`, `fetchSimpleChainSendPreview`; before:
+  separate fee-estimate and balance calls per chain).
+- **Unused bridge wrappers removed** (`WalletRustAppCoreBridge.swift`:
+  bootstrap, localized and static documents, state reducer, balance-refresh,
+  balance-health, send-routing and UTXO planners)
+- **Monero backend URL and API-key helpers removed**
+  (`app/Fetch/Services/MoneroBalance.swift`)
+- Total: 15 .swift files changed (1 deleted), +375 −799 lines; data and config
+  files: `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at
+  67.
+
 ## Beta 34: Add a bundle image loader for token icons
 
 - **Token icons are drawn through a bundle image loader** (new
