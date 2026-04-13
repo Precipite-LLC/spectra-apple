@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 37: Add Makefile and iOS build scripts; pass typed records to core
+
+- **Makefile and iOS build scripts** (new `Makefile`, `scripts/build-ios.sh`,
+  `scripts/bindgen-ios.sh`)
+  - `make ios` builds `libspectra_core.a` from the spectra-core checkout given by
+    `SPECTRA` for device and simulator (simulator slices merged with `lipo` into
+    `build/apple/`) and generates the Swift bindings into
+    `app/generated/` with the Swift 6 isolation patch.
+- **App-core bridge passes typed UniFFI records instead of JSON strings**
+  (`app/RustBridge/WalletRustAppCoreBridge.swift`,
+  `WalletRustAppCoreBridgeTypes.swift`): wallet import planning, maintenance and
+  refresh plans, history normalization and merge, EVM and Dogecoin targets,
+  transfer availability, derived state, receive selection, self-send
+  confirmation and send routing convert through `toFFI()` and `toWalletRust()`;
+  the maintenance, refresh, history, target, transfer, derived-state, receive,
+  self-send, routing and merge planners stop throwing.
+- **`Package.resolved` no longer tracked** (KeychainAccess stays referenced by
+  the project)
+- Total: 2 .swift files changed, +835 −114 lines; data and config files:
+  `scripts/` (2), `Makefile`, `Spectra.xcodeproj/` (2); test functions
+  unchanged at 67.
+
 ## Beta 36: Drop unused package dependencies and fold sub-stores
 
 - **Swift package dependencies removed except KeychainAccess**

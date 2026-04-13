@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Generate Swift UniFFI bindings from core's compiled ffi crate.
+# Run after build-ios.sh or any cargo build that produces libspectra_core.dylib (host).
+# Output: app/generated/
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CORE_ROOT="$(cd "${REPO_ROOT}" && cd "${SPECTRA:?set SPECTRA to a spectra-core checkout}" && pwd)"
+FFI_DIR="${CORE_ROOT}/ffi"
+CARGO_TARGET_DIR="${CORE_ROOT}/target"
+BINDGEN_MANIFEST="${CORE_ROOT}/tools/uniffi-bindgen/Cargo.toml"
+HOST_DYLIB="${CARGO_TARGET_DIR}/debug/libspectra_core.dylib"
+OUT_DIR="${REPO_ROOT}/app/generated"
+
+export PATH="${HOME}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+if [[ -f "${HOME}/.cargo/env" ]]; then source "${HOME}/.cargo/env"; fi
+
+echo "Building ffi crate (host)..."
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR}" cargo build --manifest-path "${FFI_DIR}/Cargo.toml"
+
+mkdir -p "${OUT_DIR}"
+echo "Generating Swift bindings..."
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR}" cargo run --manifest-path "${BINDGEN_MANIFEST}" \
+  -- generate --language swift --library "${HOST_DYLIB}" --out-dir "${OUT_DIR}"
+
+cp "${OUT_DIR}/spectra_coreFFI.modulemap" "${OUT_DIR}/module.modulemap"
+
+# Patch for Swift 6 MainActor isolation
+sed -i '' \
+  -e 's/@escaping UniffiRustFutureContinuationCallback/UniffiRustFutureContinuationCallback/g' \
+  -e 's/^fileprivate func uniffiFutureContinuationCallback/nonisolated fileprivate func uniffiFutureContinuationCallback/' \
+  "${OUT_DIR}/spectra_core.swift"
+
+echo "Swift bindings written to ${OUT_DIR}"
