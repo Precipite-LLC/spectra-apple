@@ -52,6 +52,7 @@ func resetImportForm() {
         let deletedWalletIDString = deletedWalletID.uuidString
         let deletedChainName = normalizedWalletChainName(walletPendingDeletion.selectedChain)
         deleteWalletSecrets(for: deletedWalletID)
+        WalletServiceBridge.shared.deleteWalletRelationalData(walletId: deletedWalletIDString)
         wallets.removeAll { $0.id == walletPendingDeletion.id }
         let hasRemainingWalletsOnDeletedChain = wallets.contains { normalizedWalletChainName($0.selectedChain) == deletedChainName }
         resetLargeMovementAlertBaseline()

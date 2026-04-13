@@ -48,7 +48,6 @@ struct SetupView: View {
         case advanced
     }
     @ObservedObject private var store: WalletStore
-    @ObservedObject private var flowState: WalletFlowState
     @ObservedObject var draft: WalletImportDraft
     private let copy = ImportFlowContent.current
     @Environment(\.colorScheme) private var colorScheme
@@ -69,7 +68,6 @@ struct SetupView: View {
     init(store: WalletStore, draft: WalletImportDraft) {
         _store = ObservedObject(wrappedValue: store)
         self.draft = draft
-        _flowState = ObservedObject(wrappedValue: store.flowState)
         _setupPage = State(initialValue: draft.isEditingWallet ? .details : .setupModeChoice)
         _customSeedPhraseWordCountInput = State(initialValue: String(draft.selectedSeedPhraseWordCount))
     }
@@ -157,28 +155,28 @@ struct SetupView: View {
                 && PrivateKeyHex.isLikely(draft.privateKeyInput)
                 && draft.unsupportedPrivateKeyChainNames.isEmpty
                 && draft.selectedChainNames.count == 1
-                && !flowState.isImportingWallet
+                && !store.isImportingWallet
         }
         let hasValidSeedPhrase = draft.seedPhraseWords.count == draft.selectedSeedPhraseWordCount
             && draft.seedPhraseValidationError == nil
             && draft.invalidSeedWords.isEmpty
             && draft.hasValidSeedPhraseChecksum
-        return hasChains && hasValidSeedPhrase && !flowState.isImportingWallet
+        return hasChains && hasValidSeedPhrase && !store.isImportingWallet
     }
     private var canContinueToBackupVerification: Bool {
         canContinueFromSecretStep
             && draft.walletPasswordValidationError == nil
-            && !flowState.isImportingWallet
+            && !store.isImportingWallet
     }
     private var canSubmitFromPasswordStep: Bool {
         draft.walletPasswordValidationError == nil
             && store.canImportWallet
-            && !flowState.isImportingWallet
+            && !store.isImportingWallet
     }
     private var canAdvanceFromDetailsPage: Bool {
-        if usesSeedPhraseFlow { return !draft.selectedChainNames.isEmpty && !flowState.isImportingWallet }
-        if usesWatchAddressesFlow { return !draft.selectedChainNames.isEmpty && !flowState.isImportingWallet }
-        return store.canImportWallet && !flowState.isImportingWallet
+        if usesSeedPhraseFlow { return !draft.selectedChainNames.isEmpty && !store.isImportingWallet }
+        if usesWatchAddressesFlow { return !draft.selectedChainNames.isEmpty && !store.isImportingWallet }
+        return store.canImportWallet && !store.isImportingWallet
     }
     private var primaryActionTitle: String {
         if isShowingSetupModeChoicePage { return localizedSetupString("import_flow.next") }
@@ -191,13 +189,13 @@ struct SetupView: View {
         return isWatchAddressesImportMode ? localizedSetupString("import_flow.watch_addresses") : localizedSetupString("import_flow.import_wallet")
     }
     private var isPrimaryActionEnabled: Bool {
-        if isShowingSetupModeChoicePage { return setupModeChoice != nil && !flowState.isImportingWallet }
+        if isShowingSetupModeChoicePage { return setupModeChoice != nil && !store.isImportingWallet }
         if isShowingDetailsPage && (usesSeedPhraseFlow || usesWatchAddressesFlow) { return canAdvanceFromDetailsPage }
         if isShowingAdvancedPage { return false }
         if isShowingSeedPhrasePage { return canContinueFromSecretStep }
         if isShowingPasswordPage && isCreateMode { return canContinueToBackupVerification }
         if isShowingPasswordPage { return canSubmitFromPasswordStep }
-        return store.canImportWallet && !flowState.isImportingWallet
+        return store.canImportWallet && !store.isImportingWallet
     }
     private var popularChainSelectionDescriptors: [SetupChainSelectionDescriptor] {
         Self.chainSelectionDescriptors.filter { Self.popularChainSelectionIDs.contains($0.id) }}
@@ -633,8 +631,8 @@ struct SetupView: View {
                         setupCard {
                             derivationAdvancedContent
                         }}
-                    if let importError = flowState.importError { Text(importError).font(.footnote).foregroundStyle(.red.opacity(0.9)) }
-                    if flowState.isImportingWallet {
+                    if let importError = store.importError { Text(importError).font(.footnote).foregroundStyle(.red.opacity(0.9)) }
+                    if store.isImportingWallet {
                         HStack(spacing: 10) {
                             ProgressView().tint(.white)
                             Text(localizedSetupString("import_flow.initializing_wallet_connections")).font(.footnote).foregroundStyle(Color.primary.opacity(0.8))

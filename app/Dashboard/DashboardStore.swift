@@ -2,24 +2,6 @@ import Foundation
 import SwiftUI
 import Combine
 extension WalletStore {
-    var cachedPinnedDashboardAssetSymbols: [String] {
-        get { dashboardState.pinnedAssetSymbols }
-        set { dashboardState.pinnedAssetSymbols = newValue }}
-    var cachedDashboardPinOptionBySymbol: [String: DashboardPinOption] {
-        get { dashboardState.pinOptionBySymbol }
-        set { dashboardState.pinOptionBySymbol = newValue }}
-    var cachedAvailableDashboardPinOptions: [DashboardPinOption] {
-        get { dashboardState.availablePinOptions }
-        set { dashboardState.availablePinOptions = newValue }}
-    var cachedDashboardAssetGroups: [DashboardAssetGroup] {
-        get { dashboardState.assetGroups }
-        set { dashboardState.assetGroups = newValue }}
-    var cachedDashboardRelevantPriceKeys: Set<String> {
-        get { dashboardState.relevantPriceKeys }
-        set { dashboardState.relevantPriceKeys = newValue }}
-    var cachedDashboardSupportedTokenEntriesBySymbol: [String: [TokenPreferenceEntry]] {
-        get { dashboardState.supportedTokenEntriesBySymbol }
-        set { dashboardState.supportedTokenEntriesBySymbol = newValue }}
     static let pinnedDashboardAssetSymbolsDefaultsKey = "dashboardPinnedAssetSymbols"
     private var defaultPinnedDashboardAssetSymbols: [String] { ["BTC", "ETH", "USDT", "USDC"] }
     private var dashboardPinPrototypes: [Coin] {

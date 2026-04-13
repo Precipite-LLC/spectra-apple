@@ -5,18 +5,12 @@ private func localizedSendString(_ key: String) -> String {
     AppLocalization.string(key)
 }
 struct SendView: View {
-    let store: WalletStore
-    @ObservedObject private var flowState: WalletFlowState
-    @ObservedObject private var sendState: WalletSendState
-    @ObservedObject private var runtimeState: WalletRuntimeState
+    @ObservedObject var store: WalletStore
     @State private var selectedAddressBookEntryID: String = ""
     @State private var isShowingQRScanner: Bool = false
     @State private var qrScannerErrorMessage: String?
     init(store: WalletStore) {
         self.store = store
-        _flowState = ObservedObject(wrappedValue: store.flowState)
-        _sendState = ObservedObject(wrappedValue: store.sendState)
-        _runtimeState = ObservedObject(wrappedValue: store.runtimeState)
     }
     private func localized(_ key: String) -> String { localizedSendString(key) }
     private var sendAdvancedModeBinding: Binding<Bool> {
@@ -50,53 +44,53 @@ struct SendView: View {
         Binding(get: { store.ethereumManualNonce }, set: { store.ethereumManualNonce = $0 })
     }
     private var isSendBusy: Bool {
-        sendState.isSendingBitcoin
-            || sendState.isSendingBitcoinCash
-            || sendState.isSendingBitcoinSV
-            || sendState.isSendingLitecoin
-            || sendState.isSendingEthereum
-            || sendState.isSendingDogecoin
-            || sendState.isSendingTron
-            || sendState.isSendingSolana
-            || sendState.isSendingXRP
-            || sendState.isSendingStellar
-            || sendState.isSendingMonero
-            || sendState.isSendingCardano
-            || sendState.isSendingSui
-            || sendState.isSendingAptos
-            || sendState.isSendingTON
-            || sendState.isSendingICP
-            || sendState.isSendingNear
-            || sendState.isSendingPolkadot
-            || runtimeState.isPreparingEthereumSend
-            || runtimeState.isPreparingDogecoinSend
-            || runtimeState.isPreparingTronSend
-            || runtimeState.isPreparingSolanaSend
-            || runtimeState.isPreparingXRPSend
-            || runtimeState.isPreparingStellarSend
-            || runtimeState.isPreparingMoneroSend
-            || runtimeState.isPreparingCardanoSend
-            || runtimeState.isPreparingSuiSend
-            || runtimeState.isPreparingAptosSend
-            || runtimeState.isPreparingTONSend
-            || runtimeState.isPreparingICPSend
-            || runtimeState.isPreparingNearSend
-            || runtimeState.isPreparingPolkadotSend
+        store.isSendingBitcoin
+            || store.isSendingBitcoinCash
+            || store.isSendingBitcoinSV
+            || store.isSendingLitecoin
+            || store.isSendingEthereum
+            || store.isSendingDogecoin
+            || store.isSendingTron
+            || store.isSendingSolana
+            || store.isSendingXRP
+            || store.isSendingStellar
+            || store.isSendingMonero
+            || store.isSendingCardano
+            || store.isSendingSui
+            || store.isSendingAptos
+            || store.isSendingTON
+            || store.isSendingICP
+            || store.isSendingNear
+            || store.isSendingPolkadot
+            || store.isPreparingEthereumSend
+            || store.isPreparingDogecoinSend
+            || store.isPreparingTronSend
+            || store.isPreparingSolanaSend
+            || store.isPreparingXRPSend
+            || store.isPreparingStellarSend
+            || store.isPreparingMoneroSend
+            || store.isPreparingCardanoSend
+            || store.isPreparingSuiSend
+            || store.isPreparingAptosSend
+            || store.isPreparingTONSend
+            || store.isPreparingICPSend
+            || store.isPreparingNearSend
+            || store.isPreparingPolkadotSend
     }
     private var selectedNetworkSendCoin: Coin? {
-        store.availableSendCoins(for: flowState.sendWalletID).first(where: { $0.holdingKey == flowState.sendHoldingKey })
+        store.availableSendCoins(for: store.sendWalletID).first(where: { $0.holdingKey == store.sendHoldingKey })
     }
     @ViewBuilder
     private var sendStatusSections: some View {
-        if let sendError = flowState.sendError {
+        if let sendError = store.sendError {
             sendDetailCard {
                 Text(sendError).font(.caption).foregroundStyle(.red)
             }}
-        if let sendVerificationNotice = flowState.sendVerificationNotice {
+        if let sendVerificationNotice = store.sendVerificationNotice {
             sendDetailCard(title: "Verification") {
-                Text(sendVerificationNotice).font(.caption).foregroundStyle(flowState.sendVerificationNoticeIsWarning ? .red : .orange)
+                Text(sendVerificationNotice).font(.caption).foregroundStyle(store.sendVerificationNoticeIsWarning ? .red : .orange)
             }}
-        if let lastSentTransaction = sendState.lastSentTransaction {
+        if let lastSentTransaction = store.lastSentTransaction {
             sendDetailCard(title: "Last Sent") {
                 Text("\(lastSentTransaction.symbol) sent to \(lastSentTransaction.addressPreviewText)").font(.subheadline)
                 HStack {
@@ -119,24 +113,24 @@ struct SendView: View {
                     ).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
                 }.disabled(!store.canSaveLastSentRecipientToAddressBook())
             }}
-        optionalSendingSection(sendState.isSendingBitcoin, "Broadcasting Bitcoin transaction...")
-        optionalSendingSection(sendState.isSendingBitcoinCash, "Broadcasting Bitcoin Cash transaction...")
-        optionalSendingSection(sendState.isSendingBitcoinSV, "Broadcasting Bitcoin SV transaction...")
-        optionalSendingSection(sendState.isSendingLitecoin, "Broadcasting Litecoin transaction...")
-        optionalSendingSection(sendState.isSendingEthereum, "Broadcasting \(store.selectedSendCoin?.chainName ?? "EVM") transaction...")
-        optionalSendingSection(sendState.isSendingDogecoin, "Broadcasting Dogecoin transaction...")
-        optionalSendingSection(sendState.isSendingTron, "Broadcasting Tron transaction...")
-        optionalSendingSection(sendState.isSendingSolana, "Broadcasting Solana transaction...")
-        optionalSendingSection(sendState.isSendingXRP, "Broadcasting XRP transaction...")
-        optionalSendingSection(sendState.isSendingStellar, "Broadcasting Stellar transaction...")
-        optionalSendingSection(sendState.isSendingMonero, "Broadcasting Monero transaction...")
-        optionalSendingSection(sendState.isSendingCardano, "Broadcasting Cardano transaction...")
-        optionalSendingSection(sendState.isSendingSui, "Broadcasting Sui transaction...")
-        optionalSendingSection(sendState.isSendingAptos, "Broadcasting Aptos transaction...")
-        optionalSendingSection(sendState.isSendingTON, "Broadcasting TON transaction...")
-        optionalSendingSection(sendState.isSendingICP, "Broadcasting Internet Computer transaction...")
-        optionalSendingSection(sendState.isSendingNear, "Broadcasting NEAR transaction...")
-        optionalSendingSection(sendState.isSendingPolkadot, "Broadcasting Polkadot transaction...")
+        optionalSendingSection(store.isSendingBitcoin, "Broadcasting Bitcoin transaction...")
+        optionalSendingSection(store.isSendingBitcoinCash, "Broadcasting Bitcoin Cash transaction...")
+        optionalSendingSection(store.isSendingBitcoinSV, "Broadcasting Bitcoin SV transaction...")
+        optionalSendingSection(store.isSendingLitecoin, "Broadcasting Litecoin transaction...")
+        optionalSendingSection(store.isSendingEthereum, "Broadcasting \(store.selectedSendCoin?.chainName ?? "EVM") transaction...")
+        optionalSendingSection(store.isSendingDogecoin, "Broadcasting Dogecoin transaction...")
+        optionalSendingSection(store.isSendingTron, "Broadcasting Tron transaction...")
+        optionalSendingSection(store.isSendingSolana, "Broadcasting Solana transaction...")
+        optionalSendingSection(store.isSendingXRP, "Broadcasting XRP transaction...")
+        optionalSendingSection(store.isSendingStellar, "Broadcasting Stellar transaction...")
+        optionalSendingSection(store.isSendingMonero, "Broadcasting Monero transaction...")
+        optionalSendingSection(store.isSendingCardano, "Broadcasting Cardano transaction...")
+        optionalSendingSection(store.isSendingSui, "Broadcasting Sui transaction...")
+        optionalSendingSection(store.isSendingAptos, "Broadcasting Aptos transaction...")
+        optionalSendingSection(store.isSendingTON, "Broadcasting TON transaction...")
+        optionalSendingSection(store.isSendingICP, "Broadcasting Internet Computer transaction...")
+        optionalSendingSection(store.isSendingNear, "Broadcasting NEAR transaction...")
+        optionalSendingSection(store.isSendingPolkadot, "Broadcasting Polkadot transaction...")
     }
     @ViewBuilder
     private func optionalSendingSection(_ isActive: Bool, _ message: String) -> some View {
@@ -212,7 +206,7 @@ struct SendView: View {
                 Picker("Fee Priority", selection: chainFeePriorityBinding(for: selectedCoin.chainName)) {
                     ForEach(ChainFeePriorityOption.allCases) { priority in Text(priority.displayName).tag(priority) }}.pickerStyle(.segmented)
                 Text("Spectra stores fee priority separately for each UTXO chain and applies it to live send previews for supported chains.").font(.caption).foregroundStyle(.secondary)
-                if selectedCoin.chainName == "Dogecoin", runtimeState.isPreparingDogecoinSend {
+                if selectedCoin.chainName == "Dogecoin", store.isPreparingDogecoinSend {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("Loading UTXOs and fee estimate...").font(.caption)
@@ -236,7 +230,7 @@ struct SendView: View {
                     TextField("Nonce", text: ethereumManualNonceBinding).keyboardType(.numberPad)
                     if let customEthereumNonceValidationError = store.customEthereumNonceValidationError { Text(customEthereumNonceValidationError).font(.caption).foregroundStyle(.red) }}
                 if selectedCoin.chainName == "Ethereum" {
-                    if runtimeState.isPreparingEthereumReplacementContext {
+                    if store.isPreparingEthereumReplacementContext {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Preparing replacement/cancel context...").font(.caption)
@@ -247,7 +241,7 @@ struct SendView: View {
                         Button("Cancel Pending Transaction") {
                             Task { await store.prepareEthereumCancelContext() }}}
                     if let ethereumReplacementNonceStateMessage = store.ethereumReplacementNonceStateMessage { Text(ethereumReplacementNonceStateMessage).font(.caption).foregroundStyle(.secondary) }}
-                if runtimeState.isPreparingEthereumSend {
+                if store.isPreparingEthereumSend {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("Loading nonce and fee estimate...").font(.caption)
@@ -263,41 +257,41 @@ struct SendView: View {
                 Text("Spectra signs and broadcasts supported \(selectedCoin.chainName) transfers. This preview is the live nonce and fee estimate for the transaction you are about to send.").font(.caption).foregroundStyle(.secondary)
             }}
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Tron", isPreparing: runtimeState.isPreparingTronSend, fee: store.tronSendPreview.map { ($0.estimatedNetworkFeeTRX, "TRX", "%.6f") }, footer: "Spectra signs and broadcasts Tron transfers in-app, including TRX and TRC-20 USDT.", extraCaption: selectedCoin?.symbol == "USDT" ? "USDT on Tron uses TRX for network fees. Keep a TRX balance for gas." : nil
+            for: selectedCoin, chainName: "Tron", isPreparing: store.isPreparingTronSend, fee: store.tronSendPreview.map { ($0.estimatedNetworkFeeTRX, "TRX", "%.6f") }, footer: "Spectra signs and broadcasts Tron transfers in-app, including TRX and TRC-20 USDT.", extraCaption: selectedCoin?.symbol == "USDT" ? "USDT on Tron uses TRX for network fees. Keep a TRX balance for gas." : nil
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "XRP Ledger", isPreparing: runtimeState.isPreparingXRPSend, fee: store.xrpSendPreview.map { ($0.estimatedNetworkFeeXRP, "XRP", "%.6f") }, footer: "Spectra signs and broadcasts XRP transfers in-app.", extraLines: store.xrpSendPreview.map { p in
+            for: selectedCoin, chainName: "XRP Ledger", isPreparing: store.isPreparingXRPSend, fee: store.xrpSendPreview.map { ($0.estimatedNetworkFeeXRP, "XRP", "%.6f") }, footer: "Spectra signs and broadcasts XRP transfers in-app.", extraLines: store.xrpSendPreview.map { p in
                 [p.sequence > 0 ? "Sequence: \(p.sequence)" : nil, p.lastLedgerSequence > 0 ? "Last Ledger Sequence: \(p.lastLedgerSequence)" : nil].compactMap { $0 }} ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Solana", isPreparing: runtimeState.isPreparingSolanaSend, fee: store.solanaSendPreview.map { ($0.estimatedNetworkFeeSOL, "SOL", "%.6f") }, footer: "Spectra signs and broadcasts Solana transfers in-app, including SOL and supported SPL assets.", extraCaption: selectedCoin?.symbol != "SOL" ? "Token transfers on Solana still use SOL for network fees." : nil
+            for: selectedCoin, chainName: "Solana", isPreparing: store.isPreparingSolanaSend, fee: store.solanaSendPreview.map { ($0.estimatedNetworkFeeSOL, "SOL", "%.6f") }, footer: "Spectra signs and broadcasts Solana transfers in-app, including SOL and supported SPL assets.", extraCaption: selectedCoin?.symbol != "SOL" ? "Token transfers on Solana still use SOL for network fees." : nil
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Cardano", isPreparing: runtimeState.isPreparingCardanoSend, fee: store.cardanoSendPreview.map { ($0.estimatedNetworkFeeADA, "ADA", "%.6f") }, footer: "Spectra signs and broadcasts ADA transfers in-app.", extraLines: store.cardanoSendPreview.map { p in p.ttlSlot > 0 ? ["TTL Slot: \(p.ttlSlot)"] : [] } ?? []
+            for: selectedCoin, chainName: "Cardano", isPreparing: store.isPreparingCardanoSend, fee: store.cardanoSendPreview.map { ($0.estimatedNetworkFeeADA, "ADA", "%.6f") }, footer: "Spectra signs and broadcasts ADA transfers in-app.", extraLines: store.cardanoSendPreview.map { p in p.ttlSlot > 0 ? ["TTL Slot: \(p.ttlSlot)"] : [] } ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Monero", isPreparing: runtimeState.isPreparingMoneroSend, fee: store.moneroSendPreview.map { ($0.estimatedNetworkFeeXMR, "XMR", "%.6f") }, footer: "Spectra prepares Monero sends in-app using the configured backend fee quote.", extraLines: store.moneroSendPreview.map { ["Priority: \($0.priorityLabel)"] } ?? []
+            for: selectedCoin, chainName: "Monero", isPreparing: store.isPreparingMoneroSend, fee: store.moneroSendPreview.map { ($0.estimatedNetworkFeeXMR, "XMR", "%.6f") }, footer: "Spectra prepares Monero sends in-app using the configured backend fee quote.", extraLines: store.moneroSendPreview.map { ["Priority: \($0.priorityLabel)"] } ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "NEAR", isPreparing: runtimeState.isPreparingNearSend, fee: store.nearSendPreview.map { ($0.estimatedNetworkFeeNEAR, "NEAR", "%.6f") }, footer: "Spectra signs and broadcasts NEAR transfers in-app."
+            for: selectedCoin, chainName: "NEAR", isPreparing: store.isPreparingNearSend, fee: store.nearSendPreview.map { ($0.estimatedNetworkFeeNEAR, "NEAR", "%.6f") }, footer: "Spectra signs and broadcasts NEAR transfers in-app."
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Polkadot", isPreparing: runtimeState.isPreparingPolkadotSend, fee: store.polkadotSendPreview.map { ($0.estimatedNetworkFeeDOT, "DOT", "%.6f") }, footer: "Spectra signs and broadcasts Polkadot transfers in-app."
+            for: selectedCoin, chainName: "Polkadot", isPreparing: store.isPreparingPolkadotSend, fee: store.polkadotSendPreview.map { ($0.estimatedNetworkFeeDOT, "DOT", "%.6f") }, footer: "Spectra signs and broadcasts Polkadot transfers in-app."
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Stellar", isPreparing: runtimeState.isPreparingStellarSend, fee: store.stellarSendPreview.map { ($0.estimatedNetworkFeeXLM, "XLM", "%.7f") }, footer: "Spectra signs and broadcasts Stellar payments in-app.", extraLines: store.stellarSendPreview.map { p in p.sequence > 0 ? ["Sequence: \(p.sequence)"] : [] } ?? []
+            for: selectedCoin, chainName: "Stellar", isPreparing: store.isPreparingStellarSend, fee: store.stellarSendPreview.map { ($0.estimatedNetworkFeeXLM, "XLM", "%.7f") }, footer: "Spectra signs and broadcasts Stellar payments in-app.", extraLines: store.stellarSendPreview.map { p in p.sequence > 0 ? ["Sequence: \(p.sequence)"] : [] } ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Internet Computer", isPreparing: runtimeState.isPreparingICPSend, fee: store.icpSendPreview.map { ($0.estimatedNetworkFeeICP, "ICP", "%.8f") }, footer: "Spectra signs and broadcasts ICP transfers in-app."
+            for: selectedCoin, chainName: "Internet Computer", isPreparing: store.isPreparingICPSend, fee: store.icpSendPreview.map { ($0.estimatedNetworkFeeICP, "ICP", "%.8f") }, footer: "Spectra signs and broadcasts ICP transfers in-app."
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Sui", isPreparing: runtimeState.isPreparingSuiSend, fee: store.suiSendPreview.map { ($0.estimatedNetworkFeeSUI, "SUI", "%.6f") }, footer: "Spectra signs and broadcasts Sui transfers in-app.", extraLines: store.suiSendPreview.map { ["Gas Budget: \($0.gasBudgetMist) MIST", "Reference Gas Price: \($0.referenceGasPrice)"] } ?? []
+            for: selectedCoin, chainName: "Sui", isPreparing: store.isPreparingSuiSend, fee: store.suiSendPreview.map { ($0.estimatedNetworkFeeSUI, "SUI", "%.6f") }, footer: "Spectra signs and broadcasts Sui transfers in-app.", extraLines: store.suiSendPreview.map { ["Gas Budget: \($0.gasBudgetMist) MIST", "Reference Gas Price: \($0.referenceGasPrice)"] } ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "Aptos", isPreparing: runtimeState.isPreparingAptosSend, fee: store.aptosSendPreview.map { ($0.estimatedNetworkFeeAPT, "APT", "%.6f") }, footer: "Spectra signs and broadcasts Aptos transfers in-app.", extraLines: store.aptosSendPreview.map { ["Max Gas Amount: \($0.maxGasAmount)", "Gas Unit Price: \($0.gasUnitPriceOctas) octas"] } ?? []
+            for: selectedCoin, chainName: "Aptos", isPreparing: store.isPreparingAptosSend, fee: store.aptosSendPreview.map { ($0.estimatedNetworkFeeAPT, "APT", "%.6f") }, footer: "Spectra signs and broadcasts Aptos transfers in-app.", extraLines: store.aptosSendPreview.map { ["Max Gas Amount: \($0.maxGasAmount)", "Gas Unit Price: \($0.gasUnitPriceOctas) octas"] } ?? []
         )
         simpleSendNetworkSection(
-            for: selectedCoin, chainName: "TON", isPreparing: runtimeState.isPreparingTONSend, fee: store.tonSendPreview.map { ($0.estimatedNetworkFeeTON, "TON", "%.6f") }, footer: "Spectra signs and broadcasts TON transfers in-app.", extraLines: store.tonSendPreview.map { ["Sequence Number: \($0.sequenceNumber)"] } ?? []
+            for: selectedCoin, chainName: "TON", isPreparing: store.isPreparingTONSend, fee: store.tonSendPreview.map { ($0.estimatedNetworkFeeTON, "TON", "%.6f") }, footer: "Spectra signs and broadcasts TON transfers in-app.", extraLines: store.tonSendPreview.map { ["Sequence Number: \($0.sequenceNumber)"] } ?? []
         )
         if let selectedCoin { sendPreviewDetailsSection(for: selectedCoin) }}
     @ViewBuilder
@@ -326,7 +320,7 @@ struct SendView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     SendPrimarySectionsView(
-                        store: store, flowState: flowState, selectedAddressBookEntryID: $selectedAddressBookEntryID, isShowingQRScanner: $isShowingQRScanner, qrScannerErrorMessage: $qrScannerErrorMessage
+                        store: store, selectedAddressBookEntryID: $selectedAddressBookEntryID, isShowingQRScanner: $isShowingQRScanner, qrScannerErrorMessage: $qrScannerErrorMessage
                     )
                     if hasNetworkSendSections(for: selectedCoin) {
                         VStack(alignment: .leading, spacing: 18) { networkSendSections(selectedCoin: selectedCoin) }.padding(18).spectraBubbleFill().glassEffect(.regular.tint(.white.opacity(0.028)), in: .rect(cornerRadius: 24))
@@ -336,7 +330,7 @@ struct SendView: View {
             }.navigationTitle("Send").sheet(isPresented: $isShowingQRScanner) {
                 SendQRScannerSheet { payload in applyScannedRecipientPayload(payload) }}.alert("QR Scanner", isPresented: qrScannerAlertBinding) {
                 Button("OK", role: .cancel) {}} message: {
-                if let qrScannerErrorMessage { Text(verbatim: qrScannerErrorMessage) }}.onChange(of: flowState.sendHoldingKey) { _, _ in
+                if let qrScannerErrorMessage { Text(verbatim: qrScannerErrorMessage) }}.onChange(of: store.sendHoldingKey) { _, _ in
                 selectedAddressBookEntryID = ""
             }.toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -442,7 +436,6 @@ struct SendView: View {
 }
 private struct SendPrimarySectionsView: View {
     let store: WalletStore
-    @ObservedObject var flowState: WalletFlowState
     @Binding var selectedAddressBookEntryID: String
     @Binding var isShowingQRScanner: Bool
     @Binding var qrScannerErrorMessage: String?
@@ -457,11 +450,11 @@ private struct SendPrimarySectionsView: View {
     }
     private var presentation: Presentation {
         let sendWallets = store.sendEnabledWallets
-        let selectedWallet = sendWallets.first(where: { $0.id.uuidString == flowState.sendWalletID })
-        let availableSendCoins = store.availableSendCoins(for: flowState.sendWalletID)
-        let selectedCoin = availableSendCoins.first(where: { $0.holdingKey == flowState.sendHoldingKey })
+        let selectedWallet = sendWallets.first(where: { $0.id.uuidString == store.sendWalletID })
+        let availableSendCoins = store.availableSendCoins(for: store.sendWalletID)
+        let selectedCoin = availableSendCoins.first(where: { $0.holdingKey == store.sendHoldingKey })
         let selectedCoinAmountText = selectedCoin.map { store.formattedAssetAmount($0.amount, symbol: $0.symbol, chainName: $0.chainName) }
-        let sendAmount = Double(flowState.sendAmount) ?? 0
+        let sendAmount = Double(store.sendAmount) ?? 0
         let selectedCoinApproximateFiatText: String?
         if let selectedCoin, !sendAmount.isZero { selectedCoinApproximateFiatText = store.formattedFiatAmount(fromNative: sendAmount, symbol: selectedCoin.symbol) } else { selectedCoinApproximateFiatText = nil }
         return Presentation(
@@ -505,7 +498,7 @@ private struct SendPrimarySectionsView: View {
         sendDetailCard(title: "Wallet & Asset") {
             VStack(alignment: .leading, spacing: 12) {
                 Picker("Wallet", selection: store.sendWalletIDBinding) {
-                    ForEach(presentation.sendWallets) { wallet in Text(wallet.name).tag(wallet.id.uuidString) }}.onChange(of: flowState.sendWalletID) { _, _ in
+                    ForEach(presentation.sendWallets) { wallet in Text(wallet.name).tag(wallet.id.uuidString) }}.onChange(of: store.sendWalletID) { _, _ in
                     store.syncSendAssetSelection()
                 }
                 Picker("Asset", selection: store.sendHoldingKeyBinding) {
@@ -539,13 +532,13 @@ private struct SendPrimarySectionsView: View {
                     }.buttonStyle(.glass).accessibilityLabel("Scan QR Code")
                 }
                 if let qrScannerErrorMessage { Text(qrScannerErrorMessage).font(.caption).foregroundStyle(.orange) }
-                if flowState.isCheckingSendDestinationBalance {
+                if store.isCheckingSendDestinationBalance {
                     HStack(spacing: 8) {
                         ProgressView()
                         Text("Checking destination on-chain balance...").font(.caption).foregroundStyle(.secondary)
                     }}
-                if let sendDestinationRiskWarning = flowState.sendDestinationRiskWarning { Text(sendDestinationRiskWarning).font(.caption).foregroundStyle(.orange) }
-                if let sendDestinationInfoMessage = flowState.sendDestinationInfoMessage { Text(sendDestinationInfoMessage).font(.caption).foregroundStyle(.secondary) }}}}
+                if let sendDestinationRiskWarning = store.sendDestinationRiskWarning { Text(sendDestinationRiskWarning).font(.caption).foregroundStyle(.orange) }
+                if let sendDestinationInfoMessage = store.sendDestinationInfoMessage { Text(sendDestinationInfoMessage).font(.caption).foregroundStyle(.secondary) }}}}
     private var amountSection: some View {
         sendDetailCard(title: "Amount") {
             VStack(alignment: .leading, spacing: 12) {

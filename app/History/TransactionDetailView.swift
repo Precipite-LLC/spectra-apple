@@ -2,9 +2,7 @@ import Foundation
 import SwiftUI
 import UIKit
 struct HistoryDetailView: View {
-    let store: WalletStore
-    @ObservedObject private var portfolioState: WalletPortfolioState
-    @ObservedObject private var transactionState: WalletTransactionState
+    @ObservedObject var store: WalletStore
     let transaction: TransactionRecord
     @State private var didCopyAddress = false
     @State private var ethereumReplacementMessage: String?
@@ -13,8 +11,6 @@ struct HistoryDetailView: View {
     init(store: WalletStore, transaction: TransactionRecord) {
         self.store = store
         self.transaction = transaction
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
-        _transactionState = ObservedObject(wrappedValue: store.transactionState)
     }
     private var displayedTransaction: TransactionRecord { liveTransaction ?? transaction }
     private var ownedAddresses: Set<String> { liveOwnedAddresses }
@@ -134,9 +130,9 @@ struct HistoryDetailView: View {
                         }}}.padding(20)
             }}.navigationTitle("Transaction").navigationBarTitleDisplayMode(.inline).onAppear {
             rebuildDisplayedTransactionState()
-        }.onChange(of: transactionState.transactionRevision) { _, _ in
+        }.onChange(of: store.transactionRevision) { _, _ in
             rebuildDisplayedTransactionState()
-        }.onChange(of: portfolioState.walletsRevision) { _, _ in
+        }.onChange(of: store.walletsRevision) { _, _ in
             rebuildDisplayedTransactionState()
         }}
     private var statusChip: some View {
@@ -195,7 +191,7 @@ struct HistoryDetailView: View {
         return ownedAddresses.contains(normalized)
     }
     private func rebuildDisplayedTransactionState() {
-        let resolvedTransaction = transactionState.transactions.first(where: { $0.id == transaction.id }) ?? transaction
+        let resolvedTransaction = store.transactions.first(where: { $0.id == transaction.id }) ?? transaction
         liveTransaction = resolvedTransaction
         guard let walletID = resolvedTransaction.walletID else {
             liveOwnedAddresses = []

@@ -11,10 +11,7 @@ private func dashboardConfigButtonLabel() -> some View {
     Image(systemName: "slider.horizontal.3").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary.opacity(0.78)).frame(width: 30, height: 30).background(Circle().fill(.white.opacity(0.14)))
 }
 struct DashboardView: View {
-    let store: WalletStore
-    @ObservedObject private var dashboardState: WalletDashboardState
-    @ObservedObject private var portfolioState: WalletPortfolioState
-    @ObservedObject private var flowState: WalletFlowState
+    @ObservedObject var store: WalletStore
     @StateObject private var refreshSignal: ViewRefreshSignal
     @State private var dashboardPage: DashboardPage = .assets
     @State private var isShowingPinnedAssetsSheet = false
@@ -24,16 +21,13 @@ struct DashboardView: View {
     @State private var isShowingAddWalletPage: Bool = false
     init(store: WalletStore) {
         self.store = store
-        _dashboardState = ObservedObject(wrappedValue: store.dashboardState)
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
-        _flowState = ObservedObject(wrappedValue: store.flowState)
         _refreshSignal = StateObject(
-            wrappedValue: ViewRefreshSignal([ store.dashboardState.objectWillChange.asVoidSignal(), store.portfolioState.objectWillChange.asVoidSignal(), store.flowState.objectWillChange.asVoidSignal(), store.$hideBalances.asVoidSignal(), store.$quoteRefreshError.asVoidSignal(), store.$fiatRatesRefreshError.asVoidSignal()
+            wrappedValue: ViewRefreshSignal([ store.objectWillChange.asVoidSignal(), store.$hideBalances.asVoidSignal(), store.$quoteRefreshError.asVoidSignal(), store.$fiatRatesRefreshError.asVoidSignal()
             ])
         )
     }
     private var deleteWalletMessage: String {
-        guard let pendingWallet = flowState.walletPendingDeletion else { return "" }
+        guard let pendingWallet = store.walletPendingDeletion else { return "" }
         if store.isWatchOnlyWallet(pendingWallet) { return localizedDashboardString("You can't recover this wallet after deletion until you still have this address.") }
         return localizedDashboardString("Please take note of your seed phrase because you can't recover this wallet after deletion.")
     }
@@ -65,32 +59,32 @@ struct DashboardView: View {
                     } label: { Image(systemName: "plus") }}}.navigationDestination(isPresented: $isShowingAddWalletPage) {
                 AddWalletEntryView(store: store)
             }.navigationDestination(isPresented: Binding(
-                get: { flowState.isShowingWalletImporter && flowState.editingWalletID == nil }, set: { isPresented in
-                    if !isPresented { flowState.isShowingWalletImporter = false }}
+                get: { store.isShowingWalletImporter && store.editingWalletID == nil }, set: { isPresented in
+                    if !isPresented { store.isShowingWalletImporter = false }}
             )) {
                 SetupView(store: store, draft: store.importDraft)
             }.navigationDestination(isPresented: Binding(
                 get: { selectedWallet != nil }, set: { isPresented in
                     if !isPresented { selectedWalletID = nil }}
             )) {
-                if let selectedWallet { WalletDetailView(store: store, wallet: selectedWallet) }}.navigationDestination(item: $selectedAssetGroup) { assetGroup in AssetGroupDetailView(store: store, assetGroup: assetGroup) }.navigationDestination(isPresented: Binding(get: { flowState.isShowingSendSheet }, set: { flowState.isShowingSendSheet = $0 })) {
+                if let selectedWallet { WalletDetailView(store: store, wallet: selectedWallet) }}.navigationDestination(item: $selectedAssetGroup) { assetGroup in AssetGroupDetailView(store: store, assetGroup: assetGroup) }.navigationDestination(isPresented: Binding(get: { store.isShowingSendSheet }, set: { store.isShowingSendSheet = $0 })) {
                 SendView(store: store)
-            }.navigationDestination(isPresented: Binding(get: { flowState.isShowingReceiveSheet }, set: { flowState.isShowingReceiveSheet = $0 })) {
+            }.navigationDestination(isPresented: Binding(get: { store.isShowingReceiveSheet }, set: { store.isShowingReceiveSheet = $0 })) {
                 ReceiveView(store: store)
             }.alert("Delete Wallet?", isPresented: Binding(
-                get: { flowState.walletPendingDeletion != nil }, set: { isPresented in
-                    if !isPresented { flowState.walletPendingDeletion = nil }}
+                get: { store.walletPendingDeletion != nil }, set: { isPresented in
+                    if !isPresented { store.walletPendingDeletion = nil }}
             )) {
                 Button("Delete", role: .destructive) {
                     Task {
                         await store.deletePendingWallet()
                     }}
                 Button("Cancel", role: .cancel) {
-                    flowState.walletPendingDeletion = nil
+                    store.walletPendingDeletion = nil
                 }} message: {
                 Text(deleteWalletMessage)
-            }.onChange(of: portfolioState.walletsRevision) { _, _ in
-                let walletCount = portfolioState.wallets.count
+            }.onChange(of: store.walletsRevision) { _, _ in
+                let walletCount = store.wallets.count
                 if walletCount == 0 { walletPageIndex = 0 } else if walletPageIndex >= walletCount { walletPageIndex = walletCount - 1 }}}}
     private var portfolioHeader: some View {
         HStack {
@@ -108,7 +102,7 @@ struct DashboardView: View {
                 } label: {
                     Image(systemName: "chevron.right.circle.fill").font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.88))
                 }.buttonStyle(.plain)
-                Text(localizedFormat("%lld in total", portfolioState.includedPortfolioWallets.count)).font(.caption2).foregroundStyle(Color.primary.opacity(0.72))
+                Text(localizedFormat("%lld in total", store.cachedIncludedPortfolioWallets.count)).font(.caption2).foregroundStyle(Color.primary.opacity(0.72))
             }}.padding(20).spectraBubbleFill().glassEffect(.regular.tint(.white.opacity(0.033)), in: .rect(cornerRadius: 30)).padding(.top, 12)
     }
     private var noticeToolbarLabel: some View {
@@ -148,13 +142,13 @@ struct DashboardView: View {
     }
     private var walletsSectionContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if portfolioState.wallets.isEmpty {
+            if store.wallets.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No wallets yet").font(.headline).foregroundStyle(Color.primary)
                     Text("Tap the + button in the top right to add your first wallet.").font(.subheadline).foregroundStyle(Color.primary.opacity(0.76))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(16).glassEffect(.regular.tint(.white.opacity(0.025)), in: .rect(cornerRadius: 24))
             } else {
-                let wallets = portfolioState.wallets
+                let wallets = store.wallets
                 let safePageIndex = min(max(walletPageIndex, 0), max(wallets.count - 1, 0))
                 TabView(selection: Binding(get: { safePageIndex }, set: { walletPageIndex = $0 })) {
                     ForEach(Array(wallets.enumerated()), id: \.element.id) { index, wallet in
@@ -200,7 +194,7 @@ struct DashboardView: View {
                         }}}}.sheet(isPresented: $isShowingPinnedAssetsSheet) {
             PinnedAssetsView(store: store)
         }}
-    private var visiblePortfolio: [DashboardAssetGroup] { dashboardState.assetGroups }
+    private var visiblePortfolio: [DashboardAssetGroup] { store.cachedDashboardAssetGroups }
     private var visibleAssetPresentations: [DashboardAssetRowPresentation] {
         visiblePortfolio.map { assetGroup in
             DashboardAssetRowPresentation(
@@ -215,7 +209,7 @@ struct DashboardView: View {
     private var dashboardContentTransition: AnyTransition { .opacity }
     private var dashboardCardTitle: String { dashboardPage == .assets ? "My Assets" : "My Wallets" }
     private var dashboardCardSymbol: String { dashboardPage == .assets ? "bitcoinsign.circle" : "wallet.pass" }
-    private var dashboardCardCountText: String { dashboardPage == .assets ? "\(visiblePortfolio.count)" : "\(portfolioState.wallets.count)" }
+    private var dashboardCardCountText: String { dashboardPage == .assets ? "\(visiblePortfolio.count)" : "\(store.wallets.count)" }
     private var dashboardConfigMenu: some View {
         Menu {
             Picker("Dashboard Section", selection: $dashboardPage) {
@@ -357,15 +351,9 @@ enum DashboardAssetIdentity {
     }
 }
 struct AssetGroupDetailView: View {
-    let store: WalletStore
-    @ObservedObject private var dashboardState: WalletDashboardState
+    @ObservedObject var store: WalletStore
     let assetGroup: DashboardAssetGroup
-    init(store: WalletStore, assetGroup: DashboardAssetGroup) {
-        self.store = store
-        self.assetGroup = assetGroup
-        _dashboardState = ObservedObject(wrappedValue: store.dashboardState)
-    }
-    private var supportedTokenEntries: [TokenPreferenceEntry] { dashboardState.supportedTokenEntriesBySymbol[assetGroup.symbol.uppercased()] ?? [] }
+    private var supportedTokenEntries: [TokenPreferenceEntry] { store.cachedDashboardSupportedTokenEntriesBySymbol[assetGroup.symbol.uppercased()] ?? [] }
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
@@ -417,15 +405,9 @@ struct AssetGroupDetailView: View {
                     }}}}}
 }
 struct AssetContractsDetailView: View {
-    let store: WalletStore
-    @ObservedObject private var dashboardState: WalletDashboardState
+    @ObservedObject var store: WalletStore
     let assetGroup: DashboardAssetGroup
-    init(store: WalletStore, assetGroup: DashboardAssetGroup) {
-        self.store = store
-        self.assetGroup = assetGroup
-        _dashboardState = ObservedObject(wrappedValue: store.dashboardState)
-    }
-    private var supportedTokenEntries: [TokenPreferenceEntry] { dashboardState.supportedTokenEntriesBySymbol[assetGroup.symbol.uppercased()] ?? [] }
+    private var supportedTokenEntries: [TokenPreferenceEntry] { store.cachedDashboardSupportedTokenEntriesBySymbol[assetGroup.symbol.uppercased()] ?? [] }
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
@@ -460,17 +442,12 @@ struct AssetContractsDetailView: View {
     }
 }
 struct PinnedAssetsView: View {
-    let store: WalletStore
-    @ObservedObject private var dashboardState: WalletDashboardState
+    @ObservedObject var store: WalletStore
     @Environment(\.dismiss) private var dismiss
     @State private var searchText: String = ""
-    init(store: WalletStore) {
-        self.store = store
-        _dashboardState = ObservedObject(wrappedValue: store.dashboardState)
-    }
     private var filteredOptions: [DashboardPinOption] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let allOptions = dashboardState.availablePinOptions
+        let allOptions = store.cachedAvailableDashboardPinOptions
         guard !query.isEmpty else { return allOptions }
         return allOptions.filter { option in option.symbol.localizedCaseInsensitiveContains(query) || option.name.localizedCaseInsensitiveContains(query) || option.subtitle.localizedCaseInsensitiveContains(query) }}
     var body: some View {
@@ -502,16 +479,11 @@ struct PinnedAssetsView: View {
     }
 }
 struct PortfolioWalletSelectionView: View {
-    let store: WalletStore
-    @ObservedObject private var portfolioState: WalletPortfolioState
-    init(store: WalletStore) {
-        self.store = store
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
-    }
+    @ObservedObject var store: WalletStore
     var body: some View {
         List {
             Section {
-                ForEach(portfolioState.wallets) { wallet in
+                ForEach(store.wallets) { wallet in
                     Toggle(isOn: binding(for: wallet.id)) {
                         PortfolioWalletToggleRowView(store: store, wallet: wallet)
                     }}} header: {
@@ -523,7 +495,7 @@ struct PortfolioWalletSelectionView: View {
     private func binding(for walletID: UUID) -> Binding<Bool> {
         Binding(
             get: {
-                portfolioState.wallets.first(where: { $0.id == walletID })?.includeInPortfolioTotal ?? true
+                store.wallets.first(where: { $0.id == walletID })?.includeInPortfolioTotal ?? true
             }, set: { isIncluded in store.setPortfolioInclusion(isIncluded, for: walletID) }
         )
     }

@@ -229,3 +229,100 @@ struct PolkadotSendPreview: Equatable {
     let usesChangeOutput: Bool?
     let maxSendable: Double
 }
+
+// MARK: - UTXO engine types (moved from Send/Engines/UTXOEngineTypes.swift)
+
+enum BitcoinFeePriority: String, CaseIterable, Identifiable {
+    case economy
+    case normal
+    case priority
+    var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .economy:  return "Economy"
+        case .normal:   return "Normal"
+        case .priority: return "Priority"
+        }}
+}
+struct BitcoinSendPreview: Equatable {
+    let estimatedFeeRateSatVb: UInt64
+    let estimatedNetworkFeeBTC: Double
+    let feeRateDescription: String?
+    let spendableBalance: Double?
+    let estimatedTransactionBytes: Int?
+    let selectedInputCount: Int?
+    let usesChangeOutput: Bool?
+    let maxSendable: Double?
+}
+struct BitcoinSendResult: Equatable {
+    let transactionHash: String
+    let rawTransactionHex: String
+    let verificationStatus: SendBroadcastVerificationStatus
+}
+enum DogecoinFeePriority: String, CaseIterable, Equatable {
+    case economy
+    case normal
+    case priority
+}
+struct DogecoinSendPreview: Equatable {
+    let spendableBalanceDOGE: Double
+    let requestedAmountDOGE: Double
+    let estimatedNetworkFeeDOGE: Double
+    let estimatedFeeRateDOGEPerKB: Double
+    let estimatedTransactionBytes: Int
+    let selectedInputCount: Int
+    let usesChangeOutput: Bool
+    let feePriority: DogecoinFeePriority
+    let maxSendableDOGE: Double
+    let spendableBalance: Double
+    let feeRateDescription: String?
+    let maxSendable: Double
+}
+enum LitecoinChangeStrategy: String, CaseIterable, Identifiable {
+    case derivedChange
+    case reuseSourceAddress
+    var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .derivedChange:      return "Derived change address"
+        case .reuseSourceAddress: return "Reuse source address"
+        }}
+}
+enum SolanaDerivationPreference {
+    case standard
+    case legacy
+}
+
+// MARK: - EVM address utilities (moved from Send/Engines/EVM/)
+
+enum EthereumWalletEngineError: LocalizedError {
+    case invalidAddress
+    case invalidResponse
+    case rpcFailure(String)
+    var errorDescription: String? {
+        switch self {
+        case .invalidAddress: return "Invalid EVM address."
+        case .invalidResponse: return "Unexpected response from EVM provider."
+        case .rpcFailure(let detail): return detail
+        }}
+}
+func normalizeEVMAddress(_ address: String) -> String {
+    address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+}
+func isValidEVMAddress(_ address: String) -> Bool {
+    let normalized = normalizeEVMAddress(address)
+    guard normalized.count == 42, normalized.hasPrefix("0x") else { return false }
+    return normalized.dropFirst(2).allSatisfy(\.isHexDigit)
+}
+func validateEVMAddress(_ address: String) throws -> String {
+    let normalized = normalizeEVMAddress(address)
+    guard isValidEVMAddress(normalized) else { throw EthereumWalletEngineError.invalidAddress }
+    return normalized
+}
+func receiveEVMAddress(for address: String) throws -> String {
+    try validateEVMAddress(address)
+}
+func evmHasContractCode(_ code: String) -> Bool {
+    let normalized = code.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    return normalized != "0x" && normalized != "0x0"
+}

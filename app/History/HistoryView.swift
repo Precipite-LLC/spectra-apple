@@ -22,9 +22,7 @@ private struct HistoryPresentationSection: Identifiable {
     var id: String { title }
 }
 struct HistoryView: View {
-    let store: WalletStore
-    @ObservedObject private var portfolioState: WalletPortfolioState
-    @ObservedObject private var transactionState: WalletTransactionState
+    @ObservedObject var store: WalletStore
     @State private var selectedFilter: HistoryFilter = .all
     @State private var selectedSortOrder: HistorySortOrder = .newest
     @State private var selectedWalletID: UUID?
@@ -37,8 +35,6 @@ struct HistoryView: View {
     private let entriesPerPage = 10
     init(store: WalletStore) {
         self.store = store
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
-        _transactionState = ObservedObject(wrappedValue: store.transactionState)
     }
     var body: some View {
         NavigationStack {
@@ -86,11 +82,11 @@ struct HistoryView: View {
                         proxy.scrollTo("history-top", anchor: .top)
                     }}}.navigationTitle(localizedHistoryString("History")).navigationBarTitleDisplayMode(.inline).onAppear {
                 rebuildVisibleTransactions(resetPaging: true)
-            }.onChange(of: transactionState.transactionRevision) { _, _ in
+            }.onChange(of: store.transactionRevision) { _, _ in
                 rebuildVisibleTransactions()
-            }.onChange(of: transactionState.normalizedHistoryRevision) { _, _ in
+            }.onChange(of: store.normalizedHistoryRevision) { _, _ in
                 rebuildVisibleTransactions()
-            }.onChange(of: portfolioState.walletsRevision) { _, _ in
+            }.onChange(of: store.walletsRevision) { _, _ in
                 rebuildVisibleTransactions()
             }.onChange(of: selectedFilter) { _, _ in
                 rebuildVisibleTransactions(resetPaging: true)
@@ -111,7 +107,7 @@ struct HistoryView: View {
                 Menu {
                     Picker(localizedHistoryString("Wallet"), selection: $selectedWalletID) {
                         Text(localizedHistoryString("All Wallets")).tag(Optional<UUID>.none)
-                        ForEach(portfolioState.wallets) { wallet in Text(wallet.name).tag(Optional(wallet.id)) }}} label: {
+                        ForEach(store.wallets) { wallet in Text(wallet.name).tag(Optional(wallet.id)) }}} label: {
                     filterCapsuleLabel(
                         title: localizedHistoryString("Wallet"), value: selectedWalletName, systemImage: "wallet.pass"
                     )
@@ -179,9 +175,9 @@ struct HistoryView: View {
     private func rebuildVisibleTransactions(resetPaging: Bool = false) {
         let trimmedQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let rebuiltTransactions: [TransactionRecord]
-        if portfolioState.wallets.isEmpty { rebuiltTransactions = [] } else {
+        if store.wallets.isEmpty { rebuiltTransactions = [] } else {
             let transactionByID = store.cachedTransactionByID
-            let filteredTransactions: [TransactionRecord] = transactionState.normalizedHistoryIndex.compactMap { entry in
+            let filteredTransactions: [TransactionRecord] = store.normalizedHistoryIndex.compactMap { entry in
                 guard let transaction = transactionByID[entry.transactionID] else { return nil }
                 if let selectedWalletID, transaction.walletID != selectedWalletID { return nil }
                 switch selectedFilter {
@@ -255,13 +251,13 @@ struct HistoryView: View {
         }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity).glassEffect(.regular.tint(.white.opacity(0.028)), in: .capsule)
     }
     private var emptyStateTitle: String {
-        transactionState.normalizedHistoryIndex.isEmpty
+        store.normalizedHistoryIndex.isEmpty
             ? localizedHistoryString("No activity yet")
             : localizedHistoryString("No matches found")
     }
     private var emptyStateMessage: String {
-        if portfolioState.wallets.isEmpty { return localizedHistoryString("No wallets are currently loaded. Import a wallet to view activity.") }
-        if transactionState.normalizedHistoryIndex.isEmpty { return localizedHistoryString("Send funds or receive funds to build a persistent transaction log.") }
+        if store.wallets.isEmpty { return localizedHistoryString("No wallets are currently loaded. Import a wallet to view activity.") }
+        if store.normalizedHistoryIndex.isEmpty { return localizedHistoryString("Send funds or receive funds to build a persistent transaction log.") }
         return localizedHistoryString("Try a different filter or search term.")
     }
     private var selectedWalletName: String {

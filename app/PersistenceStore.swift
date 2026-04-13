@@ -70,11 +70,11 @@ extension WalletStore {
                 guard let walletUUID = UUID(uuidString: rec.walletId), !rec.address.isEmpty else { continue }
                 if rec.chainName == "Dogecoin" {
                     dogeMap[rec.address] = DogecoinOwnedAddressRecord(
-                        address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath ?? "", index: rec.branchIndex.map(Int.init) ?? 0, branch: rec.branch ?? ""
+                        address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath ?? "", index: rec.branchIndex.map { Int($0) } ?? 0, branch: rec.branch ?? ""
                     )
                 } else {
                     let chainRecord = ChainOwnedAddressRecord(
-                        chainName: rec.chainName, address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath, index: rec.branchIndex.map(Int.init), branch: rec.branch
+                        chainName: rec.chainName, address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath, index: rec.branchIndex.map { Int($0) }, branch: rec.branch
                     )
                     chainMap[rec.chainName, default: [:]][rec.address] = chainRecord
                 }}
@@ -311,7 +311,7 @@ extension WalletStore {
             pinnedDashboardAssetSymbols: cachedPinnedDashboardAssetSymbols
         )
         guard let data = try? JSONEncoder().encode(settings), let json = String(data: data, encoding: .utf8) else { return }
-        WalletServiceBridge.shared.saveAppSettings(json: json)
+        Task { await WalletServiceBridge.shared.saveAppSettings(json: json) }
     }
     func loadPersistedTokenPreferences() -> [TokenPreferenceEntry] {
         guard let decoded = loadCodableFromUserDefaults(

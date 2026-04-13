@@ -74,7 +74,7 @@ struct QRCodeScannerView: UIViewControllerRepresentable {
         }}
 }
 struct WalletCardView: View {
-    let store: WalletStore
+    @ObservedObject var store: WalletStore
     struct Presentation {
         let wallet: ImportedWallet
         let totalValueText: String
@@ -166,8 +166,6 @@ struct QRCodeImage: View {
 }
 struct WalletDetailView: View {
     let store: WalletStore
-    @ObservedObject private var portfolioState: WalletPortfolioState
-    @ObservedObject private var flowState: WalletFlowState
     let wallet: ImportedWallet
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -183,8 +181,6 @@ struct WalletDetailView: View {
     init(store: WalletStore, wallet: ImportedWallet) {
         self.store = store
         self.wallet = wallet
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
-        _flowState = ObservedObject(wrappedValue: store.flowState)
     }
     private struct HoldingPresentation: Identifiable {
         let coin: Coin
@@ -210,7 +206,7 @@ struct WalletDetailView: View {
     private var isPrivateKeyWallet: Bool { store.isPrivateKeyWallet(displayedWallet) }
     private var requiresSeedPhrasePassword: Bool { store.walletRequiresSeedPhrasePassword(displayedWallet.id) }
     private var displayedWallet: ImportedWallet {
-        portfolioState.wallets.first(where: { $0.id == wallet.id }) ?? wallet
+        store.wallets.first(where: { $0.id == wallet.id }) ?? wallet
     }
     private var firstActivityDateText: String {
         guard let firstDate = store.firstActivityDate(for: wallet.id) else { return localizedWalletFlowString("No activity yet") }
@@ -365,8 +361,8 @@ struct WalletDetailView: View {
                 walletID: detailPresentation.wallet.id.uuidString, derivationPathsText: detailPresentation.derivationPathsText
             )
         }.navigationDestination(isPresented: Binding(
-            get: { flowState.isShowingWalletImporter && flowState.editingWalletID == wallet.id }, set: { isPresented in
-                if !isPresented { flowState.isShowingWalletImporter = false }}
+            get: { store.isShowingWalletImporter && store.editingWalletID == wallet.id }, set: { isPresented in
+                if !isPresented { store.isShowingWalletImporter = false }}
         )) {
             SetupView(store: store, draft: store.importDraft)
         }.alert("Delete Wallet?", isPresented: $isShowingDeleteWalletAlert) {
@@ -387,7 +383,7 @@ struct WalletDetailView: View {
             Text(seedPhraseErrorMessage ?? "Unknown error")
         }.onChange(of: wallet.id) { _, _ in
             didCopyWalletAddress = false
-        }.onChange(of: portfolioState.wallets.contains(where: { $0.id == wallet.id })) { _, walletStillExists in
+        }.onChange(of: store.wallets.contains(where: { $0.id == wallet.id })) { _, walletStillExists in
             handleWalletPresenceChange(walletStillExists: walletStillExists)
         }.onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)

@@ -12,7 +12,7 @@ private func localizedSettingsFormat(_ key: String, _ arguments: CVarArg...) -> 
     return String(format: format, locale: AppLocalization.locale, arguments: arguments)
 }
 struct PricingSettingsView: View {
-    let store: WalletStore
+    @ObservedObject var store: WalletStore
     @StateObject private var refreshSignal: ViewRefreshSignal
     private var copy: SettingsContentCopy { .current }
     init(store: WalletStore) {
@@ -61,7 +61,6 @@ struct PricingSettingsView: View {
 }
 struct PriceAlertsView: View {
     let store: WalletStore
-    @ObservedObject private var portfolioState: WalletPortfolioState
     @StateObject private var refreshSignal: ViewRefreshSignal
     @State private var selectedHoldingKey: String = ""
     @State private var selectedCondition: PriceAlertCondition = .above
@@ -69,7 +68,6 @@ struct PriceAlertsView: View {
     @State private var formMessage: String?
     init(store: WalletStore) {
         self.store = store
-        _portfolioState = ObservedObject(wrappedValue: store.portfolioState)
         _refreshSignal = StateObject(
             wrappedValue: ViewRefreshSignal([ store.$usePriceAlerts.asVoidSignal(), store.$priceAlerts.asVoidSignal(), store.$selectedFiatCurrency.asVoidSignal()
             ])
@@ -127,7 +125,7 @@ struct PriceAlertsView: View {
                         }.padding(.vertical, 4)
                     }}}}.navigationTitle(localizedSettingsString("Price Alerts")).onAppear {
             syncSelection()
-        }.onChange(of: portfolioState.walletsRevision) { _, _ in
+        }.onChange(of: store.walletsRevision) { _, _ in
             syncSelection()
         }}
     private var canAddAlert: Bool {
@@ -1337,13 +1335,11 @@ struct TokenIconSettingsView: View {
 }
 struct MainTabView: View {
     let store: WalletStore
-    @ObservedObject private var runtimeState: WalletRuntimeState
     init(store: WalletStore) {
         self.store = store
-        _runtimeState = ObservedObject(wrappedValue: store.runtimeState)
     }
     private var selectedMainTabBinding: Binding<MainAppTab> {
-        Binding(get: { runtimeState.selectedMainTab }, set: { runtimeState.selectedMainTab = $0 })
+        Binding(get: { store.selectedMainTab }, set: { store.selectedMainTab = $0 })
     }
     var body: some View {
         TabView(selection: selectedMainTabBinding) {

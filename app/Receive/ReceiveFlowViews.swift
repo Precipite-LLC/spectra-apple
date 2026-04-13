@@ -2,8 +2,7 @@ import Foundation
 import SwiftUI
 import UIKit
 struct ReceiveView: View {
-    let store: WalletStore
-    @ObservedObject private var flowState: WalletFlowState
+    @ObservedObject var store: WalletStore
     @State private var didCopyReceiveAddress: Bool = false
     @State private var isShowingReceiveQRShareSheet: Bool = false
     @State private var receiveQRExportMessage: String?
@@ -17,17 +16,16 @@ struct ReceiveView: View {
         let sameChainSymbolsText: String? }
     init(store: WalletStore) {
         self.store = store
-        _flowState = ObservedObject(wrappedValue: store.flowState)
     }
     private func localized(_ key: String) -> String { AppLocalization.string(key) }
     private var presentation: Presentation {
         let resolvedAddress = store.receiveAddress()
         let trimmedAddress = resolvedAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let selectedCoin = store.selectedReceiveCoin(for: flowState.receiveWalletID)
+        let selectedCoin = store.selectedReceiveCoin(for: store.receiveWalletID)
         let sameChainSymbolsText = selectedCoin.map { coin in
             let chainSymbols = Array(
                 Set(
-                    store.availableReceiveCoins(for: flowState.receiveWalletID).filter { $0.chainName == coin.chainName }.map(\.symbol)
+                    store.availableReceiveCoins(for: store.receiveWalletID).filter { $0.chainName == coin.chainName }.map(\.symbol)
                 )
             ).sorted().joined(separator: ", ")
             return chainSymbols.isEmpty ? nil : chainSymbols
@@ -43,12 +41,12 @@ struct ReceiveView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     receiveDetailCard(title: "Wallet") {
                         Picker("Wallet", selection: store.receiveWalletIDBinding) {
-                            ForEach(presentation.receiveWallets) { wallet in Text(wallet.name).tag(wallet.id.uuidString) }}.onChange(of: flowState.receiveWalletID) { _, _ in
+                            ForEach(presentation.receiveWallets) { wallet in Text(wallet.name).tag(wallet.id.uuidString) }}.onChange(of: store.receiveWalletID) { _, _ in
                             store.syncReceiveAssetSelection()
                         }}
                     receiveAddressSections
                 }.padding(20)
-            }.navigationTitle("Receive").task(id: flowState.receiveWalletID) {
+            }.navigationTitle("Receive").task(id: store.receiveWalletID) {
                 await store.refreshReceiveAddress()
             }.sheet(isPresented: $isShowingReceiveQRShareSheet) {
                 if let receiveQRImage = presentation.qrImage { ActivityItemSheet(activityItems: [receiveQRImage]) }}.alert("QR Code Export", isPresented: Binding(
@@ -65,7 +63,7 @@ struct ReceiveView: View {
                         didCopyReceiveAddress = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                             didCopyReceiveAddress = false
-                        }} label: { Label("Copy", systemImage: didCopyReceiveAddress ? "checkmark" : "doc.on.doc") }.disabled(!presentation.canUseAddress || flowState.isResolvingReceiveAddress)
+                        }} label: { Label("Copy", systemImage: didCopyReceiveAddress ? "checkmark" : "doc.on.doc") }.disabled(!presentation.canUseAddress || store.isResolvingReceiveAddress)
                 }}}}
     @ViewBuilder
     private var receiveAddressSections: some View {

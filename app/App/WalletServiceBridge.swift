@@ -251,6 +251,22 @@ extension WalletServiceBridge {
     func removeWalletJSON(walletId: String) async throws -> String { try await service().removeWalletJson(walletId: walletId) }
     func updateNativeBalance(walletId: String, chainId: UInt32, balanceJson: String) async throws -> String? { try await service().updateNativeBalance(walletId: walletId, chainId: chainId, balanceJson: balanceJson) }
     func setNativeBalance(walletId: String, chainId: UInt32, amount: Double) async throws -> String? { try await service().setNativeBalance(walletId: walletId, chainId: chainId, amount: amount) }
+    /// Upsert a batch of asset holdings into a wallet in Rust state.
+    /// `holdingsJson` is a JSON array matching the AssetHolding schema
+    /// (camelCase: name, symbol, marketDataId, coinGeckoId, chainName,
+    /// tokenStandard, contractAddress?, amount, priceUsd).
+    /// Returns the updated WalletSummary JSON, or nil if wallet not found.
+    @discardableResult
+    func upsertAssetHoldings(walletId: String, holdingsJson: String) async throws -> String? {
+        try await service().upsertAssetHoldings(walletId: walletId, holdingsJson: holdingsJson)
+    }
+    /// Fetches history for `address` on `chainId`, normalizes the raw chain-specific
+    /// JSON into a standard `ChainHistoryEntry` array, and returns JSON.
+    /// Covers: BTC, LTC, BCH, BSV, DOGE, XRP, XLM, ADA, DOT, SOL, TRX,
+    /// SUI, APT, TON, NEAR, ICP, XMR. EVM uses fetchEVMHistoryPageJSON instead.
+    func fetchNormalizedHistoryJSON(chainId: UInt32, address: String) async throws -> String {
+        try await service().fetchNormalizedHistoryJson(chainId: chainId, address: address)
+    }
     func saveWalletSnapshot(json: String) {
         Task {
             try? await service().saveWalletSnapshot(dbPath: sqliteDbPath(), snapshotJson: json)

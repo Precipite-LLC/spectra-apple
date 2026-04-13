@@ -1,5 +1,48 @@
 # Changelog
 
+## Beta 36: Drop unused package dependencies and fold sub-stores
+
+- **Swift package dependencies removed except KeychainAccess**
+  (`Spectra.xcodeproj/project.pbxproj`, `Package.resolved`): `wallet-core`
+  (WalletCore, WalletCoreSwiftProtobuf), `bdk-swift`, `BigInt` and
+  `solana-swift` are dropped from the project.
+- **Remaining per-chain balance services, providers and engine helpers deleted**
+  (`app/*Balance.swift`, `EVMBalance.swift`,
+  `RustBalanceDecoder.swift`; `app/ProviderCatalog/ChainProviderCatalog.swift`
+  and the BlockCypher, Horizon, NEAR RPC, Rosetta, Sui RPC and XRPL providers;
+  `UTXOAddressCodec.swift`, `UTXOEngineSupport.swift`, `UTXOEngineTypes.swift`,
+  the EVM utility files); the types callers still use are gathered in new
+  `app/ChainTypes.swift`.
+- **Sub-stores folded into `WalletStore`** (`app/`,
+  `app/Store/WalletStore.swift`): `DashboardState`, `FlowState`,
+  `PortfolioState`, `RuntimeState`, `RuntimeStore`,
+  `RuntimeSendPreparationStore`, `SendState`, `SendPreviewStore`,
+  `SendExecutionStore`, `TransactionState` and `TransactionStore` are deleted;
+  their properties are `@Published` on `WalletStore`.
+- **Send layers become `WalletStore` extensions**
+  (`app/WalletStore+SendExecution.swift`, `+SendPreview.swift`,
+  `+SendRouting.swift` replace the `WalletSend*Layer.swift` files);
+  `SendMachineDriver.swift`, never instantiated, is deleted.
+- **History arrives as normalized records from Rust**
+  (`app/StoreHistoryRefresh.swift`,
+  `fetchNormalizedHistoryJSON`): Rust normalizes each chain's response and Swift
+  maps it to `TransactionRecord` with source `rust`, including the Bitcoin and
+  Dogecoin pages.
+- **High-risk send reasons evaluated in Rust**
+  (`app/Send/WalletStore+SendFlow.swift`,
+  `coreEvaluateHighRiskSendReasonsJson`).
+- **Bridge types split out** (new
+  `app/RustBridge/WalletRustAppCoreBridgeTypes.swift`,
+  `WalletRustDerivationBridgeTypes.swift`).
+- Total: 82 .swift files changed (6 new, 47 deleted), +3525 −5293 lines; data
+  and config files: `Spectra.xcodeproj/project.pbxproj`,
+  `Spectra.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`;
+  dependencies: removed wallet-core 4.6.0, bdk-swift 2.3.1, BigInt 5.7.0,
+  solana-swift 5.0.0 (`Spectra.xcodeproj/project.pbxproj`;
+  `Package.resolved` also drops secp256k1.swift 0.1.7, task-retrying-swift
+  2.0.0, tweetnacl-swiftwrap 1.1.0), KeychainAccess 4.2.2 remains; test
+  functions unchanged at 67.
+
 ## Beta 35: Save settings as one record in core
 
 - **The build phase builds and links core's library under its new name,
