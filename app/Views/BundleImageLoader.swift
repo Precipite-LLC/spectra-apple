@@ -1,0 +1,38 @@
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+// Loads token images from the asset catalog by name.
+// On non-Apple targets, replace the UIKit branch with whatever image-loading API the
+// platform provides.
+enum BundleImageLoader {
+    /// Returns the asset-catalog image named `name`, or nil if there is none.
+    static func image(named name: String) -> UIImage? {
+#if canImport(UIKit)
+        return UIImage(named: name)
+#else
+        return nil
+#endif
+    }
+
+    /// Returns true when a bundle image exists for the given name.
+    static func hasImage(named name: String) -> Bool { image(named: name) != nil }
+}
+
+/// A SwiftUI view that renders a token image from `BundleImageLoader`.
+/// Falls back to `nil` content when the image is unavailable so callers can provide their own fallback.
+struct BundleTokenImage: View {
+    let name: String
+    var size: CGFloat = 40
+
+    var body: some View {
+        if let uiImage = BundleImageLoader.image(named: name) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: size, height: size)
+        }
+    }
+}

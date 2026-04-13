@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 34: Add a bundle image loader for token icons
+
+- **Token icons are drawn through a bundle image loader** (new
+  `app/Views/BundleImageLoader.swift`;
+  `app/Components/IconUIHelpers.swift`): the artwork icon style draws
+  from it.
+- Total: 2 .swift files changed (1 new), +39 −1 lines; test functions
+  unchanged at 67.
+
 ## Beta 33: Compact Swift sources and fold per-chain code paths
 
 - **Swift sources compacted** (about 150 files across `app/` and `tests/`)
