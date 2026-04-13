@@ -1,24 +1,19 @@
 import Foundation
-
 protocol PlatformSnapshotConvertible {
     associatedtype PlatformSnapshot: Codable
     func makePlatformSnapshot() -> PlatformSnapshot
 }
-
 struct PlatformSnapshotEnvelope: Codable {
     static let currentSchemaVersion = 1
-
     let schemaVersion: Int
     let generatedAt: Date
     let app: PlatformAppSnapshot
-
     init(generatedAt: Date = Date(), app: PlatformAppSnapshot) {
         self.schemaVersion = Self.currentSchemaVersion
         self.generatedAt = generatedAt
         self.app = app
     }
 }
-
 struct PlatformAppSnapshot: Codable {
     let pricingProvider: String
     let fiatCurrency: String
@@ -31,7 +26,6 @@ struct PlatformAppSnapshot: Codable {
     let addressBook: [PlatformAddressBookEntrySnapshot]
     let livePrices: [String: Double]
 }
-
 struct PlatformWalletSnapshot: Codable, Identifiable {
     let id: UUID
     let name: String
@@ -42,14 +36,12 @@ struct PlatformWalletSnapshot: Codable, Identifiable {
     let addresses: [PlatformWalletAddressSnapshot]
     let holdings: [PlatformAssetSnapshot]
 }
-
 struct PlatformWalletAddressSnapshot: Codable, Identifiable {
     let id: String
     let chainID: String
     let chainName: String
     let address: String
 }
-
 struct PlatformAssetSnapshot: Codable, Identifiable {
     let id: String
     let name: String
@@ -64,7 +56,6 @@ struct PlatformAssetSnapshot: Codable, Identifiable {
     let priceUSD: Double
     let valueUSD: Double
 }
-
 struct PlatformTransactionSnapshot: Codable, Identifiable {
     let id: UUID
     let walletID: UUID?
@@ -82,7 +73,6 @@ struct PlatformTransactionSnapshot: Codable, Identifiable {
     let transactionHistorySource: String?
     let createdAt: Date
 }
-
 struct PlatformAddressBookEntrySnapshot: Codable, Identifiable {
     let id: UUID
     let name: String

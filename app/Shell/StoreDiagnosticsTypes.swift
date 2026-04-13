@@ -1,5 +1,4 @@
 import Foundation
-
 struct DiagnosticsEnvironmentMetadata: Codable {
     let appVersion: String
     let buildNumber: String
@@ -11,7 +10,6 @@ struct DiagnosticsEnvironmentMetadata: Codable {
     let walletCount: Int
     let transactionCount: Int
 }
-
 struct DiagnosticsBundlePayload: Codable {
     let schemaVersion: Int
     let generatedAt: Date
@@ -30,7 +28,6 @@ struct DiagnosticsBundlePayload: Codable {
     let solanaDiagnosticsJSON: String?
     let stellarDiagnosticsJSON: String?
 }
-
 struct EthereumEndpointHealthResult: Identifiable {
     let id = UUID()
     let label: String
@@ -39,7 +36,6 @@ struct EthereumEndpointHealthResult: Identifiable {
     let statusCode: Int?
     let detail: String
 }
-
 struct BitcoinHistoryDiagnostics: Identifiable {
     let id = UUID()
     let walletID: UUID
@@ -49,7 +45,6 @@ struct BitcoinHistoryDiagnostics: Identifiable {
     let nextCursor: String?
     let error: String?
 }
-
 struct BitcoinEndpointHealthResult: Identifiable {
     let id = UUID()
     let endpoint: String

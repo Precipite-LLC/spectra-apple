@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 33: Compact Swift sources and fold per-chain code paths
+
+- **Swift sources compacted** (about 150 files across `app/` and `tests/`)
+  - Blank lines and most comments removed; short bodies and declarations are
+    written on fewer lines.
+- **Per-chain code paths folded into shared helpers**
+  (`app/Send/WalletStore+SendFlow.swift`,
+  `app/Send/Layers/WalletSendExecutionLayer.swift`,
+  `WalletSendPreviewLayer.swift`, `SendMachineDriver.swift`,
+  `app/Store/WalletStore+DiagnosticsEndpoints.swift`,
+  `app/Diagnostics/StoreDiagnosticsExport.swift`)
+  - Sends go through `submitUTXOSatChainSend`, `submitSeedPubKeyChainSend` and
+    `submitDualKeyChainSend`; UTXO previews through
+    `refreshUTXOSatChainPreview`.
+  - Diagnostics use shared runners for EVM, UTXO-style and Rust-history chains
+    and shared JSON exporters.
+  - The per-chain user-facing send-error formatters (Aptos, Cardano, ICP,
+    Monero, NEAR, Polkadot, Stellar, Sui, TON, XRP) are removed.
+- **Balance updates go through a wallet state held in Rust**
+  (`app/App/WalletStore+BalanceRefresh.swift`,
+  `app/App/WalletServiceBridge.swift`)
+  - `applyRustBalance` sends each pushed balance to `updateNativeBalance` and
+    merges the returned holding amounts; the per-chain `apply…Balance(s)`
+    functions are replaced by `initialNativeHolding`, `mergeNativeHolding` and
+    `applyEVMTokenHoldings`.
+  - Imported wallets are upserted into the Rust state
+    (`WalletStore+ReceiveFlow.swift`); keypool state and owned addresses are
+    written to Rust SQLite as they change
+    (`StorePersistenceNormalization.swift`).
+- Tests: 0 new, 4 removed
+  - Removed: the Bitcoin balance tests
+    (`tests/Balance/BitcoinBalanceTests.swift` deleted): Blockstream
+    balance, deterministic stub failures, Mempool fallback, Blockchair
+    transaction status.
+- Total: 158 .swift files changed (1 deleted), +7375 −35219 lines; data and
+  config files: none; test functions 71 → 67.
+
 ## Beta 32: Refresh balances through the core's refresh engine
 
 - **Balance refresh runs in a Rust engine that pushes results to the app** (new

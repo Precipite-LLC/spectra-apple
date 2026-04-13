@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-
 final class WalletChainDiagnosticsState: ObservableObject {
     @Published var dogecoinSelfTestResults: [ChainSelfTestResult] = []
     @Published var isRunningDogecoinSelfTests: Bool = false

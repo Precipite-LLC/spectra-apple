@@ -1,6 +1,5 @@
 import ActivityKit
 import Foundation
-
 struct SendTransactionLiveActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         enum Phase: String, Codable, Hashable {
@@ -8,7 +7,6 @@ struct SendTransactionLiveActivityAttributes: ActivityAttributes {
             case complete
             case failed
         }
-
         var phase: Phase
         var walletName: String
         var chainName: String
