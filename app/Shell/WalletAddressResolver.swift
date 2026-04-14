@@ -1,6 +1,6 @@
 import Foundation
 enum WalletAddressResolver {
-    static func resolvedBitcoinAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedBitcoinAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .bitcoin, network: bitcoinNetwork(for: store.bitcoinNetworkMode(for: wallet)), derivationPath: store.walletDerivationPath(for: wallet, chain: .bitcoin)
            ), AddressValidation.isValidBitcoinAddress(derivedAddress, networkMode: store.bitcoinNetworkMode(for: wallet)) {
@@ -9,8 +9,8 @@ enum WalletAddressResolver {
         if let bitcoinAddress = wallet.bitcoinAddress, AddressValidation.isValidBitcoinAddress(bitcoinAddress, networkMode: store.bitcoinNetworkMode(for: wallet)) { return bitcoinAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedEthereumAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? { resolvedEVMAddress(for: wallet, chainName: "Ethereum", using: store) }
-    static func resolvedEVMAddress(for wallet: ImportedWallet, chainName: String, using store: WalletStore) -> String? {
+    static func resolvedEthereumAddress(for wallet: ImportedWallet, using store: AppState) -> String? { resolvedEVMAddress(for: wallet, chainName: "Ethereum", using: store) }
+    static func resolvedEVMAddress(for wallet: ImportedWallet, chainName: String, using store: AppState) -> String? {
         guard store.isEVMChain(chainName) else { return nil }
         guard store.evmChainContext(for: chainName) != nil else { return nil }
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivationChain = WalletDerivationLayer.evmSeedDerivationChain(for: chainName), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
@@ -21,7 +21,7 @@ enum WalletAddressResolver {
         if let ethereumAddress = wallet.ethereumAddress, !ethereumAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return AddressValidation.normalizedEthereumAddress(ethereumAddress) }
         return nil
     }
-    static func resolvedTronAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedTronAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .tron, network: .mainnet, derivationPath: wallet.seedDerivationPaths.tron
            ), AddressValidation.isValidTronAddress(derivedAddress) {
@@ -30,7 +30,7 @@ enum WalletAddressResolver {
         if let tronAddress = wallet.tronAddress, AddressValidation.isValidTronAddress(tronAddress) { return tronAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedSolanaAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedSolanaAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .solana, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .solana)
            ), AddressValidation.isValidSolanaAddress(derivedAddress) {
@@ -39,7 +39,7 @@ enum WalletAddressResolver {
         if let solanaAddress = wallet.solanaAddress, AddressValidation.isValidSolanaAddress(solanaAddress) { return solanaAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedSuiAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedSuiAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .sui, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .sui)
            ), AddressValidation.isValidSuiAddress(derivedAddress) {
@@ -48,7 +48,7 @@ enum WalletAddressResolver {
         if let suiAddress = wallet.suiAddress, let normalizedAddress = AddressValidation.normalizedSuiAddress(suiAddress) { return normalizedAddress }
         return nil
     }
-    static func resolvedAptosAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedAptosAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .aptos, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .aptos)
            ), AddressValidation.isValidAptosAddress(derivedAddress) {
@@ -57,7 +57,7 @@ enum WalletAddressResolver {
         if let aptosAddress = wallet.aptosAddress, let normalizedAddress = AddressValidation.normalizedAptosAddress(aptosAddress) { return normalizedAddress }
         return nil
     }
-    static func resolvedTONAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedTONAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .ton, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .ton)
            ), AddressValidation.isValidTONAddress(derivedAddress) {
@@ -66,7 +66,7 @@ enum WalletAddressResolver {
         if let tonAddress = wallet.tonAddress, let normalizedAddress = AddressValidation.normalizedTONAddress(tonAddress) { return normalizedAddress }
         return nil
     }
-    static func resolvedICPAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedICPAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .internetComputer, network: .mainnet, derivationPath: wallet.seedDerivationPaths.internetComputer
            ), AddressValidation.isValidICPAddress(derivedAddress) {
@@ -75,7 +75,7 @@ enum WalletAddressResolver {
         if let icpAddress = wallet.icpAddress, let normalizedAddress = AddressValidation.normalizedICPAddress(icpAddress) { return normalizedAddress }
         return nil
     }
-    static func resolvedNearAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedNearAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .near, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .near)
            ), AddressValidation.isValidNearAddress(derivedAddress) {
@@ -84,7 +84,7 @@ enum WalletAddressResolver {
         if let nearAddress = wallet.nearAddress, let normalizedAddress = AddressValidation.normalizedNearAddress(nearAddress) { return normalizedAddress }
         return nil
     }
-    static func resolvedPolkadotAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedPolkadotAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .polkadot, network: .mainnet, derivationPath: wallet.seedDerivationPaths.polkadot
            ), AddressValidation.isValidPolkadotAddress(derivedAddress) {
@@ -93,7 +93,7 @@ enum WalletAddressResolver {
         if let polkadotAddress = wallet.polkadotAddress, AddressValidation.isValidPolkadotAddress(polkadotAddress) { return polkadotAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedStellarAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedStellarAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .stellar, network: .mainnet, derivationPath: wallet.seedDerivationPaths.stellar
            ), AddressValidation.isValidStellarAddress(derivedAddress) {
@@ -102,7 +102,7 @@ enum WalletAddressResolver {
         if let stellarAddress = wallet.stellarAddress, AddressValidation.isValidStellarAddress(stellarAddress) { return stellarAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedCardanoAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedCardanoAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let cardanoAddress = wallet.cardanoAddress, AddressValidation.isValidCardanoAddress(cardanoAddress) { return cardanoAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .cardano, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .cardano)
@@ -111,7 +111,7 @@ enum WalletAddressResolver {
         }
         return nil
     }
-    static func resolvedXRPAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedXRPAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .xrp, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .xrp)
            ), AddressValidation.isValidXRPAddress(derivedAddress) {
@@ -120,7 +120,7 @@ enum WalletAddressResolver {
         if let xrpAddress = wallet.xrpAddress, AddressValidation.isValidXRPAddress(xrpAddress) { return xrpAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedAddress(for wallet: ImportedWallet, chainName: String, using store: WalletStore) -> String? {
+    static func resolvedAddress(for wallet: ImportedWallet, chainName: String, using store: AppState) -> String? {
         switch chainName {
         case "Bitcoin": return resolvedBitcoinAddress(for: wallet, using: store)
         case "Bitcoin Cash": return resolvedBitcoinCashAddress(for: wallet, using: store)
@@ -146,7 +146,7 @@ enum WalletAddressResolver {
         if let moneroAddress = wallet.moneroAddress, AddressValidation.isValidMoneroAddress(moneroAddress) { return moneroAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedDogecoinAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedDogecoinAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         let networkMode = store.dogecoinNetworkMode(for: wallet)
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .dogecoin, network: dogecoinNetwork(for: networkMode), derivationPath: WalletDerivationPath.dogecoin(
@@ -158,7 +158,7 @@ enum WalletAddressResolver {
         if let dogecoinAddress = wallet.dogecoinAddress, store.isValidDogecoinAddressForPolicy(dogecoinAddress, networkMode: networkMode) { return dogecoinAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedLitecoinAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedLitecoinAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .litecoin, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .litecoin)
            ), AddressValidation.isValidLitecoinAddress(derivedAddress) {
@@ -167,7 +167,7 @@ enum WalletAddressResolver {
         if let litecoinAddress = wallet.litecoinAddress, AddressValidation.isValidLitecoinAddress(litecoinAddress) { return litecoinAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedBitcoinCashAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedBitcoinCashAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .bitcoinCash, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .bitcoinCash)
            ), AddressValidation.isValidBitcoinCashAddress(derivedAddress) {
@@ -176,7 +176,7 @@ enum WalletAddressResolver {
         if let bitcoinCashAddress = wallet.bitcoinCashAddress, AddressValidation.isValidBitcoinCashAddress(bitcoinCashAddress) { return bitcoinCashAddress.trimmingCharacters(in: .whitespacesAndNewlines) }
         return nil
     }
-    static func resolvedBitcoinSVAddress(for wallet: ImportedWallet, using store: WalletStore) -> String? {
+    static func resolvedBitcoinSVAddress(for wallet: ImportedWallet, using store: AppState) -> String? {
         if let seedPhrase = store.storedSeedPhrase(for: wallet.id), let derivedAddress = try? WalletDerivationLayer.deriveAddress(
                 seedPhrase: seedPhrase, chain: .bitcoinSV, network: .mainnet, derivationPath: store.walletDerivationPath(for: wallet, chain: .bitcoinSV)
            ), AddressValidation.isValidBitcoinSVAddress(derivedAddress) {

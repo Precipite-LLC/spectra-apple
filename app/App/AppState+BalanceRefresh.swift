@@ -1,14 +1,16 @@
 import Foundation
 import SwiftUI
 @MainActor
-extension WalletStore {
+extension AppState {
+    func refreshBalances() async { try? await WalletServiceBridge.shared.triggerImmediateBalanceRefresh() }
+
     /// Called by the Rust balance refresh engine when a new native balance arrives.
     /// Pushes the update to Rust wallet_state, then syncs the returned holdings
     /// back to the Swift wallet so the UI reflects the Rust-canonical amounts.
     func applyRustBalance(chainId: UInt32, walletId: String, json: String) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            guard let walletIdx = wallets.firstIndex(where: { $0.id.uuidString == walletId }),
+            guard let walletIdx = wallets.firstIndex(where: { $0.id == walletId }),
                   let walletJson = try? await WalletServiceBridge.shared.updateNativeBalance(
                       walletId: walletId, chainId: chainId, balanceJson: json)
             else { return }
@@ -75,7 +77,7 @@ extension WalletStore {
         let entries: [[String: Any]] = wallets.compactMap { wallet -> [String: Any]? in
             guard let chainId = SpectraChainID.id(for: wallet.selectedChain),
                   let address = resolvedRefreshAddress(for: wallet) else { return nil }
-            return ["chain_id": chainId, "wallet_id": wallet.id.uuidString, "address": address]
+            return ["chain_id": chainId, "wallet_id": wallet.id, "address": address]
         }
         guard let data = try? JSONSerialization.data(withJSONObject: entries),
               let json = String(data: data, encoding: .utf8) else { return }

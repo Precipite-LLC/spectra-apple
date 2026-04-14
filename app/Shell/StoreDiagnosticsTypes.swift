@@ -36,15 +36,6 @@ struct EthereumEndpointHealthResult: Identifiable {
     let statusCode: Int?
     let detail: String
 }
-struct BitcoinHistoryDiagnostics: Identifiable {
-    let id = UUID()
-    let walletID: UUID
-    let identifier: String
-    let sourceUsed: String
-    let transactionCount: Int
-    let nextCursor: String?
-    let error: String?
-}
 struct BitcoinEndpointHealthResult: Identifiable {
     let id = UUID()
     let endpoint: String

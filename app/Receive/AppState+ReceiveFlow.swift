@@ -1,10 +1,10 @@
 import Foundation
 import SwiftUI
 @MainActor
-extension WalletStore {
+extension AppState {
     func beginReceive() {
         guard let firstWallet = receiveEnabledWallets.first else { return }
-        receiveWalletID = firstWallet.id.uuidString
+        receiveWalletID = firstWallet.id
         receiveChainName = availableReceiveChains(for: receiveWalletID).first ?? ""
         receiveHoldingKey = selectedReceiveCoin(for: receiveWalletID)?.holdingKey ?? ""
         receiveResolvedAddress = ""
@@ -36,87 +36,56 @@ extension WalletStore {
             )
         }
         lastPendingTransactionRefreshAt = Date()
-        let trackedTransactionIDs = Set(
-            transactions.compactMap { transaction -> UUID? in
-                guard transaction.kind == .send, transaction.transactionHash != nil else { return nil }
-                if transaction.status == .pending { return transaction.id }
-                if transaction.status == .confirmed { return transaction.id }
-                return nil
-            }
-        )
+        let trackedTransactionIDs = Set(transactions.compactMap { t -> UUID? in
+            guard t.kind == .send, t.transactionHash != nil, t.status == .pending || t.status == .confirmed else { return nil }
+            return t.id
+        })
         statusTrackingByTransactionID = statusTrackingByTransactionID.filter { trackedTransactionIDs.contains($0.key) }
         await withTaskGroup(of: Void.self) { group in
-            let allPendingChains = [
-                "Bitcoin", "Bitcoin Cash", "Litecoin", "Ethereum", "Arbitrum", "Optimism", "Ethereum Classic", "BNB Chain", "Avalanche", "Hyperliquid", "Dogecoin", "Tron", "Solana", "Cardano", "XRP Ledger", "Stellar", "Monero", "Sui", "Aptos", "TON", "Internet Computer", "NEAR", "Polkadot"
-            ]
+            let allPendingChains = ["Bitcoin", "Bitcoin Cash", "Litecoin", "Ethereum", "Arbitrum", "Optimism", "Ethereum Classic", "BNB Chain", "Avalanche", "Hyperliquid", "Dogecoin", "Tron", "Solana", "Cardano", "XRP Ledger", "Stellar", "Monero", "Sui", "Aptos", "TON", "Internet Computer", "NEAR", "Polkadot"]
             for chainName in allPendingChains {
                 guard let chainID = WalletChainID(chainName), trackedChains.contains(chainID) else { continue }
-                group.addTask { await self.refreshPendingTransactionsForChain(chainName) }}
+                group.addTask { await self.refreshPendingTransactionsForChain(chainName) }
+            }
             await group.waitForAll()
         }
-        guard includeHistoryRefreshes else {
-            if let lastSentTransaction, let refreshedTransaction = transactions.first(where: { $0.id == lastSentTransaction.id }) {
-                self.lastSentTransaction = refreshedTransaction
-                updateSendVerificationNoticeForLastSentTransaction()
+        let refreshLastSent: () -> Void = {
+            if let lastSentTransaction = self.lastSentTransaction, let refreshed = self.transactions.first(where: { $0.id == lastSentTransaction.id }) {
+                self.lastSentTransaction = refreshed
+                self.updateSendVerificationNoticeForLastSentTransaction()
             }
-            return
         }
+        guard includeHistoryRefreshes else { refreshLastSent(); return }
         await runPendingTransactionHistoryRefreshes(for: trackedChains, interval: historyRefreshInterval)
-        if let lastSentTransaction, let refreshedTransaction = transactions.first(where: { $0.id == lastSentTransaction.id }) {
-            self.lastSentTransaction = refreshedTransaction
-            updateSendVerificationNoticeForLastSentTransaction()
-        }}
+        refreshLastSent()
+    }
     var pendingTransactionRefreshStatusText: String? {
-        guard let lastPendingTransactionRefreshAt else { return nil }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
-        let relativeText = formatter.localizedString(for: lastPendingTransactionRefreshAt, relativeTo: Date())
-        return localizedStoreFormat("Last checked %@", relativeText)
+        guard let at = lastPendingTransactionRefreshAt else { return nil }
+        let f = RelativeDateTimeFormatter(); f.unitsStyle = .short
+        return localizedStoreFormat("Last checked %@", f.localizedString(for: at, relativeTo: Date()))
     }
     func receiveAddress() -> String {
         guard let wallet = wallet(for: receiveWalletID), let receiveCoin = selectedReceiveCoin(for: receiveWalletID) else { return "Select a wallet and chain" }
-        if receiveCoin.symbol == "BTC" {
-            if !receiveResolvedAddress.isEmpty { return receiveResolvedAddress }
-            if let bitcoinAddress = wallet.bitcoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines), !bitcoinAddress.isEmpty { return bitcoinAddress }
-            if storedSeedPhrase(for: wallet.id) == nil { return "Bitcoin receive unavailable. Open Edit Name and add the seed phrase or BTC watch address." }
-            return isResolvingReceiveAddress ? "Loading Bitcoin receive address..." : "Tap Refresh or reopen Receive to resolve a Bitcoin address."
+        let chainAddress: String?
+        switch (receiveCoin.symbol, receiveCoin.chainName) {
+        case ("BTC", _): chainAddress = wallet.bitcoinAddress
+        case ("BCH", "Bitcoin Cash"): chainAddress = resolvedBitcoinCashAddress(for: wallet)
+        case ("BSV", "Bitcoin SV"): chainAddress = resolvedBitcoinSVAddress(for: wallet)
+        case ("LTC", "Litecoin"): chainAddress = resolvedLitecoinAddress(for: wallet)
+        case ("DOGE", "Dogecoin"): chainAddress = nil
+        default:
+            if isEVMChain(receiveCoin.chainName) { chainAddress = resolvedEVMAddress(for: wallet, chainName: receiveCoin.chainName) }
+            else {
+                let simpleResolvers: [String: (ImportedWallet) -> String?] = [
+                    "Tron": resolvedTronAddress(for:), "Solana": resolvedSolanaAddress(for:), "Cardano": resolvedCardanoAddress(for:), "XRP Ledger": resolvedXRPAddress(for:), "Stellar": resolvedStellarAddress(for:), "Monero": resolvedMoneroAddress(for:), "Sui": resolvedSuiAddress(for:), "Aptos": resolvedAptosAddress(for:), "TON": resolvedTONAddress(for:), "Internet Computer": resolvedICPAddress(for:), "NEAR": resolvedNearAddress(for:), "Polkadot": resolvedPolkadotAddress(for:),
+                ]
+                chainAddress = simpleResolvers[receiveCoin.chainName]?(wallet) ?? nil
+            }
         }
-        if receiveCoin.symbol == "BCH", receiveCoin.chainName == "Bitcoin Cash" {
-            if !receiveResolvedAddress.isEmpty { return receiveResolvedAddress }
-            if let bitcoinCashAddress = resolvedBitcoinCashAddress(for: wallet), !bitcoinCashAddress.isEmpty { return bitcoinCashAddress }
-            if storedSeedPhrase(for: wallet.id) == nil { return "Bitcoin Cash receive unavailable. Open Edit Name and add the seed phrase or BCH watch address." }
-            return isResolvingReceiveAddress ? "Loading Bitcoin Cash receive address..." : "Tap Refresh or reopen Receive to resolve a Bitcoin Cash address."
-        }
-        if receiveCoin.symbol == "BSV", receiveCoin.chainName == "Bitcoin SV" {
-            if !receiveResolvedAddress.isEmpty { return receiveResolvedAddress }
-            if let bitcoinSVAddress = resolvedBitcoinSVAddress(for: wallet), !bitcoinSVAddress.isEmpty { return bitcoinSVAddress }
-            if storedSeedPhrase(for: wallet.id) == nil { return "Bitcoin SV receive unavailable. Open Edit Name and add the seed phrase or BSV watch address." }
-            return isResolvingReceiveAddress ? "Loading Bitcoin SV receive address..." : "Tap Refresh or reopen Receive to resolve a Bitcoin SV address."
-        }
-        if receiveCoin.symbol == "LTC", receiveCoin.chainName == "Litecoin" {
-            if !receiveResolvedAddress.isEmpty { return receiveResolvedAddress }
-            if let litecoinAddress = resolvedLitecoinAddress(for: wallet), !litecoinAddress.isEmpty { return litecoinAddress }
-            if storedSeedPhrase(for: wallet.id) == nil { return "Litecoin receive unavailable. Open Edit Name and add the seed phrase or LTC watch address." }
-            return isResolvingReceiveAddress ? "Loading Litecoin receive address..." : "Tap Refresh or reopen Receive to resolve a Litecoin address."
-        }
-        if receiveCoin.symbol == "DOGE", receiveCoin.chainName == "Dogecoin" {
-            if !receiveResolvedAddress.isEmpty { return receiveResolvedAddress }
-            let hasSeed = storedSeedPhrase(for: wallet.id) != nil
-            let hasWatchAddress = wallet.dogecoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            guard hasSeed || hasWatchAddress else { return "Dogecoin receive unavailable. Open Edit Name and add a seed phrase or DOGE watch address." }
-            return isResolvingReceiveAddress ? "Loading Dogecoin receive address..." : "Tap Refresh or reopen Receive to resolve a Dogecoin address."
-        }
-        if isEVMChain(receiveCoin.chainName) {
-            guard let evmAddress = resolvedEVMAddress(for: wallet, chainName: receiveCoin.chainName) else { return "\(receiveCoin.chainName) receive unavailable. Open Edit Name and add the seed phrase." }
-            return receiveResolvedAddress.isEmpty ? evmAddress : receiveResolvedAddress
-        }
-        let simpleChainResolvers: [(String, (ImportedWallet) -> String?, String)] = [
-            ("Tron",              { self.resolvedTronAddress(for: $0) },      "seed phrase or TRON watch address"), ("Solana",            { self.resolvedSolanaAddress(for: $0) },    "seed phrase or SOL watch address"), ("Cardano",           { self.resolvedCardanoAddress(for: $0) },   "seed phrase"), ("XRP Ledger",        { self.resolvedXRPAddress(for: $0) },       "seed phrase or XRP watch address"), ("Stellar",           { self.resolvedStellarAddress(for: $0) },   "seed phrase or Stellar watch address"), ("Monero",            { self.resolvedMoneroAddress(for: $0) },    "a Monero address"), ("Sui",               { self.resolvedSuiAddress(for: $0) },       "seed phrase or Sui watch address"), ("Aptos",             { self.resolvedAptosAddress(for: $0) },     "seed phrase or Aptos watch address"), ("TON",               { self.resolvedTONAddress(for: $0) },       "seed phrase or TON watch address"), ("Internet Computer", { self.resolvedICPAddress(for: $0) },       "seed phrase or ICP watch address"), ("NEAR",              { self.resolvedNearAddress(for: $0) },      "seed phrase or NEAR watch address"), ("Polkadot",          { self.resolvedPolkadotAddress(for: $0) },  "seed phrase or Polkadot watch address"), ]
-        for (chainName, resolver, hint) in simpleChainResolvers where receiveCoin.chainName == chainName {
-            guard let address = resolver(wallet) else { return "\(chainName) receive unavailable. Open Edit Name and add the \(hint)." }
-            return receiveResolvedAddress.isEmpty ? address : receiveResolvedAddress
-        }
-        return "Receive is not enabled for this chain."
+        let hasWatchAddress = wallet.dogecoinAddress?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        return receiveAddressMessage(input: ReceiveAddressMessageInput(
+            chainName: receiveCoin.chainName, symbol: receiveCoin.symbol, isEvmChain: isEVMChain(receiveCoin.chainName), resolvedAddress: receiveResolvedAddress, chainAddress: chainAddress, hasSeed: storedSeedPhrase(for: wallet.id) != nil, hasWatchAddress: hasWatchAddress, isResolving: isResolvingReceiveAddress
+        ))
     }
     private func refreshPendingTransactionsForChain(_ chainName: String) async {
         switch chainName {
@@ -147,24 +116,14 @@ extension WalletStore {
         }}
     func refreshReceiveAddress() async {
         guard let wallet = wallet(for: receiveWalletID), let receiveCoin = selectedReceiveCoin(for: receiveWalletID) else {
-            receiveResolvedAddress = ""
-            return
+            receiveResolvedAddress = ""; return
         }
         if isEVMChain(receiveCoin.chainName) {
-            guard let evmAddress = resolvedEVMAddress(for: wallet, chainName: receiveCoin.chainName) else {
-                receiveResolvedAddress = ""
-                return
-            }
+            guard let evmAddress = resolvedEVMAddress(for: wallet, chainName: receiveCoin.chainName) else { receiveResolvedAddress = ""; return }
             guard !isResolvingReceiveAddress else { return }
             isResolvingReceiveAddress = true
             defer { isResolvingReceiveAddress = false }
-            do {
-                receiveResolvedAddress = activateLiveReceiveAddress(
-                    try receiveEVMAddress(for: evmAddress), for: wallet, chainName: receiveCoin.chainName
-                )
-            } catch {
-                receiveResolvedAddress = ""
-            }
+            receiveResolvedAddress = (try? activateLiveReceiveAddress(receiveEVMAddress(for: evmAddress), for: wallet, chainName: receiveCoin.chainName)) ?? ""
             return
         }
         let liveResolvers: [(String, (ImportedWallet) -> String?)] = [
@@ -174,11 +133,7 @@ extension WalletStore {
             return
         }
         if receiveCoin.symbol == "DOGE", receiveCoin.chainName == "Dogecoin" {
-            guard let dogecoinAddress = dogecoinReservedReceiveAddress(for: wallet, reserveIfMissing: true) else {
-                receiveResolvedAddress = ""
-                return
-            }
-            receiveResolvedAddress = dogecoinAddress
+            receiveResolvedAddress = dogecoinReservedReceiveAddress(for: wallet, reserveIfMissing: true) ?? ""
             return
         }
         guard receiveCoin.symbol == "BTC" else {
@@ -234,66 +189,32 @@ extension WalletStore {
         let trimmedSeedPhrase = importDraft.seedPhrase.lowercased().split(separator: " ").map(String.init).filter { !$0.isEmpty }.joined(separator: " ")
         let trimmedPrivateKey = PrivateKeyHex.normalized(from: importDraft.privateKeyInput)
         let trimmedWalletPassword = importDraft.normalizedWalletPassword
-        let bitcoinAddressEntries = importDraft.watchOnlyEntries(from: importDraft.bitcoinAddressInput)
-        let trimmedBitcoinAddress = importDraft.bitcoinAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedBitcoinXPub = importDraft.bitcoinXPubInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bitcoinCashAddressEntries = importDraft.watchOnlyEntries(from: importDraft.bitcoinCashAddressInput)
-        let typedBitcoinCashAddress = importDraft.bitcoinCashAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bitcoinSVAddressEntries = importDraft.watchOnlyEntries(from: importDraft.bitcoinSVAddressInput)
-        let typedBitcoinSVAddress = importDraft.bitcoinSVAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let litecoinAddressEntries = importDraft.watchOnlyEntries(from: importDraft.litecoinAddressInput)
-        let typedLitecoinAddress = importDraft.litecoinAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let dogecoinAddressEntries = importDraft.watchOnlyEntries(from: importDraft.dogecoinAddressInput)
-        let typedDogecoinAddress = importDraft.dogecoinAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ethereumAddressEntries = importDraft.watchOnlyEntries(from: importDraft.ethereumAddressInput)
-        let typedEthereumAddress = importDraft.ethereumAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tronAddressEntries = importDraft.watchOnlyEntries(from: importDraft.tronAddressInput)
-        let typedTronAddress = importDraft.tronAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let solanaAddressEntries = importDraft.watchOnlyEntries(from: importDraft.solanaAddressInput)
-        let typedSolanaAddress = importDraft.solanaAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let xrpAddressEntries = importDraft.watchOnlyEntries(from: importDraft.xrpAddressInput)
-        let typedXRPAddress = importDraft.xrpAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let stellarAddressEntries = importDraft.watchOnlyEntries(from: importDraft.stellarAddressInput)
-        let typedStellarAddress = importDraft.stellarAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let typedMoneroAddress = importDraft.moneroAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cardanoAddressEntries = importDraft.watchOnlyEntries(from: importDraft.cardanoAddressInput)
-        let typedCardanoAddress = importDraft.cardanoAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let suiAddressEntries = importDraft.watchOnlyEntries(from: importDraft.suiAddressInput)
-        let typedSuiAddress = importDraft.suiAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let aptosAddressEntries = importDraft.watchOnlyEntries(from: importDraft.aptosAddressInput)
-        let typedAptosAddress = importDraft.aptosAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tonAddressEntries = importDraft.watchOnlyEntries(from: importDraft.tonAddressInput)
-        let typedTonAddress = importDraft.tonAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let icpAddressEntries = importDraft.watchOnlyEntries(from: importDraft.icpAddressInput)
-        let typedICPAddress = importDraft.icpAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let nearAddressEntries = importDraft.watchOnlyEntries(from: importDraft.nearAddressInput)
-        let typedNearAddress = importDraft.nearAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let polkadotAddressEntries = importDraft.watchOnlyEntries(from: importDraft.polkadotAddressInput)
-        let typedPolkadotAddress = importDraft.polkadotAddressInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let wantsBitcoinImport = importDraft.wantsBitcoin
-        let wantsBitcoinCashImport = importDraft.wantsBitcoinCash
-        let wantsBitcoinSVImport = importDraft.wantsBitcoinSV
-        let wantsLitecoinImport = importDraft.wantsLitecoin
-        let wantsDogecoinImport = importDraft.wantsDogecoin
-        let wantsEthereumImport = importDraft.wantsEthereum
-        let wantsEthereumClassicImport = importDraft.wantsEthereumClassic
-        let wantsArbitrumImport = importDraft.wantsArbitrum
-        let wantsOptimismImport = importDraft.wantsOptimism
-        let wantsBNBImport = importDraft.wantsBNBChain
-        let wantsAvalancheImport = importDraft.wantsAvalanche
-        let wantsHyperliquidImport = importDraft.wantsHyperliquid
-        let wantsTronImport = importDraft.wantsTron
-        let wantsSolanaImport = importDraft.wantsSolana
-        let wantsCardanoImport = importDraft.wantsCardano
-        let wantsXRPImport = importDraft.wantsXRP
-        let wantsStellarImport = importDraft.wantsStellar
-        let wantsMoneroImport = importDraft.wantsMonero
-        let wantsSuiImport = importDraft.wantsSui
-        let wantsAptosImport = importDraft.wantsAptos
-        let wantsTONImport = importDraft.wantsTON
-        let wantsICPImport = importDraft.wantsICP
-        let wantsNearImport = importDraft.wantsNear
-        let wantsPolkadotImport = importDraft.wantsPolkadot
+        let draft = importDraft
+        func tr(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+        func entries(_ s: String) -> [String] { draft.watchOnlyEntries(from: s) }
+        let bitcoinAddressEntries = entries(draft.bitcoinAddressInput); let trimmedBitcoinAddress = tr(draft.bitcoinAddressInput); let trimmedBitcoinXPub = tr(draft.bitcoinXPubInput)
+        let bitcoinCashAddressEntries = entries(draft.bitcoinCashAddressInput); let typedBitcoinCashAddress = tr(draft.bitcoinCashAddressInput)
+        let bitcoinSVAddressEntries = entries(draft.bitcoinSVAddressInput); let typedBitcoinSVAddress = tr(draft.bitcoinSVAddressInput)
+        let litecoinAddressEntries = entries(draft.litecoinAddressInput); let typedLitecoinAddress = tr(draft.litecoinAddressInput)
+        let dogecoinAddressEntries = entries(draft.dogecoinAddressInput); let typedDogecoinAddress = tr(draft.dogecoinAddressInput)
+        let ethereumAddressEntries = entries(draft.ethereumAddressInput); let typedEthereumAddress = tr(draft.ethereumAddressInput)
+        let tronAddressEntries = entries(draft.tronAddressInput); let typedTronAddress = tr(draft.tronAddressInput)
+        let solanaAddressEntries = entries(draft.solanaAddressInput); let typedSolanaAddress = tr(draft.solanaAddressInput)
+        let xrpAddressEntries = entries(draft.xrpAddressInput); let typedXRPAddress = tr(draft.xrpAddressInput)
+        let stellarAddressEntries = entries(draft.stellarAddressInput); let typedStellarAddress = tr(draft.stellarAddressInput)
+        let typedMoneroAddress = tr(draft.moneroAddressInput)
+        let cardanoAddressEntries = entries(draft.cardanoAddressInput); let typedCardanoAddress = tr(draft.cardanoAddressInput)
+        let suiAddressEntries = entries(draft.suiAddressInput); let typedSuiAddress = tr(draft.suiAddressInput)
+        let aptosAddressEntries = entries(draft.aptosAddressInput); let typedAptosAddress = tr(draft.aptosAddressInput)
+        let tonAddressEntries = entries(draft.tonAddressInput); let typedTonAddress = tr(draft.tonAddressInput)
+        let icpAddressEntries = entries(draft.icpAddressInput); let typedICPAddress = tr(draft.icpAddressInput)
+        let nearAddressEntries = entries(draft.nearAddressInput); let typedNearAddress = tr(draft.nearAddressInput)
+        let polkadotAddressEntries = entries(draft.polkadotAddressInput); let typedPolkadotAddress = tr(draft.polkadotAddressInput)
+        let wantsBitcoinImport = draft.wantsBitcoin, wantsBitcoinCashImport = draft.wantsBitcoinCash, wantsBitcoinSVImport = draft.wantsBitcoinSV, wantsLitecoinImport = draft.wantsLitecoin, wantsDogecoinImport = draft.wantsDogecoin
+        let wantsEthereumImport = draft.wantsEthereum, wantsEthereumClassicImport = draft.wantsEthereumClassic, wantsArbitrumImport = draft.wantsArbitrum, wantsOptimismImport = draft.wantsOptimism
+        let wantsBNBImport = draft.wantsBNBChain, wantsAvalancheImport = draft.wantsAvalanche, wantsHyperliquidImport = draft.wantsHyperliquid
+        let wantsTronImport = draft.wantsTron, wantsSolanaImport = draft.wantsSolana, wantsCardanoImport = draft.wantsCardano, wantsXRPImport = draft.wantsXRP, wantsStellarImport = draft.wantsStellar
+        let wantsMoneroImport = draft.wantsMonero, wantsSuiImport = draft.wantsSui, wantsAptosImport = draft.wantsAptos, wantsTONImport = draft.wantsTON, wantsICPImport = draft.wantsICP, wantsNearImport = draft.wantsNear, wantsPolkadotImport = draft.wantsPolkadot
         let selectedDerivationPreset = importDraft.seedDerivationPreset
         let selectedDerivationPaths: SeedDerivationPaths = {
             var paths = importDraft.seedDerivationPaths
@@ -310,30 +231,24 @@ extension WalletStore {
             return
         }
         let requiresSeedPhrase = (wantsBitcoinImport || wantsBitcoinCashImport || wantsBitcoinSVImport || wantsLitecoinImport || wantsDogecoinImport || wantsEthereumImport || wantsEthereumClassicImport || wantsArbitrumImport || wantsOptimismImport || wantsBNBImport || wantsAvalancheImport || wantsHyperliquidImport || wantsTronImport || wantsSolanaImport || wantsCardanoImport || wantsXRPImport || wantsStellarImport || wantsMoneroImport || wantsSuiImport || wantsAptosImport || wantsTONImport || wantsICPImport || wantsNearImport || wantsPolkadotImport) && !isWatchOnlyImport && !isPrivateKeyImport
-        let resolvedBitcoinAddress: String? = wantsBitcoinImport ? (trimmedBitcoinAddress.isEmpty ? nil : trimmedBitcoinAddress) : nil
-        let resolvedBitcoinXPub: String? = wantsBitcoinImport ? (trimmedBitcoinXPub.isEmpty ? nil : trimmedBitcoinXPub) : nil
-        let resolvedBitcoinCashAddress: String? = wantsBitcoinCashImport ? (typedBitcoinCashAddress.isEmpty ? nil : typedBitcoinCashAddress) : nil
-        let resolvedBitcoinSVAddress: String? = wantsBitcoinSVImport ? (typedBitcoinSVAddress.isEmpty ? nil : typedBitcoinSVAddress) : nil
-        let resolvedLitecoinAddress: String? = wantsLitecoinImport ? (typedLitecoinAddress.isEmpty ? nil : typedLitecoinAddress) : nil
-        let resolvedTronAddress: String? = wantsTronImport ? (typedTronAddress.isEmpty ? nil : typedTronAddress) : nil
-        let resolvedSolanaAddress: String? = wantsSolanaImport ? (typedSolanaAddress.isEmpty ? nil : typedSolanaAddress) : nil
-        let resolvedXRPAddress: String? = wantsXRPImport ? (typedXRPAddress.isEmpty ? nil : typedXRPAddress) : nil
-        let resolvedStellarAddress: String? = wantsStellarImport ? (typedStellarAddress.isEmpty ? nil : typedStellarAddress) : nil
-        let resolvedMoneroAddress: String? = wantsMoneroImport ? (typedMoneroAddress.isEmpty ? nil : typedMoneroAddress) : nil
-        let resolvedCardanoAddress: String? = wantsCardanoImport ? (typedCardanoAddress.isEmpty ? nil : typedCardanoAddress) : nil
-        let resolvedSuiAddress: String? = wantsSuiImport ? (typedSuiAddress.isEmpty ? nil : typedSuiAddress) : nil
-        let resolvedAptosAddress: String? = wantsAptosImport ? (typedAptosAddress.isEmpty ? nil : typedAptosAddress) : nil
-        let resolvedTONAddress: String? = wantsTONImport ? (typedTonAddress.isEmpty ? nil : typedTonAddress) : nil
-        let resolvedICPAddress: String? = wantsICPImport ? (typedICPAddress.isEmpty ? nil : typedICPAddress) : nil
-        let resolvedNearAddress: String? = wantsNearImport ? (typedNearAddress.isEmpty ? nil : typedNearAddress) : nil
-        let resolvedPolkadotAddress: String? = wantsPolkadotImport ? (typedPolkadotAddress.isEmpty ? nil : typedPolkadotAddress) : nil
+        // Per-chain "resolved" optional: keep the typed value only when the chain
+        // is selected for import AND the value is non-empty.
+        func res(_ wants: Bool, _ v: String) -> String? { (wants && !v.isEmpty) ? v : nil }
+        let resolvedBitcoinAddress = res(wantsBitcoinImport, trimmedBitcoinAddress), resolvedBitcoinXPub = res(wantsBitcoinImport, trimmedBitcoinXPub)
+        let resolvedBitcoinCashAddress = res(wantsBitcoinCashImport, typedBitcoinCashAddress), resolvedBitcoinSVAddress = res(wantsBitcoinSVImport, typedBitcoinSVAddress)
+        let resolvedLitecoinAddress = res(wantsLitecoinImport, typedLitecoinAddress)
+        let resolvedTronAddress = res(wantsTronImport, typedTronAddress), resolvedSolanaAddress = res(wantsSolanaImport, typedSolanaAddress)
+        let resolvedXRPAddress = res(wantsXRPImport, typedXRPAddress), resolvedStellarAddress = res(wantsStellarImport, typedStellarAddress)
+        let resolvedMoneroAddress = res(wantsMoneroImport, typedMoneroAddress), resolvedCardanoAddress = res(wantsCardanoImport, typedCardanoAddress)
+        let resolvedSuiAddress = res(wantsSuiImport, typedSuiAddress), resolvedAptosAddress = res(wantsAptosImport, typedAptosAddress)
+        let resolvedTONAddress = res(wantsTONImport, typedTonAddress), resolvedICPAddress = res(wantsICPImport, typedICPAddress)
+        let resolvedNearAddress = res(wantsNearImport, typedNearAddress), resolvedPolkadotAddress = res(wantsPolkadotImport, typedPolkadotAddress)
         if isPrivateKeyImport {
             guard PrivateKeyHex.isLikely(trimmedPrivateKey) else {
                 importError = "Enter a valid 32-byte hex key."
                 return
             }
-            let unsupportedPrivateKeyChains = selectedChainNames.filter { !["Bitcoin", "Bitcoin Cash", "Bitcoin SV", "Litecoin", "Dogecoin", "Ethereum", "Ethereum Classic", "Arbitrum", "Optimism", "BNB Chain", "Avalanche", "Hyperliquid", "Tron", "Solana", "Cardano", "XRP Ledger", "Stellar", "Sui", "Aptos", "TON", "Internet Computer", "NEAR", "Polkadot"].contains($0) }
-            guard unsupportedPrivateKeyChains.isEmpty else {
+            guard selectedChainNames.allSatisfy({ chainSupportsPrivateKeyImport(chainName: $0) }) else {
                 importError = "Private key import currently supports every chain in this build except Monero."
                 return
             }
@@ -378,49 +293,21 @@ extension WalletStore {
                 return
             }}
         if editingWalletID == nil {
-            let bitcoinCashAddress: String?
-            let bitcoinSVAddress: String?
-            let litecoinAddress: String?
-            let dogecoinAddress: String?
-            let ethereumAddress: String?
-            let ethereumClassicAddress: String?
-            let tronAddress: String?
-            let solanaAddress: String?
-            let xrpAddress: String?
-            let stellarAddress: String?
-            let moneroAddress: String?
-            let cardanoAddress: String?
-            let suiAddress: String?
-            let aptosAddress: String?
-            let tonAddress: String?
-            let icpAddress: String?
-            let nearAddress: String?
-            let polkadotAddress: String?
+            let bitcoinCashAddress: String?, bitcoinSVAddress: String?, litecoinAddress: String?, dogecoinAddress: String?
+            let ethereumAddress: String?, ethereumClassicAddress: String?
+            let tronAddress: String?, solanaAddress: String?, xrpAddress: String?, stellarAddress: String?
+            let moneroAddress: String?, cardanoAddress: String?
+            let suiAddress: String?, aptosAddress: String?, tonAddress: String?, icpAddress: String?, nearAddress: String?, polkadotAddress: String?
             let derivedBitcoinAddress: String?
             let createdWalletIDs = selectedChainNames.map { _ in UUID() }
             let bitcoinWalletID = zip(selectedChainNames, createdWalletIDs).first(where: { $0.0 == "Bitcoin" })? .1
             if requiresSeedPhrase {
-                var chainPaths: [String: String] = [:]
-                if wantsBitcoinImport       { chainPaths["Bitcoin"]           = selectedDerivationPaths.bitcoin }
-                if wantsBitcoinCashImport   { chainPaths["Bitcoin Cash"]      = selectedDerivationPaths.bitcoinCash }
-                if wantsBitcoinSVImport     { chainPaths["Bitcoin SV"]        = selectedDerivationPaths.bitcoinSV }
-                if wantsLitecoinImport      { chainPaths["Litecoin"]          = selectedDerivationPaths.litecoin }
-                if wantsDogecoinImport      { chainPaths["Dogecoin"]          = selectedDerivationPaths.dogecoin }
-                let needsEvm = wantsEthereumImport || wantsArbitrumImport || wantsOptimismImport
-                    || wantsBNBImport || wantsAvalancheImport || wantsHyperliquidImport
-                if needsEvm                 { chainPaths["Ethereum"]          = selectedDerivationPaths.ethereum }
-                if wantsEthereumClassicImport { chainPaths["Ethereum Classic"] = selectedDerivationPaths.ethereumClassic }
-                if wantsTronImport          { chainPaths["Tron"]              = selectedDerivationPaths.tron }
-                if wantsSolanaImport        { chainPaths["Solana"]            = selectedDerivationPaths.solana }
-                if wantsCardanoImport       { chainPaths["Cardano"]           = selectedDerivationPaths.cardano }
-                if wantsXRPImport           { chainPaths["XRP Ledger"]        = selectedDerivationPaths.xrp }
-                if wantsStellarImport       { chainPaths["Stellar"]           = selectedDerivationPaths.stellar }
-                if wantsSuiImport           { chainPaths["Sui"]               = selectedDerivationPaths.sui }
-                if wantsAptosImport         { chainPaths["Aptos"]             = selectedDerivationPaths.aptos }
-                if wantsTONImport           { chainPaths["TON"]               = selectedDerivationPaths.ton }
-                if wantsICPImport           { chainPaths["Internet Computer"] = selectedDerivationPaths.internetComputer }
-                if wantsNearImport          { chainPaths["NEAR"]              = selectedDerivationPaths.near }
-                if wantsPolkadotImport      { chainPaths["Polkadot"]          = selectedDerivationPaths.polkadot }
+                let p = selectedDerivationPaths
+                let needsEvm = wantsEthereumImport || wantsArbitrumImport || wantsOptimismImport || wantsBNBImport || wantsAvalancheImport || wantsHyperliquidImport
+                let chainPathCandidates: [(Bool, String, String)] = [
+                    (wantsBitcoinImport, "Bitcoin", p.bitcoin), (wantsBitcoinCashImport, "Bitcoin Cash", p.bitcoinCash), (wantsBitcoinSVImport, "Bitcoin SV", p.bitcoinSV), (wantsLitecoinImport, "Litecoin", p.litecoin), (wantsDogecoinImport, "Dogecoin", p.dogecoin), (needsEvm, "Ethereum", p.ethereum), (wantsEthereumClassicImport, "Ethereum Classic", p.ethereumClassic), (wantsTronImport, "Tron", p.tron), (wantsSolanaImport, "Solana", p.solana), (wantsCardanoImport, "Cardano", p.cardano), (wantsXRPImport, "XRP Ledger", p.xrp), (wantsStellarImport, "Stellar", p.stellar), (wantsSuiImport, "Sui", p.sui), (wantsAptosImport, "Aptos", p.aptos), (wantsTONImport, "TON", p.ton), (wantsICPImport, "Internet Computer", p.internetComputer), (wantsNearImport, "NEAR", p.near), (wantsPolkadotImport, "Polkadot", p.polkadot),
+                ]
+                let chainPaths: [String: String] = Dictionary(uniqueKeysWithValues: chainPathCandidates.compactMap { $0.0 ? ($0.1, $0.2) : nil })
                 do {
                     let derived = try WalletRustDerivationBridge.deriveAllAddresses(
                         seedPhrase: trimmedSeedPhrase, chainPaths: chainPaths
@@ -432,25 +319,14 @@ extension WalletStore {
                         }
                         _ = bitcoinWalletID
                     }
-                    derivedBitcoinAddress    = derived["Bitcoin"]
-                    bitcoinCashAddress       = derived["Bitcoin Cash"]
-                    bitcoinSVAddress         = derived["Bitcoin SV"]
-                    litecoinAddress          = derived["Litecoin"]
-                    dogecoinAddress          = derived["Dogecoin"]
-                    ethereumAddress          = derived["Ethereum"]
-                    ethereumClassicAddress   = derived["Ethereum Classic"]
-                    tronAddress              = derived["Tron"]
-                    solanaAddress            = derived["Solana"]
-                    cardanoAddress           = derived["Cardano"]
-                    xrpAddress               = derived["XRP Ledger"]
-                    stellarAddress           = derived["Stellar"]
-                    suiAddress               = derived["Sui"]
-                    aptosAddress             = derived["Aptos"]
-                    tonAddress               = derived["TON"]
-                    icpAddress               = derived["Internet Computer"]
-                    nearAddress              = derived["NEAR"]
-                    polkadotAddress          = derived["Polkadot"]
-                    moneroAddress            = resolvedMoneroAddress
+                    derivedBitcoinAddress = derived["Bitcoin"]; bitcoinCashAddress = derived["Bitcoin Cash"]; bitcoinSVAddress = derived["Bitcoin SV"]
+                    litecoinAddress = derived["Litecoin"]; dogecoinAddress = derived["Dogecoin"]
+                    ethereumAddress = derived["Ethereum"]; ethereumClassicAddress = derived["Ethereum Classic"]
+                    tronAddress = derived["Tron"]; solanaAddress = derived["Solana"]; cardanoAddress = derived["Cardano"]
+                    xrpAddress = derived["XRP Ledger"]; stellarAddress = derived["Stellar"]
+                    suiAddress = derived["Sui"]; aptosAddress = derived["Aptos"]; tonAddress = derived["TON"]
+                    icpAddress = derived["Internet Computer"]; nearAddress = derived["NEAR"]; polkadotAddress = derived["Polkadot"]
+                    moneroAddress = resolvedMoneroAddress
                 } catch {
                     let resolvedMessage = (error as? LocalizedError)?.errorDescription
                         ?? error.localizedDescription
@@ -481,28 +357,15 @@ extension WalletStore {
             }
             let plannedWalletIDs: [UUID]
             if isWatchOnlyImport {
+                let watchOnlyEntriesByChain: [String: [String]] = [
+                    "Bitcoin": bitcoinAddressEntries, "Bitcoin Cash": bitcoinCashAddressEntries, "Bitcoin SV": bitcoinSVAddressEntries, "Litecoin": litecoinAddressEntries, "Dogecoin": dogecoinAddressEntries, "Tron": tronAddressEntries, "Solana": solanaAddressEntries, "XRP Ledger": xrpAddressEntries, "Stellar": stellarAddressEntries, "Cardano": cardanoAddressEntries, "Sui": suiAddressEntries, "Aptos": aptosAddressEntries, "TON": tonAddressEntries, "Internet Computer": icpAddressEntries, "NEAR": nearAddressEntries, "Polkadot": polkadotAddressEntries,
+                ]
+                let evmChains: Set<String> = ["Ethereum", "Ethereum Classic", "Arbitrum", "Optimism", "BNB Chain", "Avalanche", "Hyperliquid"]
                 let watchOnlyWalletCount: Int = {
-                    switch primarySelectedChainName {
-                    case "Bitcoin": if let resolvedBitcoinXPub, !resolvedBitcoinXPub.isEmpty { return 1 }
-                        return bitcoinAddressEntries.count
-                    case "Bitcoin Cash": return bitcoinCashAddressEntries.count
-                    case "Bitcoin SV": return bitcoinSVAddressEntries.count
-                    case "Litecoin": return litecoinAddressEntries.count
-                    case "Dogecoin": return dogecoinAddressEntries.count
-                    case "Ethereum", "Ethereum Classic", "Arbitrum", "Optimism", "BNB Chain", "Avalanche", "Hyperliquid": return ethereumAddressEntries.count
-                    case "Tron": return tronAddressEntries.count
-                    case "Solana": return solanaAddressEntries.count
-                    case "XRP Ledger": return xrpAddressEntries.count
-                    case "Stellar": return stellarAddressEntries.count
-                    case "Cardano": return cardanoAddressEntries.count
-                    case "Sui": return suiAddressEntries.count
-                    case "Aptos": return aptosAddressEntries.count
-                    case "TON": return tonAddressEntries.count
-                    case "Internet Computer": return icpAddressEntries.count
-                    case "NEAR": return nearAddressEntries.count
-                    case "Polkadot": return polkadotAddressEntries.count
-                    default: return 0
-                    }}()
+                    if primarySelectedChainName == "Bitcoin", let x = resolvedBitcoinXPub, !x.isEmpty { return 1 }
+                    if evmChains.contains(primarySelectedChainName) { return ethereumAddressEntries.count }
+                    return watchOnlyEntriesByChain[primarySelectedChainName]?.count ?? 0
+                }()
                 guard watchOnlyWalletCount > 0 else {
                     importError = "Enter at least one valid address to import."
                     return
@@ -531,14 +394,14 @@ extension WalletStore {
                 )
             }
             for instruction in importPlan.secretInstructions {
-                guard let walletID = UUID(uuidString: instruction.walletID) else { continue }
+                let walletID = instruction.walletID
                 let account = resolvedSeedPhraseAccount(for: walletID)
                 let passwordAccount = resolvedSeedPhrasePasswordAccount(for: walletID)
                 let privateKeyAccount = resolvedPrivateKeyAccount(for: walletID)
                 if instruction.shouldStoreSeedPhrase { try? SecureSeedStore.save(trimmedSeedPhrase, for: account) } else { try? SecureSeedStore.deleteValue(for: account) }
                 if instruction.shouldStorePasswordVerifier, let trimmedWalletPassword { try? SecureSeedPasswordStore.save(trimmedWalletPassword, for: passwordAccount) } else { try? SecureSeedPasswordStore.deleteValue(for: passwordAccount) }
                 if instruction.shouldStorePrivateKey { SecurePrivateKeyStore.save(trimmedPrivateKey, for: privateKeyAccount) } else { SecurePrivateKeyStore.deleteValue(for: privateKeyAccount) }}
-            wallets.append(contentsOf: createdWallets)
+            appendWallets(createdWallets)
             importedWalletsForRefresh = createdWallets
             for w in createdWallets {
                 let holdingsArr: [[String: Any]] = w.holdings.map { coin in
@@ -549,7 +412,7 @@ extension WalletStore {
                     return h
                 }
                 let summary: [String: Any] = [
-                    "id": w.id.uuidString, "name": w.name, "isWatchOnly": false, "selectedChain": w.selectedChain, "includeInPortfolioTotal": w.includeInPortfolioTotal, "bitcoinNetworkMode": w.bitcoinNetworkMode.rawValue, "dogecoinNetworkMode": w.dogecoinNetworkMode.rawValue, "derivationPreset": w.seedDerivationPreset ?? "standard", "derivationPaths": w.seedDerivationPaths ?? [:], "holdings": holdingsArr, "addresses": []
+                    "id": w.id, "name": w.name, "isWatchOnly": false, "selectedChain": w.selectedChain, "includeInPortfolioTotal": w.includeInPortfolioTotal, "bitcoinNetworkMode": w.bitcoinNetworkMode.rawValue, "dogecoinNetworkMode": w.dogecoinNetworkMode.rawValue, "derivationPreset": w.seedDerivationPreset ?? "standard", "derivationPaths": w.seedDerivationPaths ?? [:], "holdings": holdingsArr, "addresses": []
                 ]
                 if let data = try? JSONSerialization.data(withJSONObject: summary), let json = String(data: data, encoding: .utf8) {
                     Task { try? await WalletServiceBridge.shared.upsertWalletJSON(json) }}}}
@@ -558,7 +421,7 @@ extension WalletStore {
         }
         scheduleImportedWalletRefresh(importedWalletsForRefresh)
     }
-    func renameWallet(id: UUID, to newName: String) {
+    func renameWallet(id: String, to newName: String) {
         guard let index = wallets.firstIndex(where: { $0.id == id }) else { return }
         let wallet = wallets[index]
         wallets[index] = ImportedWallet(
@@ -574,46 +437,42 @@ extension WalletStore {
         isShowingWalletImporter = false
     }
     struct PrivateKeyImportAddressResolution {
-        let bitcoin: String?
-        let bitcoinCash: String?
-        let bitcoinSV: String?
-        let litecoin: String?
-        let dogecoin: String?
-        static func only(bitcoin: String? = nil, bitcoinCash: String? = nil, bitcoinSV: String? = nil, litecoin: String? = nil, dogecoin: String? = nil, evm: String? = nil, tron: String? = nil, solana: String? = nil, xrp: String? = nil, stellar: String? = nil, cardano: String? = nil, sui: String? = nil, aptos: String? = nil, ton: String? = nil, icp: String? = nil, near: String? = nil, polkadot: String? = nil) -> Self { Self(bitcoin: bitcoin, bitcoinCash: bitcoinCash, bitcoinSV: bitcoinSV, litecoin: litecoin, dogecoin: dogecoin, evm: evm, tron: tron, solana: solana, xrp: xrp, stellar: stellar, cardano: cardano, sui: sui, aptos: aptos, ton: ton, icp: icp, near: near, polkadot: polkadot) }
-        let evm: String?
-        let tron: String?
-        let solana: String?
-        let xrp: String?
-        let stellar: String?
-        let cardano: String?
-        let sui: String?
-        let aptos: String?
-        let ton: String?
-        let icp: String?
-        let near: String?
-        let polkadot: String? }
+        var bitcoin: String? = nil; var bitcoinCash: String? = nil; var bitcoinSV: String? = nil
+        var litecoin: String? = nil; var dogecoin: String? = nil; var evm: String? = nil
+        var tron: String? = nil; var solana: String? = nil; var xrp: String? = nil
+        var stellar: String? = nil; var cardano: String? = nil; var sui: String? = nil
+        var aptos: String? = nil; var ton: String? = nil; var icp: String? = nil
+        var near: String? = nil; var polkadot: String? = nil
+        static func only(bitcoin: String? = nil, bitcoinCash: String? = nil, bitcoinSV: String? = nil, litecoin: String? = nil, dogecoin: String? = nil, evm: String? = nil, tron: String? = nil, solana: String? = nil, xrp: String? = nil, stellar: String? = nil, cardano: String? = nil, sui: String? = nil, aptos: String? = nil, ton: String? = nil, icp: String? = nil, near: String? = nil, polkadot: String? = nil) -> Self {
+            Self(bitcoin: bitcoin, bitcoinCash: bitcoinCash, bitcoinSV: bitcoinSV, litecoin: litecoin, dogecoin: dogecoin, evm: evm, tron: tron, solana: solana, xrp: xrp, stellar: stellar, cardano: cardano, sui: sui, aptos: aptos, ton: ton, icp: icp, near: near, polkadot: polkadot)
+        }
+    }
     func derivePrivateKeyImportAddress(privateKeyHex: String, chainName: String?) -> PrivateKeyImportAddressResolution {
         guard let chainName else { return .only() }
+        typealias D = SeedPhraseAddressDerivation
+        let p = privateKeyHex
         switch chainName {
-        case "Bitcoin": return .only(bitcoin: try? SeedPhraseAddressDerivation.bitcoinAddress(forPrivateKey: privateKeyHex))
-        case "Bitcoin Cash": return .only(bitcoinCash: try? SeedPhraseAddressDerivation.bitcoinCashAddress(forPrivateKey: privateKeyHex))
-        case "Bitcoin SV": return .only(bitcoinSV: try? SeedPhraseAddressDerivation.bitcoinSVAddress(forPrivateKey: privateKeyHex))
-        case "Litecoin": return .only(litecoin: try? SeedPhraseAddressDerivation.litecoinAddress(forPrivateKey: privateKeyHex))
-        case "Dogecoin": return .only(dogecoin: try? SeedPhraseAddressDerivation.dogecoinAddress(forPrivateKey: privateKeyHex))
-        case "Ethereum", "Ethereum Classic", "Arbitrum", "Optimism", "BNB Chain", "Avalanche", "Hyperliquid": return .only(evm: try? SeedPhraseAddressDerivation.evmAddress(forPrivateKey: privateKeyHex))
-        case "Tron": return .only(tron: try? SeedPhraseAddressDerivation.tronAddress(forPrivateKey: privateKeyHex))
-        case "Solana": return .only(solana: try? SeedPhraseAddressDerivation.solanaAddress(forPrivateKey: privateKeyHex))
-        case "XRP Ledger": return .only(xrp: try? SeedPhraseAddressDerivation.xrpAddress(forPrivateKey: privateKeyHex))
-        case "Stellar": return .only(stellar: try? SeedPhraseAddressDerivation.stellarAddress(forPrivateKey: privateKeyHex))
-        case "Cardano": return .only(cardano: try? SeedPhraseAddressDerivation.cardanoAddress(forPrivateKey: privateKeyHex))
-        case "Sui": return .only(sui: try? SeedPhraseAddressDerivation.suiAddress(forPrivateKey: privateKeyHex))
-        case "Aptos": return .only(aptos: try? SeedPhraseAddressDerivation.aptosAddress(forPrivateKey: privateKeyHex))
-        case "TON": return .only(ton: try? SeedPhraseAddressDerivation.tonAddress(forPrivateKey: privateKeyHex))
-        case "Internet Computer": return .only(icp: try? SeedPhraseAddressDerivation.icpAddress(forPrivateKey: privateKeyHex))
-        case "NEAR": return .only(near: try? SeedPhraseAddressDerivation.nearAddress(forPrivateKey: privateKeyHex))
-        case "Polkadot": return .only(polkadot: try? SeedPhraseAddressDerivation.polkadotAddress(forPrivateKey: privateKeyHex))
+        case "Bitcoin": return .only(bitcoin: try? D.bitcoinAddress(forPrivateKey: p))
+        case "Bitcoin Cash": return .only(bitcoinCash: try? D.bitcoinCashAddress(forPrivateKey: p))
+        case "Bitcoin SV": return .only(bitcoinSV: try? D.bitcoinSVAddress(forPrivateKey: p))
+        case "Litecoin": return .only(litecoin: try? D.litecoinAddress(forPrivateKey: p))
+        case "Dogecoin": return .only(dogecoin: try? D.dogecoinAddress(forPrivateKey: p))
+        case "Ethereum", "Ethereum Classic", "Arbitrum", "Optimism", "BNB Chain", "Avalanche", "Hyperliquid":
+            return .only(evm: try? D.evmAddress(forPrivateKey: p))
+        case "Tron": return .only(tron: try? D.tronAddress(forPrivateKey: p))
+        case "Solana": return .only(solana: try? D.solanaAddress(forPrivateKey: p))
+        case "XRP Ledger": return .only(xrp: try? D.xrpAddress(forPrivateKey: p))
+        case "Stellar": return .only(stellar: try? D.stellarAddress(forPrivateKey: p))
+        case "Cardano": return .only(cardano: try? D.cardanoAddress(forPrivateKey: p))
+        case "Sui": return .only(sui: try? D.suiAddress(forPrivateKey: p))
+        case "Aptos": return .only(aptos: try? D.aptosAddress(forPrivateKey: p))
+        case "TON": return .only(ton: try? D.tonAddress(forPrivateKey: p))
+        case "Internet Computer": return .only(icp: try? D.icpAddress(forPrivateKey: p))
+        case "NEAR": return .only(near: try? D.nearAddress(forPrivateKey: p))
+        case "Polkadot": return .only(polkadot: try? D.polkadotAddress(forPrivateKey: p))
         default: return .only()
-        }}
+        }
+    }
     static func deriveSeedPhraseAddress(seedPhrase: String, chain: SeedDerivationChain, network: WalletDerivationNetwork, derivationPath: String) throws -> String {
         let result = try WalletDerivationLayer.derive(
             seedPhrase: seedPhrase, request: WalletDerivationRequest(
@@ -629,33 +488,24 @@ extension WalletStore {
         case .bitcoin: return derivationNetwork(for: wallet.map(bitcoinNetworkMode(for:)) ?? bitcoinNetworkMode)
         case .dogecoin: return derivationNetwork(for: wallet.map(dogecoinNetworkMode(for:)) ?? dogecoinNetworkMode)
         default: return .mainnet
-        }}
+        }
+    }
     func derivationNetwork(for networkMode: BitcoinNetworkMode) -> WalletDerivationNetwork {
-        switch networkMode {
-        case .mainnet: return .mainnet
-        case .testnet: return .testnet
-        case .testnet4: return .testnet4
-        case .signet: return .signet
-        }}
+        switch networkMode { case .mainnet: .mainnet; case .testnet: .testnet; case .testnet4: .testnet4; case .signet: .signet }
+    }
     func derivationNetwork(for networkMode: DogecoinNetworkMode) -> WalletDerivationNetwork {
-        switch networkMode {
-        case .mainnet: return .mainnet
-        case .testnet: return .testnet
-        }}
+        networkMode == .testnet ? .testnet : .mainnet
+    }
     func utxoDiscoveryDerivationChain(for chainName: String) -> SeedDerivationChain? { ["Bitcoin": SeedDerivationChain.bitcoin, "Bitcoin Cash": .bitcoinCash, "Bitcoin SV": .bitcoinSV, "Litecoin": .litecoin, "Dogecoin": .dogecoin][chainName] }
     func walletDisplayName(baseName: String, batchPosition: Int, defaultWalletIndex: Int, selectedChainCount: Int) -> String {
-        let trimmed = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "Wallet \(defaultWalletIndex)" }
-        return selectedChainCount > 1 ? "\(trimmed) \(batchPosition)" : trimmed
+        // Delegates to Rust `wallet_display_name`. Swift keeps the `Int` overload
+        // so callers don't have to convert.
+        let baseTrimmed = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if baseTrimmed.isEmpty { return "Wallet \(defaultWalletIndex)" }
+        return selectedChainCount > 1 ? "\(baseTrimmed) \(batchPosition)" : baseTrimmed
     }
     func nextDefaultWalletNameIndex() -> Int {
-        let highestUsedIndex = wallets.reduce(into: 0) { currentHighest, wallet in
-            guard wallet.name.hasPrefix("Wallet ") else { return }
-            let suffix = wallet.name.dropFirst("Wallet ".count)
-            guard let value = Int(suffix) else { return }
-            currentHighest = max(currentHighest, value)
-        }
-        return highestUsedIndex + 1
+        (wallets.compactMap { $0.name.hasPrefix("Wallet ") ? Int($0.name.dropFirst(7)) : nil }.max() ?? 0) + 1
     }
     func walletForSingleChain(id: UUID, name: String, chainName: String, bitcoinAddress: String?, bitcoinXPub: String?, bitcoinCashAddress: String?, bitcoinSVAddress: String?, litecoinAddress: String?, dogecoinAddress: String?, ethereumAddress: String?, tronAddress: String?, solanaAddress: String?, xrpAddress: String?, stellarAddress: String?, moneroAddress: String?, cardanoAddress: String?, suiAddress: String?, aptosAddress: String?, tonAddress: String?, icpAddress: String?, nearAddress: String?, polkadotAddress: String?, seedDerivationPreset: SeedDerivationPreset, seedDerivationPaths: SeedDerivationPaths, holdings: [Coin]) -> ImportedWallet {
         ImportedWallet(

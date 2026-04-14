@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 @MainActor
-extension WalletStore {
+extension AppState {
     func refreshPendingEthereumTransactions() async { await refreshPendingEVMTransactions(chainName: "Ethereum") }
     func refreshPendingArbitrumTransactions() async { await refreshPendingEVMTransactions(chainName: "Arbitrum") }
     func refreshPendingOptimismTransactions() async { await refreshPendingEVMTransactions(chainName: "Optimism") }
@@ -30,9 +30,14 @@ extension WalletStore {
                     markTransactionStatusPollSuccess(for: transaction, resolvedStatus: .pending, now: now)
                     continue
                 }
-                let receipt = try Self.decodeEVMReceipt(json: receiptJSON, txHash: transactionHash)
-                if receipt.isConfirmed {
-                    let resolvedStatus: TransactionStatus = receipt.isFailed ? .failed : .confirmed
+                guard let classified = classifyEvmReceiptJson(json: receiptJSON) else {
+                    throw NSError(domain: "EvmReceipt", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid receipt JSON"])
+                }
+                if classified.isConfirmed {
+                    let resolvedStatus: TransactionStatus = classified.isFailed ? .failed : .confirmed
+                    let receipt = EthereumTransactionReceipt(
+                        transactionHash: transactionHash, blockNumber: classified.blockNumber.map(Int.init), status: classified.isFailed ? "0x0" : "0x1", gasUsed: nil, effectiveGasPriceWei: nil
+                    )
                     markTransactionStatusPollSuccess(for: transaction, resolvedStatus: resolvedStatus, now: now)
                     resolvedReceipts[transaction.id] = (resolvedStatus, receipt)
                 } else { markTransactionStatusPollSuccess(for: transaction, resolvedStatus: .pending, now: now) }
@@ -42,20 +47,10 @@ extension WalletStore {
             }}
         let resolvedStatuses = resolvedReceipts.mapValues { resolvedStatus, receipt in
             PendingTransactionStatusResolution(
-                status: resolvedStatus, receiptBlockNumber: receipt.blockNumber, confirmations: nil, dogecoinNetworkFeeDOGE: nil
+                status: resolvedStatus, receiptBlockNumber: receipt.blockNumber, confirmations: nil, dogecoinNetworkFeeDoge: nil
             )
         }
         let staleFailureIDs = stalePendingFailureIDs(from: pendingTransactions, now: now)
         applyResolvedPendingTransactionStatuses(resolvedStatuses, staleFailureIDs: staleFailureIDs, now: now)
-    }
-    private static func decodeEVMReceipt(json: String, txHash: String) throws -> EthereumTransactionReceipt {
-        guard let data = json.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw NSError(domain: "EvmReceipt", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid receipt JSON"]) }
-        let blockNumber = obj["block_number"] as? Int
-        let status = obj["status"] as? String
-        let gasUsed = (obj["gas_used"] as? String).flatMap { Decimal(string: $0) }
-        let effectiveGasPriceWei = (obj["effective_gas_price_wei"] as? String).flatMap { Decimal(string: $0) }
-        return EthereumTransactionReceipt(
-            transactionHash: txHash, blockNumber: blockNumber, status: status, gasUsed: gasUsed, effectiveGasPriceWei: effectiveGasPriceWei
-        )
     }
 }

@@ -1,5 +1,5 @@
 import Foundation
-extension WalletStore {
+extension AppState {
     private enum SendPreviewKind: String {
         case bitcoin
         case bitcoinCash
@@ -40,14 +40,14 @@ extension WalletStore {
         case .dogecoin: await refreshDogecoinSendPreview()
         case .tron: await refreshTronSendPreview()
         case .solana: await refreshSolanaSendPreview()
-        case .xrp: await refreshXRPSendPreview()
+        case .xrp: await refreshXrpSendPreview()
         case .stellar: await refreshStellarSendPreview()
         case .monero: await refreshMoneroSendPreview()
         case .cardano: await refreshCardanoSendPreview()
         case .sui: await refreshSuiSendPreview()
         case .aptos: await refreshAptosSendPreview()
-        case .ton: await refreshTONSendPreview()
-        case .icp: await refreshICPSendPreview()
+        case .ton: await refreshTonSendPreview()
+        case .icp: await refreshIcpSendPreview()
         case .near: await refreshNearSendPreview()
         case .polkadot: await refreshPolkadotSendPreview()
         case nil: break

@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 import UserNotifications
-extension WalletStore {
+extension AppState {
     func currentBatteryLevel() -> Float {
         let level = UIDevice.current.batteryLevel
         return level < 0 ? 1.0 : level
@@ -15,26 +15,23 @@ extension WalletStore {
     func activePriceRefreshIntervalForProfile() -> TimeInterval { TimeInterval(automaticRefreshFrequencyMinutes * 60) }
     func baseBackgroundMaintenanceInterval() -> TimeInterval { TimeInterval(backgroundBalanceRefreshFrequencyMinutes * 60) }
     func backgroundMaintenanceInterval(now _: Date = Date()) -> TimeInterval {
-        var interval = baseBackgroundMaintenanceInterval()
-        if isConstrainedNetwork || isExpensiveNetwork { interval = max(interval, Self.constrainedBackgroundMaintenanceInterval) }
-        if ProcessInfo.processInfo.isLowPowerModeEnabled { interval = max(interval, Self.lowPowerBackgroundMaintenanceInterval) }
-        if currentBatteryLevel() < 0.20 { interval = max(interval, Self.lowBatteryBackgroundMaintenanceInterval) }
-        return interval
+        computeBackgroundMaintenanceInterval(
+            baseIntervalSec: baseBackgroundMaintenanceInterval(),
+            isConstrainedNetwork: isConstrainedNetwork,
+            isExpensiveNetwork: isExpensiveNetwork,
+            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            batteryLevel: currentBatteryLevel()
+        )
     }
     func canRunHeavyBackgroundRefresh() -> Bool {
-        guard isNetworkReachable else { return false }
-        if backgroundSyncProfile == .conservative {
-            guard !isConstrainedNetwork, !isExpensiveNetwork else { return false }
-            guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return false }
-            return currentBatteryLevel() >= 0.30
-        }
-        if backgroundSyncProfile == .balanced {
-            guard !isConstrainedNetwork else { return false }
-            guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return false }
-            return currentBatteryLevel() >= 0.20
-        }
-        if ProcessInfo.processInfo.isLowPowerModeEnabled, currentBatteryLevel() < 0.15 { return false }
-        return currentBatteryLevel() >= 0.15
+        evaluateHeavyRefreshGate(
+            backgroundSyncProfile: backgroundSyncProfile.rawValue,
+            isNetworkReachable: isNetworkReachable,
+            isConstrainedNetwork: isConstrainedNetwork,
+            isExpensiveNetwork: isExpensiveNetwork,
+            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            batteryLevel: currentBatteryLevel()
+        )
     }
     func maybeSendLargeMovementNotification(previousTotalUSD: Double, currentTotalUSD: Double) {
         guard useLargeMovementNotifications else { return }

@@ -1,5 +1,44 @@
 # Changelog
 
+## Beta 39: Rename WalletStore to AppState
+
+- **`WalletStore` renamed `AppState`** (new `app/App/AppState.swift`,
+  `AppStateTypes.swift`; `WalletStore+*.swift` → `AppState+*.swift`;
+  `tests/AppStateTests.swift`)
+- **Rust owns wallets, transactions and the address book; `AppState` keeps
+  `@Published` mirrors** (new `app/App/AppState+CoreStateStore.swift`)
+  - Every mutation goes through helpers (`setWallets`, `upsertWallet`,
+    `removeWallet`, transaction and address-book equivalents) that call the
+    generated `store*` functions first and then update the mirror.
+  - Derived caches (portfolio, send- and receive-enabled wallets, token
+    preferences, signing-material and password-protected wallet IDs, ENS
+    results, dashboard pins, …) are replaced in Rust through `caches*` calls;
+    keypool state and diagnostics are stored through `storeChainKeypoolState`
+    and `storeDiagnostics`.
+- **App model types are the generated Rust records**
+  (`app/Models/CoreModels.swift`, `PersistenceModels.swift`,
+  `RegistryModels.swift`, `app/ChainTypes.swift`): `Coin`,
+  `ImportedWallet`, `TransactionKind`, `TransactionStatus`,
+  `PriceAlertCondition`, `SeedDerivationPreset`, `SeedDerivationPaths`,
+  `BitcoinNetworkMode`, `DogecoinNetworkMode` and the per-chain
+  history-diagnostics structs become typealiases of `Core*` records with Swift
+  extensions; new `app/Shell/DiagnosticsTypeAliases.swift` maps old names and
+  field spellings.
+- **Send parameters built by Rust** (`app/AppState+SendExecution.swift`,
+  new `app/Send/SendPayloadBuilder.swift`): every chain's sign-and-send
+  payload comes from a generated `build…SendPayload` function (amount conversion
+  and JSON in Rust); before: JSON assembled by Swift string interpolation.
+- **In-app chain self-tests run in Rust** (`app/Fetch/SelfTests.swift`,
+  `selfTestsRunChainJson`, `selfTestsRunAllJson`): each chain suite returns
+  Rust's results; a failed bridge call is reported as one failed check.
+- Tests: 0 new, 10 removed
+  - Removed: in-app self-test checks (Dogecoin and Ethereum address acceptance
+    and rejection, checksum mutation, receive-address normalization, seed
+    derivation, single-provider configuration, transfer pagination), moved to
+    Rust.
+- Total: 75 .swift files changed (8 new, 6 deleted), +4510 −5875 lines; data and
+  config files: none; test functions 67 → 57.
+
 ## Beta 37: Add Makefile and iOS build scripts; pass typed records to core
 
 - **Makefile and iOS build scripts** (new `Makefile`, `scripts/build-ios.sh`,

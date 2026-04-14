@@ -1,5 +1,5 @@
 import Foundation
-extension WalletStore {
+extension AppState {
     func runPlannedChainRefreshes(using refreshPlanByChain: [WalletChainID: Bool], timeout: Double) async {
         for descriptor in plannedChainRefreshDescriptors {
             guard let refreshHistory = refreshPlanByChain[descriptor.chainID] else { continue }

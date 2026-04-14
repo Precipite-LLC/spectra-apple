@@ -2,7 +2,7 @@ import Foundation
 private protocol SimpleAddressHistoryDiag {
     var address: String { get }
     var sourceUsed: String { get }
-    var transactionCount: Int { get }
+    var transactionCount: Int32 { get }
     var error: String? { get }
 }
 extension CardanoHistoryDiagnostics: SimpleAddressHistoryDiag {}
@@ -15,43 +15,17 @@ extension TONHistoryDiagnostics: SimpleAddressHistoryDiag {}
 extension ICPHistoryDiagnostics: SimpleAddressHistoryDiag {}
 extension NearHistoryDiagnostics: SimpleAddressHistoryDiag {}
 extension PolkadotHistoryDiagnostics: SimpleAddressHistoryDiag {}
-extension WalletStore {
+extension AppState {
     private func prettyJSONString(from object: Any) -> String? {
         guard JSONSerialization.isValidJSONObject(object), let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]), let string = String(data: data, encoding: .utf8) else { return nil }
         return sanitizeDiagnosticsString(string)
     }
     private func sanitizeDiagnosticsString(_ input: String) -> String {
-        let knownWords = Set(BIP39EnglishWordList.words.map { $0.lowercased() })
-        let mutable = NSMutableString(string: input)
-        func replaceMatches(pattern: String, replacement: String) {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-            let matches = regex.matches(in: mutable as String, range: NSRange(location: 0, length: mutable.length))
-            for match in matches.sorted(by: { $0.range.location > $1.range.location }) {
-                mutable.replaceCharacters(in: match.range, with: replacement)
-            }}
-        replaceMatches(pattern: #"\b(?:xprv|yprv|zprv|tprv|uprv|vprv)[1-9A-HJ-NP-Za-km-z]{32,}\b"#, replacement: "[REDACTED_EXTENDED_PRIVATE_KEY]")
-        replaceMatches(pattern: #"\b(?:0x)?[A-Fa-f0-9]{64}\b"#, replacement: "[REDACTED_PRIVATE_KEY]")
-        let wordPattern = #"\b[a-zA-Z]{2,}\b"#
-        guard let regex = try? NSRegularExpression(pattern: wordPattern) else { return mutable as String }
-        let matches = regex.matches(in: mutable as String, range: NSRange(location: 0, length: mutable.length))
-        guard !matches.isEmpty else { return mutable as String }
-        let currentNSString = mutable
-        var sequences: [[NSRange]] = []
-        var current: [NSRange] = []
-        for match in matches {
-            let word = currentNSString.substring(with: match.range).lowercased()
-            if knownWords.contains(word) { current.append(match.range) } else {
-                if current.count >= 12 { sequences.append(current) }
-                current.removeAll(keepingCapacity: true)
-            }}
-        if current.count >= 12 { sequences.append(current) }
-        let replacementRanges = sequences.flatMap { $0 }.sorted { $0.location > $1.location }
-        for range in replacementRanges { mutable.replaceCharacters(in: range, with: "[REDACTED_SEED_WORD]") }
-        return mutable as String
+        diagnosticsSanitizeString(input: input)
     }
-    private func evmDiagnosticsJSON(history: [UUID: EthereumTokenTransferHistoryDiagnostics], endpoints: [EthereumEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]) -> String? {
+    private func evmDiagnosticsJSON(history: [String: EthereumTokenTransferHistoryDiagnostics], endpoints: [EthereumEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]) -> String? {
         let historyDicts = history.map { (walletID, item) in
-            ["walletID": walletID.uuidString, "address": item.address, "rpcTransferCount": item.rpcTransferCount, "rpcError": item.rpcError ?? "", "blockscoutTransferCount": item.blockscoutTransferCount, "blockscoutError": item.blockscoutError ?? "", "etherscanTransferCount": item.etherscanTransferCount, "etherscanError": item.etherscanError ?? "", "ethplorerTransferCount": item.ethplorerTransferCount, "ethplorerError": item.ethplorerError ?? "", "sourceUsed": item.sourceUsed, "transferScanCount": item.transferScanCount, "decodedTransferCount": item.decodedTransferCount, "unsupportedTransferDropCount": item.unsupportedTransferDropCount, "decodingCompletenessRatio": item.decodingCompletenessRatio] as [String: Any]
+            ["walletID": walletID, "address": item.address, "rpcTransferCount": item.rpcTransferCount, "rpcError": item.rpcError ?? "", "blockscoutTransferCount": item.blockscoutTransferCount, "blockscoutError": item.blockscoutError ?? "", "etherscanTransferCount": item.etherscanTransferCount, "etherscanError": item.etherscanError ?? "", "ethplorerTransferCount": item.ethplorerTransferCount, "ethplorerError": item.ethplorerError ?? "", "sourceUsed": item.sourceUsed, "transferScanCount": item.transferScanCount, "decodedTransferCount": item.decodedTransferCount, "unsupportedTransferDropCount": item.unsupportedTransferDropCount, "decodingCompletenessRatio": item.decodingCompletenessRatio] as [String: Any]
         }
         let endpointDicts = endpoints.map { item in ["label": item.label, "endpoint": item.endpoint, "reachable": item.reachable, "statusCode": item.statusCode ?? -1, "detail": item.detail] as [String: Any] }
         var payload: [String: Any] = [
@@ -60,8 +34,8 @@ extension WalletStore {
         extra.forEach { payload[$0.key] = $0.value }
         return prettyJSONString(from: payload)
     }
-    private func utxoDiagnosticsJSON(history: [UUID: BitcoinHistoryDiagnostics], endpoints: [BitcoinEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]) -> String? {
-        let historyDicts = history.values.map { item in ["walletID": item.walletID.uuidString, "identifier": item.identifier, "sourceUsed": item.sourceUsed, "transactionCount": item.transactionCount, "nextCursor": item.nextCursor ?? "", "error": item.error ?? ""] }
+    private func utxoDiagnosticsJSON(history: [String: BitcoinHistoryDiagnostics], endpoints: [BitcoinEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]) -> String? {
+        let historyDicts = history.values.map { item in ["walletID": item.walletID, "identifier": item.identifier, "sourceUsed": item.sourceUsed, "transactionCount": item.transactionCount, "nextCursor": item.nextCursor ?? "", "error": item.error ?? ""] }
         let endpointDicts = endpoints.map { item in ["endpoint": item.endpoint, "reachable": item.reachable, "statusCode": item.statusCode ?? -1, "detail": item.detail] as [String: Any] }
         var payload: [String: Any] = [
             "historyLastUpdatedAt": historyLastUpdatedAt?.timeIntervalSince1970 ?? 0, "endpointsLastUpdatedAt": endpointsLastUpdatedAt?.timeIntervalSince1970 ?? 0, "history": historyDicts, "endpoints": endpointDicts
@@ -70,10 +44,10 @@ extension WalletStore {
         return prettyJSONString(from: payload)
     }
     private func simpleAddressDiagnosticsJSON<T: SimpleAddressHistoryDiag>(
-        history: [UUID: T], endpoints: [BitcoinEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]
+        history: [String: T], endpoints: [BitcoinEndpointHealthResult], historyLastUpdatedAt: Date?, endpointsLastUpdatedAt: Date?, extra: [String: Any] = [:]
     ) -> String? {
         let historyDicts = history.map { (walletID, item) in
-            ["walletID": walletID.uuidString, "address": item.address, "sourceUsed": item.sourceUsed, "transactionCount": item.transactionCount, "error": item.error ?? ""] as [String: Any]
+            ["walletID": walletID, "address": item.address, "sourceUsed": item.sourceUsed, "transactionCount": item.transactionCount, "error": item.error ?? ""] as [String: Any]
         }
         let endpointDicts = endpoints.map { item in ["endpoint": item.endpoint, "reachable": item.reachable, "statusCode": item.statusCode ?? -1, "detail": item.detail] as [String: Any] }
         var payload: [String: Any] = [
@@ -89,7 +63,7 @@ extension WalletStore {
     }
     func tronDiagnosticsJSON() -> String? {
         let history = tronHistoryDiagnosticsByWallet.map { (walletID, item) in
-            ["walletID": walletID.uuidString, "address": item.address, "tronScanTxCount": item.tronScanTxCount, "tronScanTRC20Count": item.tronScanTRC20Count, "sourceUsed": item.sourceUsed, "error": item.error ?? ""] as [String: Any]
+            ["walletID": walletID, "address": item.address, "tronScanTxCount": item.tronScanTxCount, "tronScanTRC20Count": item.tronScanTRC20Count, "sourceUsed": item.sourceUsed, "error": item.error ?? ""] as [String: Any]
         }
         let endpoints = tronEndpointHealthResults.map { item in ["endpoint": item.endpoint, "reachable": item.reachable, "statusCode": item.statusCode ?? -1, "detail": item.detail] as [String: Any] }
         return prettyJSONString(from: [
@@ -98,7 +72,7 @@ extension WalletStore {
     }
     func solanaDiagnosticsJSON() -> String? {
         let history = solanaHistoryDiagnosticsByWallet.map { (walletID, item) in
-            ["walletID": walletID.uuidString, "address": item.address, "rpcCount": item.rpcCount, "sourceUsed": item.sourceUsed, "error": item.error ?? ""] as [String: Any]
+            ["walletID": walletID, "address": item.address, "rpcCount": item.rpcCount, "sourceUsed": item.sourceUsed, "error": item.error ?? ""] as [String: Any]
         }
         let endpoints = solanaEndpointHealthResults.map { item in ["endpoint": item.endpoint, "reachable": item.reachable, "statusCode": item.statusCode ?? -1, "detail": item.detail] as [String: Any] }
         return prettyJSONString(from: [

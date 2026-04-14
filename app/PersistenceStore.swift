@@ -20,7 +20,7 @@ private struct RustOwnedAddressRecord: Decodable {
     let branch: String?
     let branchIndex: Int?
 }
-extension WalletStore {
+extension AppState {
     func loadCodableFromUserDefaults<T: Decodable>(_ type: T.Type, key: String) -> T? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
@@ -37,27 +37,28 @@ extension WalletStore {
     func reloadPersistedStateFromSQLite() async {
         if let prices = await loadCodableFromSQLite([String: Double].self, key: Self.livePricesDefaultsKey), !prices.isEmpty { livePrices = prices }
         if let tokenPrefs = await loadCodableFromSQLite([TokenPreferenceEntry].self, key: Self.tokenPreferencesDefaultsKey), !tokenPrefs.isEmpty { tokenPreferences = mergeBuiltInTokenPreferences(with: tokenPrefs) }
-        if let alertsPayload = await loadCodableFromSQLite(PersistedPriceAlertStore.self, key: Self.priceAlertsDefaultsKey), alertsPayload.version == PersistedPriceAlertStore.currentVersion { priceAlerts = alertsPayload.alerts.map(PriceAlertRule.init(snapshot:)) }
-        if let abPayload = await loadCodableFromSQLite(PersistedAddressBookStore.self, key: Self.addressBookDefaultsKey), abPayload.version == PersistedAddressBookStore.currentVersion {
-            addressBook = abPayload.entries.map { AddressBookEntry(id: $0.id, name: $0.name, chainName: $0.chainName, address: $0.address, note: $0.note) }}
+        if let alertsJSON = try? await WalletServiceBridge.shared.loadState(key: Self.priceAlertsDefaultsKey), alertsJSON != "{}", let alertsPayload = try? decodePersistedPriceAlertStoreJson(json: alertsJSON), alertsPayload.version == 1 {
+            priceAlerts = alertsPayload.alerts.compactMap(PriceAlertRule.init(snapshot:))
+        }
+        if let abJSON = try? await WalletServiceBridge.shared.loadState(key: Self.addressBookDefaultsKey), abJSON != "{}", let abPayload = try? decodePersistedAddressBookStoreJson(json: abJSON), abPayload.version == 1 {
+            setAddressBook(abPayload.entries.compactMap(AddressBookEntry.init(snapshot:)))
+        }
         if let keypoolJSON = try? await WalletServiceBridge.shared.loadAllKeypoolState(), let keypoolData = keypoolJSON.data(using: .utf8), let allKeypool = try? JSONDecoder().decode(
                [String: [String: RustKeypoolState]].self, from: keypoolData
            ), !allKeypool.isEmpty {
             if let dogeWalletMap = allKeypool["Dogecoin"] {
-                var rebuilt: [UUID: DogecoinKeypoolState] = [:]
+                var rebuilt: [String: DogecoinKeypoolState] = [:]
                 for (uuidStr, state) in dogeWalletMap {
-                    guard let uuid = UUID(uuidString: uuidStr) else { continue }
-                    rebuilt[uuid] = DogecoinKeypoolState(
+                    rebuilt[uuidStr] = DogecoinKeypoolState(
                         nextExternalIndex: state.nextExternalIndex, nextChangeIndex: state.nextChangeIndex, reservedReceiveIndex: state.reservedReceiveIndex
                     )
                 }
                 if !rebuilt.isEmpty { dogecoinKeypoolByWalletID = rebuilt }}
-            var rebuiltChains: [String: [UUID: ChainKeypoolState]] = [:]
+            var rebuiltChains: [String: [String: ChainKeypoolState]] = [:]
             for (chainName, walletMap) in allKeypool where chainName != "Dogecoin" {
-                var rebuilt: [UUID: ChainKeypoolState] = [:]
+                var rebuilt: [String: ChainKeypoolState] = [:]
                 for (uuidStr, state) in walletMap {
-                    guard let uuid = UUID(uuidString: uuidStr) else { continue }
-                    rebuilt[uuid] = ChainKeypoolState(
+                    rebuilt[uuidStr] = ChainKeypoolState(
                         nextExternalIndex: state.nextExternalIndex, nextChangeIndex: state.nextChangeIndex, reservedReceiveIndex: state.reservedReceiveIndex
                     )
                 }
@@ -67,14 +68,14 @@ extension WalletStore {
             var dogeMap: [String: DogecoinOwnedAddressRecord] = [:]
             var chainMap: [String: [String: ChainOwnedAddressRecord]] = [:]
             for rec in allRecords {
-                guard let walletUUID = UUID(uuidString: rec.walletId), !rec.address.isEmpty else { continue }
+                guard !rec.address.isEmpty else { continue }
                 if rec.chainName == "Dogecoin" {
                     dogeMap[rec.address] = DogecoinOwnedAddressRecord(
-                        address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath ?? "", index: rec.branchIndex.map { Int($0) } ?? 0, branch: rec.branch ?? ""
+                        address: rec.address, walletID: rec.walletId, derivationPath: rec.derivationPath ?? "", index: rec.branchIndex.map { Int($0) } ?? 0, branch: rec.branch ?? ""
                     )
                 } else {
                     let chainRecord = ChainOwnedAddressRecord(
-                        chainName: rec.chainName, address: rec.address, walletID: walletUUID, derivationPath: rec.derivationPath, index: rec.branchIndex.map { Int($0) }, branch: rec.branch
+                        chainName: rec.chainName, address: rec.address, walletID: rec.walletId, derivationPath: rec.derivationPath, index: rec.branchIndex.map { Int($0) }, branch: rec.branch
                     )
                     chainMap[rec.chainName, default: [:]][rec.address] = chainRecord
                 }}
@@ -90,7 +91,7 @@ extension WalletStore {
         if !wallets.isEmpty {
             let summaries: [[String: Any]] = wallets.map { w in
                 var d: [String: Any] = [
-                    "id": w.id.uuidString, "name": w.name, "isWatchOnly": false, "selectedChain": w.selectedChain, "includeInPortfolioTotal": w.includeInPortfolioTotal, "bitcoinNetworkMode": w.bitcoinNetworkMode.rawValue, "dogecoinNetworkMode": w.dogecoinNetworkMode.rawValue, "derivationPreset": w.seedDerivationPreset ?? "standard", "derivationPaths": w.seedDerivationPaths ?? [:], "holdings": w.holdings.map { coin -> [String: Any] in
+                    "id": w.id, "name": w.name, "isWatchOnly": false, "selectedChain": w.selectedChain, "includeInPortfolioTotal": w.includeInPortfolioTotal, "bitcoinNetworkMode": w.bitcoinNetworkMode.rawValue, "dogecoinNetworkMode": w.dogecoinNetworkMode.rawValue, "derivationPreset": w.seedDerivationPreset ?? "standard", "derivationPaths": w.seedDerivationPaths ?? [:], "holdings": w.holdings.map { coin -> [String: Any] in
                         var h: [String: Any] = [
                             "name": coin.name, "symbol": coin.symbol, "marketDataId": coin.marketDataID, "coinGeckoId": coin.coinGeckoID, "chainName": coin.chainName, "tokenStandard": coin.tokenStandard, "amount": coin.amount, "priceUsd": coin.priceUSD
                         ]
@@ -146,7 +147,8 @@ extension WalletStore {
            !rustRecords.isEmpty {
             let rustTransactions = rustRecords.compactMap { rec -> TransactionRecord? in
                 guard let payloadData = Data(base64Encoded: rec.payload),
-                      let persisted = try? JSONDecoder().decode(PersistedTransactionRecord.self, from: payloadData)
+                      let payloadJSON = String(data: payloadData, encoding: .utf8),
+                      let persisted = try? decodePersistedTransactionRecordJson(json: payloadJSON)
                 else { return nil }
                 return TransactionRecord(snapshot: persisted)
             }
@@ -205,7 +207,7 @@ extension WalletStore {
         guard let data = SecureStore.loadData(for: Self.walletsAccount) else { return [] }
         return decodedWalletSnapshots(from: data) ?? []
     }
-    func storedWalletIDs() -> [UUID] {
+    func storedWalletIDs() -> [String] {
         if let coreSnapshotData = SecureStore.loadData(for: Self.walletsCoreSnapshotAccount), let exportedLegacyData = try? WalletRustAppCoreBridge.exportLegacyWalletStoreData(fromCoreStateData: coreSnapshotData), let payload = try? Self.persistenceDecoder.decode(PersistedWalletStore.self, from: exportedLegacyData), payload.version == PersistedWalletStore.currentVersion {
             return payload.wallets.map { $0.id }}
         guard let data = SecureStore.loadData(for: Self.walletsAccount) else { return [] }
@@ -224,29 +226,26 @@ extension WalletStore {
         )
     }
     func persistPriceAlerts() {
-        let payload = PersistedPriceAlertStore(
-            version: PersistedPriceAlertStore.currentVersion, alerts: priceAlerts.map(\.persistedSnapshot)
+        let payload = CorePersistedPriceAlertStore(
+            version: 1, alerts: priceAlerts.map(\.persistedSnapshot)
         )
-        persistCodableToSQLite(payload, key: Self.priceAlertsDefaultsKey)
+        guard let json = try? encodePersistedPriceAlertStoreJson(value: payload) else { return }
+        Task { try? await WalletServiceBridge.shared.saveState(key: Self.priceAlertsDefaultsKey, stateJSON: json) }
     }
     func persistAddressBook() {
-        let payload = PersistedAddressBookStore(
-            version: PersistedAddressBookStore.currentVersion, entries: addressBook.map {
-                PersistedAddressBookEntry(
-                    id: $0.id, name: $0.name, chainName: $0.chainName, address: $0.address, note: $0.note
-                )
-            }
+        let payload = CorePersistedAddressBookStore(
+            version: 1, entries: addressBook.map(\.persistedSnapshot)
         )
-        persistCodableToSQLite(payload, key: Self.addressBookDefaultsKey)
+        guard let json = try? encodePersistedAddressBookStoreJson(value: payload) else { return }
+        Task { try? await WalletServiceBridge.shared.saveState(key: Self.addressBookDefaultsKey, stateJSON: json) }
     }
     func loadPersistedAddressBook() -> [AddressBookEntry] {
-        guard let payload = loadCodableFromUserDefaults(PersistedAddressBookStore.self, key: Self.addressBookDefaultsKey) else { return [] }
-        guard payload.version == PersistedAddressBookStore.currentVersion else { return [] }
-        return payload.entries.map {
-            AddressBookEntry(
-                id: $0.id, name: $0.name, chainName: $0.chainName, address: $0.address, note: $0.note
-            )
-        }}
+        guard let data = UserDefaults.standard.data(forKey: Self.addressBookDefaultsKey),
+              let json = String(data: data, encoding: .utf8),
+              let payload = try? decodePersistedAddressBookStoreJson(json: json),
+              payload.version == 1 else { return [] }
+        return payload.entries.compactMap(AddressBookEntry.init(snapshot:))
+    }
     func persistTokenPreferences() {
         persistCodableToSQLite(tokenPreferences, key: Self.tokenPreferencesDefaultsKey)
     }
@@ -322,8 +321,11 @@ extension WalletStore {
         return mergeBuiltInTokenPreferences(with: decoded)
     }
     func loadPersistedPriceAlerts() -> [PriceAlertRule] {
-        guard let payload = loadCodableFromUserDefaults(PersistedPriceAlertStore.self, key: Self.priceAlertsDefaultsKey), payload.version == PersistedPriceAlertStore.currentVersion else { return [] }
-        return payload.alerts.map(PriceAlertRule.init(snapshot:))
+        guard let data = UserDefaults.standard.data(forKey: Self.priceAlertsDefaultsKey),
+              let json = String(data: data, encoding: .utf8),
+              let payload = try? decodePersistedPriceAlertStoreJson(json: json),
+              payload.version == 1 else { return [] }
+        return payload.alerts.compactMap(PriceAlertRule.init(snapshot:))
     }
     private func decodedWalletSnapshots(from data: Data) -> [ImportedWallet]? {
         guard let payload = try? Self.persistenceDecoder.decode(PersistedWalletStore.self, from: data), payload.version == PersistedWalletStore.currentVersion else { return nil }
@@ -340,7 +342,7 @@ extension WalletStore {
 #endif
             return wallet
         }}
-    private func currentWalletSecretObservations(for walletIDs: Set<UUID>) -> [WalletRustSecretObservation] {
+    private func currentWalletSecretObservations(for walletIDs: Set<String>) -> [WalletRustSecretObservation] {
         walletIDs.map { walletID in
             let seedAccount = Self.seedPhraseAccount(for: walletID)
             let passwordAccount = Self.seedPhrasePasswordAccount(for: walletID)
@@ -351,7 +353,7 @@ extension WalletStore {
             let secretKind: String?
             if hasPrivateKey { secretKind = "privateKey" } else if hasSeedPhrase { secretKind = "seedPhrase" } else { secretKind = "watchOnly" }
             return WalletRustSecretObservation(
-                walletID: walletID.uuidString, secretKind: secretKind, hasSeedPhrase: hasSeedPhrase, hasPrivateKey: hasPrivateKey, hasPassword: hasPassword
+                walletID: walletID, secretKind: secretKind, hasSeedPhrase: hasSeedPhrase, hasPrivateKey: hasPrivateKey, hasPassword: hasPassword
             )
         }}
 }

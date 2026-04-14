@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-extension WalletStore {
+extension AppState {
     func restorePersistedRuntimeConfigurationAndState() {
         if let storedProvider = UserDefaults.standard.string(forKey: Self.pricingProviderDefaultsKey), let pricingProvider = PricingProvider(rawValue: storedProvider) { self.pricingProvider = pricingProvider }
         if let storedBitcoinNetworkMode = UserDefaults.standard.string(forKey: Self.bitcoinNetworkModeDefaultsKey), let bitcoinNetworkMode = BitcoinNetworkMode(rawValue: storedBitcoinNetworkMode) { self.bitcoinNetworkMode = bitcoinNetworkMode }
@@ -20,9 +20,9 @@ extension WalletStore {
         moneroBackendBaseURL = UserDefaults.standard.string(forKey: MoneroBalanceService.backendBaseURLDefaultsKey) ?? ""
         moneroBackendAPIKey = UserDefaults.standard.string(forKey: MoneroBalanceService.backendAPIKeyDefaultsKey) ?? ""
         suppressWalletSideEffects = true
-        wallets = loadPersistedWallets()
+        setWallets(loadPersistedWallets())
         priceAlerts = loadPersistedPriceAlerts()
-        addressBook = loadPersistedAddressBook()
+        setAddressBook(loadPersistedAddressBook())
         tokenPreferences = loadPersistedTokenPreferences()
         rebuildTokenPreferenceDerivedState()
         livePrices = loadPersistedLivePrices()
@@ -94,7 +94,7 @@ extension WalletStore {
         SecureStore.deleteValue(for: Self.walletsCoreSnapshotAccount)
         UserDefaults.standard.removeObject(forKey: Self.walletsAccount)
         clearWalletSecretIndex()
-        wallets = []
+        setWallets([])
         dogecoinKeypoolByWalletID = [:]
         dogecoinOwnedAddressMap = [:]
         chainKeypoolByChain = [:]
@@ -180,7 +180,7 @@ extension WalletStore {
         UserDefaults.standard.removeObject(forKey: Self.dogecoinOwnedAddressMapDefaultsKey)
         UserDefaults.standard.removeObject(forKey: Self.chainKeypoolDefaultsKey)
         UserDefaults.standard.removeObject(forKey: Self.chainOwnedAddressMapDefaultsKey)
-        transactions = []
+        setTransactions([])
         resetAllHistoryPagination()
         bitcoinSelfTestResults = []
         bitcoinSelfTestsLastRunAt = nil
@@ -272,6 +272,8 @@ extension WalletStore {
         bitcoinEndpointHealthLastUpdatedAt = nil
         litecoinHistoryDiagnosticsByWallet = [:]
         litecoinHistoryDiagnosticsLastUpdatedAt = nil
+        // Belt-and-suspenders: drop the entire Rust-owned diagnostics registry.
+        diagnosticsClearAll()
         litecoinEndpointHealthResults = []
         litecoinEndpointHealthLastUpdatedAt = nil
         diagnostics.chainDegradedMessages = [:]
@@ -346,7 +348,7 @@ extension WalletStore {
         UserDefaults.standard.removeObject(forKey: Self.priceAlertsDefaultsKey)
         UserDefaults.standard.removeObject(forKey: Self.addressBookDefaultsKey)
         priceAlerts = []
-        addressBook = []
+        setAddressBook([])
     }
     private func resetDashboardCustomizationState() { resetPinnedDashboardAssets() }
     private func resetSettingsAndEndpointsState() {

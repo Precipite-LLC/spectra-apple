@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import os
 @MainActor
-extension WalletStore {
+extension AppState {
     @discardableResult
     func refreshLivePrices() async -> Bool {
         guard !isRefreshingLivePrices else { return false }
@@ -71,7 +71,7 @@ extension WalletStore {
     var totalBalance: Double {
         portfolio.reduce(0) { $0 + currentValue(for: $1) }}
     var totalBalanceIfAvailable: Double? { sumLiveQuotedValues(for: portfolio) }
-    func setPortfolioInclusion(_ isIncluded: Bool, for walletID: UUID) {
+    func setPortfolioInclusion(_ isIncluded: Bool, for walletID: String) {
         guard let walletIndex = wallets.firstIndex(where: { $0.id == walletID }) else { return }
         let wallet = wallets[walletIndex]
         wallets[walletIndex] = ImportedWallet(
@@ -162,7 +162,7 @@ extension WalletStore {
         defer { allowsBalanceNetworkRefresh = previousState }
         await operation()
     }
-    func refreshWalletBalance(_ walletID: UUID) async {
+    func refreshWalletBalance(_ walletID: String) async {
         await withBalanceRefreshWindow {
             try? await WalletServiceBridge.shared.triggerImmediateBalanceRefresh()
         }}
@@ -218,7 +218,7 @@ extension WalletStore {
             """
             balance_update source=\(source, privacy: .public) \
             chain=\(chainName, privacy: .public) \
-            wallet_id=\(wallet.id.uuidString, privacy: .public) \
+            wallet_id=\(wallet.id, privacy: .public) \
             wallet_name=\(wallet.name, privacy: .public) \
             non_zero_assets=\(nonZeroAssets, privacy: .public) \
             total_units=\(totalUnits, privacy: .public)

@@ -1,12 +1,12 @@
 import Foundation
 struct WalletChainRefreshDescriptor {
     let chainID: WalletChainID
-    let executeRefresh: (WalletStore, Bool) async -> Void
-    let executeBalancesOnly: (WalletStore) async -> Void
-    let executeHistoryOnly: ((WalletStore) async -> Void)?
+    let executeRefresh: (AppState, Bool) async -> Void
+    let executeBalancesOnly: (AppState) async -> Void
+    let executeHistoryOnly: ((AppState) async -> Void)?
     var chainName: String { chainID.displayName }
     init(
-        chainID: WalletChainID, executeRefresh: @escaping (WalletStore, Bool) async -> Void, executeBalancesOnly: @escaping (WalletStore) async -> Void = { await $0.refreshBalances() }, executeHistoryOnly: ((WalletStore) async -> Void)? = nil
+        chainID: WalletChainID, executeRefresh: @escaping (AppState, Bool) async -> Void, executeBalancesOnly: @escaping (AppState) async -> Void = { await $0.refreshBalances() }, executeHistoryOnly: ((AppState) async -> Void)? = nil
     ) {
         self.chainID = chainID
         self.executeRefresh = executeRefresh
@@ -14,7 +14,7 @@ struct WalletChainRefreshDescriptor {
         self.executeHistoryOnly = executeHistoryOnly
     }
 }
-extension WalletStore {
+extension AppState {
     var lastHistoryRefreshAtByChainID: [WalletChainID: Date] {
         get {
             Dictionary(

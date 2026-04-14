@@ -1,6 +1,6 @@
 import Foundation
 import SwiftUI
-extension WalletStore {
+extension AppState {
     var sendWalletIDBinding: Binding<String> {
         Binding(get: { self.sendWalletID }, set: { self.sendWalletID = $0 })
     }

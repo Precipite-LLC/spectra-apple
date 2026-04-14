@@ -1,5 +1,5 @@
 import Foundation
-extension WalletStore {
+extension AppState {
     func performUserInitiatedRefresh(forChain chainName: String) async {
         let startedAt = CFAbsoluteTimeGetCurrent()
         if appIsActive { await refreshPendingTransactions(includeHistoryRefreshes: false) }

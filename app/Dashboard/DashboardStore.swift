@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 import Combine
-extension WalletStore {
+extension AppState {
     static let pinnedDashboardAssetSymbolsDefaultsKey = "dashboardPinnedAssetSymbols"
     private var defaultPinnedDashboardAssetSymbols: [String] { ["BTC", "ETH", "USDT", "USDC"] }
     private var dashboardPinPrototypes: [Coin] {
@@ -162,7 +162,7 @@ extension WalletStore {
         if let representativeCoin = portfolioCoins.first {
             let chainNames = Array(Set(portfolioCoins.map(\.chainName) + trackedEntries.map(\.chain.rawValue))).sorted()
             return DashboardPinOption(
-                symbol: normalizedSymbol, name: representativeCoin.name, subtitle: chainNames.isEmpty ? representativeCoin.chainName : chainNames.joined(separator: ", "), assetIdentifier: representativeCoin.iconIdentifier, mark: representativeCoin.mark, color: representativeCoin.color
+                symbol: normalizedSymbol, name: representativeCoin.name, subtitle: chainNames.isEmpty ? representativeCoin.chainName : chainNames.joined(separator: ", "), assetIdentifier: representativeCoin.iconIdentifier, mark: representativeCoin.mark
             )
         }
         if let representativeEntry = trackedEntries.first {
@@ -170,12 +170,12 @@ extension WalletStore {
             return DashboardPinOption(
                 symbol: normalizedSymbol, name: representativeEntry.name, subtitle: chainNames.joined(separator: ", "), assetIdentifier: Coin.iconIdentifier(
                     symbol: representativeEntry.symbol, chainName: representativeEntry.chain.rawValue, contractAddress: representativeEntry.contractAddress, tokenStandard: representativeEntry.tokenStandard
-                ), mark: Coin.displayMark(for: representativeEntry.symbol), color: Coin.displayColor(for: representativeEntry.symbol)
+                ), mark: Coin.displayMark(for: representativeEntry.symbol)
             )
         }
         if let prototype {
             return DashboardPinOption(
-                symbol: normalizedSymbol, name: prototype.name, subtitle: prototype.chainName, assetIdentifier: prototype.iconIdentifier, mark: prototype.mark, color: prototype.color
+                symbol: normalizedSymbol, name: prototype.name, subtitle: prototype.chainName, assetIdentifier: prototype.iconIdentifier, mark: prototype.mark
             )
         }
         return nil

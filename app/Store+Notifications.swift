@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 @MainActor
-extension WalletStore {
+extension AppState {
     func mergeBuiltInTokenPreferences(with persisted: [TokenPreferenceEntry]) -> [TokenPreferenceEntry] {
         let builtIns = ChainTokenRegistryEntry.builtIn.map(\.tokenPreferenceEntry)
         let custom = persisted.filter { !$0.isBuiltIn }

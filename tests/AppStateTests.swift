@@ -4,9 +4,9 @@ import SwiftUI
 import XCTest
 @testable import Spectra
 @MainActor
-final class WalletStorePlatformBridgeTests: XCTestCase {
+final class AppStatePlatformBridgeTests: XCTestCase {
     func testEditingWalletNamePreservesExistingHoldings() async {
-        let store = WalletStore()
+        let store = AppState()
         let existingHolding = Coin(
             name: "Ethereum", symbol: "ETH", marketDataID: "1027", coinGeckoID: "ethereum", chainName: "Ethereum", tokenStandard: "Native", contractAddress: nil, amount: 2, priceUSD: 3000, mark: "E", color: .blue
         )
@@ -30,7 +30,7 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         XCTAssertNil(store.importError)
     }
     func testImportingBitcoinWalletPersistsDerivedAddress() async {
-        let store = WalletStore()
+        let store = AppState()
         store.importDraft.walletName = "Primary BTC"
         store.importDraft.seedPhrase = "test test test test test test test test test test test junk"
         store.importDraft.selectedChainNamesStorage = ["Bitcoin"]
@@ -42,7 +42,7 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         XCTAssertFalse(store.wallets.first?.bitcoinAddress?.isEmpty ?? true)
     }
     func testImportingBitcoinWalletPersistsDerivedAddressOnTestnet4() async {
-        let store = WalletStore()
+        let store = AppState()
         store.bitcoinNetworkMode = .testnet4
         store.importDraft.walletName = "Primary BTC Testnet4"
         store.importDraft.seedPhrase = "test test test test test test test test test test test junk"
@@ -57,14 +57,14 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         )
     }
     func testBitcoinDisplayNetworkNameUsesSelectedMode() {
-        let store = WalletStore()
+        let store = AppState()
         store.bitcoinNetworkMode = .testnet4
         XCTAssertEqual(store.displayNetworkName(for: "Bitcoin"), "Testnet4")
         XCTAssertEqual(store.displayChainTitle(for: "Bitcoin"), "Bitcoin Testnet4")
         XCTAssertEqual(store.displayNetworkName(for: "Ethereum"), "Mainnet")
     }
     func testBitcoinWalletDisplayTitleUsesWalletSpecificNetworkMode() {
-        let store = WalletStore()
+        let store = AppState()
         store.bitcoinNetworkMode = .mainnet
         let wallet = ImportedWallet(
             name: "BTC Testnet4", bitcoinNetworkMode: .testnet4, bitcoinAddress: "tb1qexample", selectedChain: "Bitcoin", holdings: []
@@ -73,7 +73,7 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         XCTAssertEqual(store.displayChainTitle(for: wallet), "Bitcoin Testnet4")
     }
     func testBitcoinTestnet4AssetsAreUnpriced() {
-        let store = WalletStore()
+        let store = AppState()
         store.bitcoinNetworkMode = .testnet4
         let coin = Coin(
             name: "Bitcoin", symbol: "BTC", marketDataID: "1", coinGeckoID: "bitcoin", chainName: "Bitcoin", tokenStandard: "Native", contractAddress: nil, amount: 1.25, priceUSD: 64000, mark: "B", color: .orange
@@ -92,7 +92,7 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         )
     }
     func testEthereumDisplayNetworkNameUsesSelectedMode() {
-        let store = WalletStore()
+        let store = AppState()
         store.ethereumNetworkMode = .hoodi
         XCTAssertEqual(store.displayNetworkName(for: "Ethereum"), "Hoodi")
         XCTAssertEqual(store.displayChainTitle(for: "Ethereum"), "Ethereum Hoodi")
@@ -108,7 +108,7 @@ final class WalletStorePlatformBridgeTests: XCTestCase {
         )
     }
     func testExportsPlatformSnapshotEnvelopeWithStableFoundationModels() throws {
-        let store = WalletStore()
+        let store = AppState()
         let wallet = ImportedWallet(
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!, name: "Primary ETH", ethereumAddress: "0xabc123", selectedChain: "Ethereum", holdings: [
                 Coin(

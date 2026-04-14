@@ -48,7 +48,7 @@ struct WalletRefreshPlanner {
                 )
             )
             return plans.compactMap { plan in
-                guard let chainID = WalletChainID(plan.chainID) else { return nil }
+                guard let chainID = WalletChainID(plan.chainId) else { return nil }
                 return WalletRefreshChainPlan(chainID: chainID, refreshHistory: plan.refreshHistory)
             }
         } catch {
@@ -67,7 +67,7 @@ struct WalletRefreshPlanner {
         do {
             let chainIDs = try WalletRustAppCoreBridge.historyRefreshPlans(
                 WalletRustHistoryRefreshPlanRequest(
-                    chainIDs: chainIDs.map(\.rawValue), nowUnix: now.timeIntervalSince1970, interval: interval, lastHistoryRefreshAtByChainID: Dictionary(uniqueKeysWithValues: lastHistoryRefreshAtByChainID.map { ($0.key.rawValue, $0.value.timeIntervalSince1970) })
+                    chainIds: chainIDs.map(\.rawValue), nowUnix: now.timeIntervalSince1970, interval: interval, lastHistoryRefreshAtByChainId: Dictionary(uniqueKeysWithValues: lastHistoryRefreshAtByChainID.map { ($0.key.rawValue, $0.value.timeIntervalSince1970) })
                 )
             )
             return chainIDs.compactMap(WalletChainID.init)

@@ -1,6 +1,6 @@
 import Foundation
 import os
-extension WalletStore {
+extension AppState {
     func performBackgroundMaintenanceTick() async {
         let startedAt = CFAbsoluteTimeGetCurrent()
         logger.log("Running background maintenance tick")

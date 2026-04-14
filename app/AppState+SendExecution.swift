@@ -3,67 +3,40 @@ import Foundation
 // MARK: - Pure JSON helpers (no store state)
 
 func rustField(_ key: String, from json: String) -> String {
-    guard let data = json.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let val = obj[key] else { return "" }
-    if let s = val as? String { return s }
-    return "\(val)"
+    extractJsonStringField(json: json, key: key)
 }
 
-private func nearToYoctoString(_ near: Double) -> String {
-    let formatted = String(format: "%.12f", near)
-    let noDecimal = formatted.replacingOccurrences(of: ".", with: "")
-    let yoctoStr  = noDecimal + String(repeating: "0", count: 12)
-    let trimmed   = yoctoStr.drop(while: { $0 == "0" })
-    return trimmed.isEmpty ? "0" : String(trimmed)
-}
-
-private func dotToPlanckString(_ dot: Double) -> String { return "\(UInt64((dot * 1e10).rounded()))" }
-
-private func ethToWeiString(_ eth: Double) -> String { return tokenAmountToRawString(eth, decimals: 18) }
+private func nearToYoctoString(_ near: Double) -> String { amountToRawUnitsString(amount: near, decimals: 24) }
+private func dotToPlanckString(_ dot: Double) -> String { amountToRawUnitsString(amount: dot, decimals: 10) }
+private func ethToWeiString(_ eth: Double) -> String { amountToRawUnitsString(amount: eth, decimals: 18) }
 
 private func tokenAmountToRawString(_ amount: Double, decimals: Int) -> String {
-    guard amount.isFinite, amount >= 0 else { return "0" }
-    let formatted = String(format: "%.9f", amount)
-    let parts = formatted.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-    let whole = parts.first.map(String.init) ?? "0"
-    var frac = parts.count > 1 ? String(parts[1]) : ""
-    if frac.count < decimals { frac += String(repeating: "0", count: decimals - frac.count) } else if frac.count > decimals { frac = String(frac.prefix(decimals)) }
-    let combined = whole + frac
-    let trimmed = combined.drop(while: { $0 == "0" })
-    return trimmed.isEmpty ? "0" : String(trimmed)
+    amountToRawUnitsString(amount: amount, decimals: UInt32(decimals))
 }
 
 private func evmOverridesJSONFragment(nonce: Int?, customFees: EthereumCustomFeeConfiguration?) -> String {
-    var fragments: [String] = []
-    if let nonce { fragments.append("\"nonce\":\(nonce)") }
-    if let customFees {
-        let maxFeeWei = UInt64((customFees.maxFeePerGasGwei * 1e9).rounded())
-        let priorityWei = UInt64((customFees.maxPriorityFeePerGasGwei * 1e9).rounded())
-        fragments.append("\"max_fee_per_gas_wei\":\"\(maxFeeWei)\"")
-        fragments.append("\"max_priority_fee_per_gas_wei\":\"\(priorityWei)\"")
+    let customDTO: EvmCustomFeeConfiguration? = customFees.map {
+        EvmCustomFeeConfiguration(maxFeePerGasGwei: $0.maxFeePerGasGwei, maxPriorityFeePerGasGwei: $0.maxPriorityFeePerGasGwei)
     }
-    return fragments.isEmpty ? "" : "," + fragments.joined(separator: ",")
+    return buildEvmOverridesJsonFragment(nonce: nonce.map(Int64.init), customFees: customDTO)
 }
 
-private func decodeEvmSendResult(_ json: String, fallbackNonce: Int) -> EthereumSendResult {
-    let txid = rustField("txid", from: json)
-    let rawTxHex = rustField("raw_tx_hex", from: json)
-    let nonceString = rustField("nonce", from: json)
-    let nonce = Int(nonceString) ?? fallbackNonce
-    let gasLimit = Int(rustField("gas_limit", from: json)) ?? 0
+private func decodeEvmSendResult(_ json: String, fallbackNonce: Int64) -> EthereumSendResult {
+    let d = decodeEvmSendResult(json: json, fallbackNonce: fallbackNonce)
     let preview = EthereumSendPreview(
-        nonce: nonce, gasLimit: gasLimit, maxFeePerGasGwei: 0, maxPriorityFeePerGasGwei: 0, estimatedNetworkFeeETH: 0, spendableBalance: nil, feeRateDescription: nil, estimatedTransactionBytes: nil, selectedInputCount: nil, usesChangeOutput: nil, maxSendable: nil
+        nonce: d.nonce, gasLimit: d.gasLimit, maxFeePerGasGwei: 0, maxPriorityFeePerGasGwei: 0, estimatedNetworkFeeEth: 0, spendableBalance: nil, feeRateDescription: nil, estimatedTransactionBytes: nil, selectedInputCount: nil, usesChangeOutput: nil, maxSendable: nil
     )
     return EthereumSendResult(
-        fromAddress: "", transactionHash: txid, rawTransactionHex: rawTxHex, preview: preview, verificationStatus: .verified
+        fromAddress: "", transactionHash: d.txid, rawTransactionHex: d.rawTxHex, preview: preview, verificationStatus: .verified
     )
 }
 
-// MARK: - WalletStore send execution
+// MARK: - AppState send execution
 
-extension WalletStore {
+extension AppState {
     func submitSend() async {
         let destinationInput = sendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let walletIndex = wallets.firstIndex(where: { $0.id.uuidString == sendWalletID })
+        let walletIndex = wallets.firstIndex(where: { $0.id == sendWalletID })
         let holdingIndex = walletIndex.flatMap { index in
             wallets[index].holdings.firstIndex(where: { $0.holdingKey == sendHoldingKey })
         }
@@ -99,10 +72,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedSuiAddress(for: wallet) else { sendError = "Unable to resolve this wallet's Sui signing address from the seed phrase."; return }
             if suiSendPreview == nil { await refreshSuiSendPreview() }
             guard let preview = suiSendPreview else { sendError = sendError ?? "Unable to estimate Sui network fee."; return }
-            let mistAmount = UInt64(amount * 1e9)
-            let gasBudget = UInt64(preview.estimatedNetworkFeeSUI * 1e9)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeSUI, symbol: "SUI", isSendingPath: \.isSendingSui, chainId: SpectraChainID.sui, chain: .sui, derivationPath: walletDerivationPath(for: wallet, chain: .sui), format: "sui.rust_json", txHashField: "digest", checkSelfSend: true, buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"mist\":\(mistAmount),\"gas_budget\":\(gasBudget),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.suiSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeSui, symbol: "SUI", isSendingPath: \.isSendingSui, chainId: SpectraChainID.sui, chain: .sui, derivationPath: walletDerivationPath(for: wallet, chain: .sui), sendChain: .sui, checkSelfSend: true, buildJSON: { priv, pub in buildSuiSendPayload(from: sourceAddress, to: destinationAddress, amountSui: amount, gasBudgetSui: preview.estimatedNetworkFeeSui, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.suiSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
@@ -112,9 +83,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedAptosAddress(for: wallet) else { sendError = "Unable to resolve this wallet's Aptos signing address from the seed phrase."; return }
             if aptosSendPreview == nil { await refreshAptosSendPreview() }
             guard let preview = aptosSendPreview else { sendError = sendError ?? "Unable to estimate Aptos network fee."; return }
-            let octasAmount = UInt64(amount * 1e8)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeAPT, symbol: "APT", isSendingPath: \.isSendingAptos, chainId: SpectraChainID.aptos, chain: .aptos, derivationPath: walletDerivationPath(for: wallet, chain: .aptos), format: "aptos.rust_json", checkSelfSend: true, buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"octas\":\(octasAmount),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.aptosSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeApt, symbol: "APT", isSendingPath: \.isSendingAptos, chainId: SpectraChainID.aptos, chain: .aptos, derivationPath: walletDerivationPath(for: wallet, chain: .aptos), sendChain: .aptos, checkSelfSend: true, buildJSON: { priv, pub in buildAptosSendPayload(from: sourceAddress, to: destinationAddress, amountApt: amount, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.aptosSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
@@ -122,17 +92,16 @@ extension WalletStore {
             guard !isSendingTON else { return }
             guard let seedPhrase = storedSeedPhrase(for: wallet.id) else { sendError = "This wallet's seed phrase is unavailable."; return }
             guard let sourceAddress = resolvedTONAddress(for: wallet) else { sendError = "Unable to resolve this wallet's TON signing address from the seed phrase."; return }
-            if tonSendPreview == nil { await refreshTONSendPreview() }
+            if tonSendPreview == nil { await refreshTonSendPreview() }
             guard let preview = tonSendPreview else { sendError = sendError ?? "Unable to estimate TON network fee."; return }
-            let nanotons = UInt64(amount * 1e9)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeTON, symbol: "TON", isSendingPath: \.isSendingTON, chainId: SpectraChainID.ton, chain: .ton, derivationPath: walletDerivationPath(for: wallet, chain: .ton), format: "ton.rust_json", checkSelfSend: true, buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"nanotons\":\(nanotons),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.tonSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeTon, symbol: "TON", isSendingPath: \.isSendingTON, chainId: SpectraChainID.ton, chain: .ton, derivationPath: walletDerivationPath(for: wallet, chain: .ton), sendChain: .ton, checkSelfSend: true, buildJSON: { priv, pub in buildTonSendPayload(from: sourceAddress, to: destinationAddress, amountTon: amount, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.tonSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
         if holding.chainName == "Internet Computer", holding.symbol == "ICP" {
             guard !isSendingICP else { return }
-            if icpSendPreview == nil { await refreshICPSendPreview() }
+            if icpSendPreview == nil { await refreshIcpSendPreview() }
             guard let walletIndex = wallets.firstIndex(where: { $0.id == wallet.id }), let sourceAddress = resolvedICPAddress(for: wallet) else {
                 sendError = "Unable to resolve this wallet's ICP address."
                 return
@@ -151,24 +120,23 @@ extension WalletStore {
             isSendingICP = true
             defer { isSendingICP = false }
             do {
-                let e8sAmount = UInt64(amount * 1e8)
                 let resultJSON: String
                 if let seedPhrase {
                     resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivationAndPubKey(
                         chainId: SpectraChainID.icp, seedPhrase: seedPhrase, chain: .internetComputer, derivationPath: wallet.seedDerivationPaths.internetComputer
                     ) { privKeyHex, pubKeyHex in
-                        "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"e8s\":\(e8sAmount),\"private_key_hex\":\"\(privKeyHex)\",\"public_key_hex\":\"\(pubKeyHex)\"}"
+                        buildIcpSendPayload(from: sourceAddress, to: destinationAddress, amountIcp: amount, privateKeyHex: privKeyHex, publicKeyHex: pubKeyHex)
                     }
                 } else if let privateKey {
                     let normalizedPriv = privateKey.hasPrefix("0x") ? String(privateKey.dropFirst(2)) : privateKey
-                    let paramsJson = "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"e8s\":\(e8sAmount),\"private_key_hex\":\"\(normalizedPriv)\"}"
+                    let paramsJson = buildIcpSendPayload(from: sourceAddress, to: destinationAddress, amountIcp: amount, privateKeyHex: normalizedPriv, publicKeyHex: nil)
                     resultJSON = try await WalletServiceBridge.shared.signAndSend(
                         chainId: SpectraChainID.icp, paramsJson: paramsJson
                     )
                 } else { throw NSError(domain: "ICPSend", code: 1, userInfo: [NSLocalizedDescriptionKey: "This wallet seed phrase cannot derive a valid ICP signer."]) }
-                let txid = rustField("block_index", from: resultJSON)
+                let icpOutcome = classifySendBroadcastResult(chain: .icp, resultJson: resultJSON)
                 let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: txid.isEmpty ? resultJSON : txid, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: "icp.rust_json"
+                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: icpOutcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: icpOutcome.payloadFormat
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -233,14 +201,14 @@ extension WalletStore {
                     return
                 }
                 if bitcoinSendPreview == nil { await refreshBitcoinSendPreview() }
-                let amountSat = UInt64(amount * 1e8)
                 let feeRateSvB: Double = Double(bitcoinSendPreview?.estimatedFeeRateSatVb ?? 10)
                 let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivation(
                     chainId: SpectraChainID.bitcoin, seedPhrase: seedPhrase, chain: .bitcoin, derivationPath: walletDerivationPath(for: wallet, chain: .bitcoin)
                 ) { privKeyHex, _ in
-                    "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_sat\":\(amountSat),\"fee_rate_svb\":\(feeRateSvB),\"private_key_hex\":\"\(privKeyHex)\"}"
+                    buildBtcSendPayload(from: sourceAddress, to: destinationAddress, amountBtc: amount, feeRateSvb: feeRateSvB, privateKeyHex: privKeyHex)
                 }
-                let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: rustField("txid", from: resultJSON), signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: "bitcoin.rust_json"
+                let btcOutcome = classifySendBroadcastResult(chain: .bitcoin, resultJson: resultJSON)
+                let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: btcOutcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: btcOutcome.payloadFormat
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -255,19 +223,19 @@ extension WalletStore {
         }
         if holding.symbol == "BCH", holding.chainName == "Bitcoin Cash" {
             await submitUTXOSatChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.bitcoinCash, chain: .bitcoinCash, isSendingPath: \.isSendingBitcoinCash, symbol: "BCH", feeFallback: 0.00001, format: "bitcoin_cash.rust_json", resolveAddress: { self.resolvedBitcoinCashAddress(for: $0) }, getPreview: { self.bitcoinCashSendPreview }, refreshPreview: { await self.refreshBitcoinCashSendPreview() }, clearPreview: { self.bitcoinCashSendPreview = nil }
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.bitcoinCash, chain: .bitcoinCash, isSendingPath: \.isSendingBitcoinCash, symbol: "BCH", feeFallback: 0.00001, sendChain: .bitcoinCash, resolveAddress: { self.resolvedBitcoinCashAddress(for: $0) }, getPreview: { self.bitcoinCashSendPreview }, refreshPreview: { await self.refreshBitcoinCashSendPreview() }, clearPreview: { self.bitcoinCashSendPreview = nil }
             )
             return
         }
         if holding.symbol == "BSV", holding.chainName == "Bitcoin SV" {
             await submitUTXOSatChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.bitcoinSv, chain: .bitcoinSV, isSendingPath: \.isSendingBitcoinSV, symbol: "BSV", feeFallback: 0.00001, format: "bitcoin_sv.rust_json", resolveAddress: { self.resolvedBitcoinSVAddress(for: $0) }, getPreview: { self.bitcoinSVSendPreview }, refreshPreview: { await self.refreshBitcoinSVSendPreview() }, clearPreview: { self.bitcoinSVSendPreview = nil }
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.bitcoinSv, chain: .bitcoinSV, isSendingPath: \.isSendingBitcoinSV, symbol: "BSV", feeFallback: 0.00001, sendChain: .bitcoinSv, resolveAddress: { self.resolvedBitcoinSVAddress(for: $0) }, getPreview: { self.bitcoinSVSendPreview }, refreshPreview: { await self.refreshBitcoinSVSendPreview() }, clearPreview: { self.bitcoinSVSendPreview = nil }
             )
             return
         }
         if holding.symbol == "LTC", holding.chainName == "Litecoin" {
             await submitUTXOSatChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.litecoin, chain: .litecoin, isSendingPath: \.isSendingLitecoin, symbol: "LTC", feeFallback: 0.0001, format: "litecoin.rust_json", resolveAddress: { self.resolvedLitecoinAddress(for: $0) }, getPreview: { self.litecoinSendPreview }, refreshPreview: { await self.refreshLitecoinSendPreview() }, clearPreview: { self.litecoinSendPreview = nil }
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, chainId: SpectraChainID.litecoin, chain: .litecoin, isSendingPath: \.isSendingLitecoin, symbol: "LTC", feeFallback: 0.0001, sendChain: .litecoin, resolveAddress: { self.resolvedLitecoinAddress(for: $0) }, getPreview: { self.litecoinSendPreview }, refreshPreview: { await self.refreshLitecoinSendPreview() }, clearPreview: { self.litecoinSendPreview = nil }
             )
             return
         }
@@ -291,8 +259,8 @@ extension WalletStore {
             }
             appendChainOperationalEvent(.info, chainName: "Dogecoin", message: "DOGE send initiated.")
             if dogecoinSendPreview == nil { await refreshDogecoinSendPreview() }
-            if let dogecoinSendPreview = dogecoinSendPreview, dogecoinAmount > dogecoinSendPreview.maxSendableDOGE {
-                sendError = "Insufficient DOGE for amount plus network fee (max sendable ~\(String(format: "%.6f", dogecoinSendPreview.maxSendableDOGE)) DOGE)."
+            if let dogecoinSendPreview = dogecoinSendPreview, dogecoinAmount > dogecoinSendPreview.maxSendableDoge {
+                sendError = "Insufficient DOGE for amount plus network fee (max sendable ~\(String(format: "%.6f", dogecoinSendPreview.maxSendableDoge)) DOGE)."
                 return
             }
             isSendingDogecoin = true
@@ -302,17 +270,16 @@ extension WalletStore {
                 return
             }
             do {
-                let amountSat = UInt64(dogecoinAmount * 1e8)
-                let feeRateDOGEPerKB = dogecoinSendPreview?.estimatedFeeRateDOGEPerKB ?? 0.01
-                let feeSat = UInt64(feeRateDOGEPerKB * 350.0 / 1000.0 * 1e8)
+                let feeRateDogePerKb = dogecoinSendPreview?.estimatedFeeRateDogePerKb ?? 0.01
                 let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivation(
                     chainId: SpectraChainID.dogecoin, seedPhrase: seedPhrase, chain: .dogecoin, derivationPath: walletDerivationPath(for: wallet, chain: .dogecoin)
                 ) { privKeyHex, _ in
-                    "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_sat\":\(amountSat),\"fee_sat\":\(feeSat),\"private_key_hex\":\"\(privKeyHex)\"}"
+                    buildDogeSendPayload(from: sourceAddress, to: destinationAddress, amountDoge: dogecoinAmount, feeRateDogePerKb: feeRateDogePerKb, privateKeyHex: privKeyHex)
                 }
-                let txid = rustField("txid", from: resultJSON)
+                let dogeOutcome = classifySendBroadcastResult(chain: .dogecoin, resultJson: resultJSON)
+                let txid = dogeOutcome.transactionHash
                 let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: dogecoinAmount, address: destinationAddress, transactionHash: txid, dogecoinConfirmations: 0, dogecoinFeePriorityRaw: dogecoinFeePriority.rawValue, dogecoinEstimatedFeeRateDOGEPerKB: dogecoinSendPreview?.estimatedFeeRateDOGEPerKB, dogecoinUsedChangeOutput: dogecoinSendPreview?.usesChangeOutput, sourceAddress: sourceAddress, dogecoinRawTransactionHex: resultJSON, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: "dogecoin.rust_json"
+                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: dogecoinAmount, address: destinationAddress, transactionHash: txid, dogecoinConfirmations: 0, dogecoinFeePriorityRaw: dogecoinFeePriority.rawValue, dogecoinEstimatedFeeRateDogePerKb: dogecoinSendPreview?.estimatedFeeRateDogePerKb, dogecoinUsedChangeOutput: dogecoinSendPreview?.usesChangeOutput, sourceAddress: sourceAddress, dogecoinRawTransactionHex: resultJSON, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: dogeOutcome.payloadFormat
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 clearSendVerificationNotice()
@@ -348,15 +315,15 @@ extension WalletStore {
                 return
             }
             if holding.symbol == "TRX" {
-                let totalCost = amount + preview.estimatedNetworkFeeTRX
+                let totalCost = amount + preview.estimatedNetworkFeeTrx
                 if totalCost > holding.amount {
                     sendError = "Insufficient TRX for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) TRX)."
                     return
                 }
             } else {
                 let trxBalance = wallet.holdings.first(where: { $0.chainName == "Tron" && $0.symbol == "TRX" })?.amount ?? 0
-                if preview.estimatedNetworkFeeTRX > trxBalance {
-                    sendError = "Insufficient TRX to cover Tron network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeTRX)) TRX)."
+                if preview.estimatedNetworkFeeTrx > trxBalance {
+                    sendError = "Insufficient TRX to cover Tron network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeTrx)) TRX)."
                     return
                 }}
             isSendingTron = true
@@ -364,44 +331,40 @@ extension WalletStore {
             do {
                 let sendResult: TronSendResult
                 if holding.symbol == "TRX", let seedPhrase {
-                    let amountSun = UInt64(amount * 1e6)
                     let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivation(
                         chainId: SpectraChainID.tron, seedPhrase: seedPhrase, chain: .tron, derivationPath: wallet.seedDerivationPaths.tron
                     ) { privKeyHex, _ in
-                        "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_sun\":\(amountSun),\"private_key_hex\":\"\(privKeyHex)\"}"
+                        buildTronNativeSendPayload(from: sourceAddress, to: destinationAddress, amountTrx: amount, privateKeyHex: privKeyHex)
                     }
                     sendResult = TronSendResult(
-                        transactionHash: rustField("txid", from: resultJSON), estimatedNetworkFeeTRX: tronSendPreview?.estimatedNetworkFeeTRX ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
+                        transactionHash: classifySendBroadcastResult(chain: .tron, resultJson: resultJSON).transactionHash, estimatedNetworkFeeTrx: tronSendPreview?.estimatedNetworkFeeTrx ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
                     )
                 } else if let seedPhrase, let contract = holding.contractAddress {
-                    let amountRawUInt = UInt64((amount * 1_000_000.0).rounded())
                     let resultJSON = try await WalletServiceBridge.shared.signAndSendTokenWithDerivation(
                         chainId: SpectraChainID.tron, seedPhrase: seedPhrase, chain: .tron, derivationPath: wallet.seedDerivationPaths.tron
                     ) { privKeyHex, _ in
-                        "{\"from\":\"\(sourceAddress)\",\"contract\":\"\(contract)\",\"to\":\"\(destinationAddress)\",\"amount_raw\":\"\(amountRawUInt)\",\"private_key_hex\":\"\(privKeyHex)\"}"
+                        buildTronTokenSendPayload(from: sourceAddress, contract: contract, to: destinationAddress, amount: amount, decimals: 6, privateKeyHex: privKeyHex)
                     }
                     sendResult = TronSendResult(
-                        transactionHash: rustField("txid", from: resultJSON), estimatedNetworkFeeTRX: tronSendPreview?.estimatedNetworkFeeTRX ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
+                        transactionHash: classifySendBroadcastResult(chain: .tron, resultJson: resultJSON).transactionHash, estimatedNetworkFeeTrx: tronSendPreview?.estimatedNetworkFeeTrx ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
                     )
                 } else if let privateKey {
                     let normalizedPriv = privateKey.hasPrefix("0x") ? String(privateKey.dropFirst(2)) : privateKey
                     if holding.symbol == "TRX" {
-                        let amountSun = UInt64(amount * 1e6)
-                        let paramsJson = "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_sun\":\(amountSun),\"private_key_hex\":\"\(normalizedPriv)\"}"
+                        let paramsJson = buildTronNativeSendPayload(from: sourceAddress, to: destinationAddress, amountTrx: amount, privateKeyHex: normalizedPriv)
                         let resultJSON = try await WalletServiceBridge.shared.signAndSend(
                             chainId: SpectraChainID.tron, paramsJson: paramsJson
                         )
                         sendResult = TronSendResult(
-                            transactionHash: rustField("txid", from: resultJSON), estimatedNetworkFeeTRX: tronSendPreview?.estimatedNetworkFeeTRX ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
+                            transactionHash: classifySendBroadcastResult(chain: .tron, resultJson: resultJSON).transactionHash, estimatedNetworkFeeTrx: tronSendPreview?.estimatedNetworkFeeTrx ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
                         )
                     } else if let contract = holding.contractAddress {
-                        let amountRawUInt = UInt64((amount * 1_000_000.0).rounded())
-                        let paramsJson = "{\"from\":\"\(sourceAddress)\",\"contract\":\"\(contract)\",\"to\":\"\(destinationAddress)\",\"amount_raw\":\"\(amountRawUInt)\",\"private_key_hex\":\"\(normalizedPriv)\"}"
+                        let paramsJson = buildTronTokenSendPayload(from: sourceAddress, contract: contract, to: destinationAddress, amount: amount, decimals: 6, privateKeyHex: normalizedPriv)
                         let resultJSON = try await WalletServiceBridge.shared.signAndSendToken(
                             chainId: SpectraChainID.tron, paramsJson: paramsJson
                         )
                         sendResult = TronSendResult(
-                            transactionHash: rustField("txid", from: resultJSON), estimatedNetworkFeeTRX: tronSendPreview?.estimatedNetworkFeeTRX ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
+                            transactionHash: classifySendBroadcastResult(chain: .tron, resultJson: resultJSON).transactionHash, estimatedNetworkFeeTrx: tronSendPreview?.estimatedNetworkFeeTrx ?? 0, signedTransactionJSON: resultJSON, verificationStatus: .verified
                         )
                     } else {
                         sendError = "Unsupported Tron asset for private-key send."
@@ -445,7 +408,7 @@ extension WalletStore {
                 return
             }
             if holding.symbol == "SOL" {
-                let totalCost = amount + preview.estimatedNetworkFeeSOL
+                let totalCost = amount + preview.estimatedNetworkFeeSol
                 if totalCost > holding.amount {
                     sendError = "Insufficient SOL for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) SOL)."
                     return
@@ -456,8 +419,8 @@ extension WalletStore {
                     return
                 }
                 let solBalance = wallet.holdings.first(where: { $0.chainName == "Solana" && $0.symbol == "SOL" })?.amount ?? 0
-                if preview.estimatedNetworkFeeSOL > solBalance {
-                    sendError = "Insufficient SOL to cover Solana network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeSOL)) SOL)."
+                if preview.estimatedNetworkFeeSol > solBalance {
+                    sendError = "Insufficient SOL to cover Solana network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeSol)) SOL)."
                     return
                 }}
             isSendingSolana = true
@@ -465,14 +428,13 @@ extension WalletStore {
             do {
                 let sendResult: SolanaSendResult
                 if holding.symbol == "SOL" {
-                    let lamports = UInt64(amount * 1e9)
                     let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivationAndPubKey(
                         chainId: SpectraChainID.solana, seedPhrase: seedPhrase, chain: .solana, derivationPath: walletDerivationPath(for: wallet, chain: .solana)
                     ) { privKeyHex, pubKeyHex in
-                        "{\"from_pubkey_hex\":\"\(pubKeyHex)\",\"to\":\"\(destinationAddress)\",\"lamports\":\(lamports),\"private_key_hex\":\"\(privKeyHex)\"}"
+                        buildSolanaNativeSendPayload(fromPubkeyHex: pubKeyHex, to: destinationAddress, amountSol: amount, privateKeyHex: privKeyHex)
                     }
                     sendResult = SolanaSendResult(
-                        transactionHash: rustField("signature", from: resultJSON), estimatedNetworkFeeSOL: solanaSendPreview?.estimatedNetworkFeeSOL ?? 0, signedTransactionBase64: resultJSON, verificationStatus: .verified
+                        transactionHash: classifySendBroadcastResult(chain: .solana, resultJson: resultJSON).transactionHash, estimatedNetworkFeeSol: solanaSendPreview?.estimatedNetworkFeeSol ?? 0, signedTransactionBase64: resultJSON, verificationStatus: .verified
                     )
                 } else {
                     let solanaTokenMetadataByMint = solanaTrackedTokens(includeDisabled: true)
@@ -481,16 +443,14 @@ extension WalletStore {
                         return
                     }
                     let decimals = tokenMetadata.decimals
-                    let scale = pow(10.0, Double(decimals))
-                    let amountRawUInt = UInt64((amount * scale).rounded())
                     let resultJSON = try await WalletServiceBridge.shared.signAndSendTokenWithDerivation(
                         chainId: SpectraChainID.solana, seedPhrase: seedPhrase, chain: .solana, derivationPath: walletDerivationPath(for: wallet, chain: .solana)
                     ) { privKeyHex, pubKeyHex in
                         let pk = pubKeyHex ?? ""
-                        return "{\"from_pubkey_hex\":\"\(pk)\",\"to\":\"\(destinationAddress)\",\"mint\":\"\(mintAddress)\",\"amount_raw\":\"\(amountRawUInt)\",\"decimals\":\(decimals),\"private_key_hex\":\"\(privKeyHex)\"}"
+                        return buildSolanaTokenSendPayload(fromPubkeyHex: pk, mint: mintAddress, to: destinationAddress, amount: amount, decimals: UInt32(decimals), privateKeyHex: privKeyHex)
                     }
                     sendResult = SolanaSendResult(
-                        transactionHash: rustField("signature", from: resultJSON), estimatedNetworkFeeSOL: solanaSendPreview?.estimatedNetworkFeeSOL ?? 0, signedTransactionBase64: resultJSON, verificationStatus: .verified
+                        transactionHash: classifySendBroadcastResult(chain: .solana, resultJson: resultJSON).transactionHash, estimatedNetworkFeeSol: solanaSendPreview?.estimatedNetworkFeeSol ?? 0, signedTransactionBase64: resultJSON, verificationStatus: .verified
                     )
                 }
                 let transaction = decoratePendingSendTransaction(TransactionRecord(
@@ -515,11 +475,10 @@ extension WalletStore {
                 sendError = "This wallet's signing key is unavailable."; return
             }
             guard let sourceAddress = resolvedXRPAddress(for: wallet) else { sendError = "Unable to resolve this wallet's XRP signing address."; return }
-            if xrpSendPreview == nil { await refreshXRPSendPreview() }
+            if xrpSendPreview == nil { await refreshXrpSendPreview() }
             guard let preview = xrpSendPreview else { sendError = sendError ?? "Unable to estimate XRP network fee."; return }
-            let drops = UInt64(amount * 1e6)
             await submitDualKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeXRP, symbol: "XRP", feeFormat: "%.6f", isSendingPath: \.isSendingXRP, chainId: SpectraChainID.xrp, chain: .xrp, derivationPath: walletDerivationPath(for: wallet, chain: .xrp), format: "xrp.rust_json", buildSeedJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"drops\":\(drops),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, buildPrivKeyJSON: { priv in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"drops\":\(drops),\"private_key_hex\":\"\(priv)\"}" }, clearPreview: { self.xrpSendPreview = nil }, seedPhrase: seedPhrase, privateKey: privateKey, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeXrp, symbol: "XRP", feeFormat: "%.6f", isSendingPath: \.isSendingXRP, chainId: SpectraChainID.xrp, chain: .xrp, derivationPath: walletDerivationPath(for: wallet, chain: .xrp), sendChain: .xrp, buildSeedJSON: { priv, pub in buildXrpSendPayload(from: sourceAddress, to: destinationAddress, amountXrp: amount, privateKeyHex: priv, publicKeyHex: pub) }, buildPrivKeyJSON: { priv in buildXrpSendPayload(from: sourceAddress, to: destinationAddress, amountXrp: amount, privateKeyHex: priv, publicKeyHex: nil) }, clearPreview: { self.xrpSendPreview = nil }, seedPhrase: seedPhrase, privateKey: privateKey, sourceAddress: sourceAddress
             )
             return
         }
@@ -533,9 +492,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedStellarAddress(for: wallet) else { sendError = "Unable to resolve this wallet's Stellar signing address."; return }
             if stellarSendPreview == nil { await refreshStellarSendPreview() }
             guard let preview = stellarSendPreview else { sendError = sendError ?? "Unable to estimate Stellar network fee."; return }
-            let stroops = Int64(amount * 1e7)
             await submitDualKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeXLM, symbol: "XLM", feeFormat: "%.7f", isSendingPath: \.isSendingStellar, chainId: SpectraChainID.stellar, chain: .stellar, derivationPath: wallet.seedDerivationPaths.stellar, format: "stellar.rust_json", buildSeedJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"stroops\":\(stroops),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, buildPrivKeyJSON: { priv in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"stroops\":\(stroops),\"private_key_hex\":\"\(priv)\"}" }, clearPreview: { self.stellarSendPreview = nil }, seedPhrase: seedPhrase, privateKey: privateKey, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeXlm, symbol: "XLM", feeFormat: "%.7f", isSendingPath: \.isSendingStellar, chainId: SpectraChainID.stellar, chain: .stellar, derivationPath: wallet.seedDerivationPaths.stellar, sendChain: .stellar, buildSeedJSON: { priv, pub in buildStellarSendPayload(from: sourceAddress, to: destinationAddress, amountXlm: amount, privateKeyHex: priv, publicKeyHex: pub) }, buildPrivKeyJSON: { priv in buildStellarSendPayload(from: sourceAddress, to: destinationAddress, amountXlm: amount, privateKeyHex: priv, publicKeyHex: nil) }, clearPreview: { self.stellarSendPreview = nil }, seedPhrase: seedPhrase, privateKey: privateKey, sourceAddress: sourceAddress
             )
             return
         }
@@ -550,7 +508,7 @@ extension WalletStore {
                 sendError = sendError ?? "Unable to estimate Monero network fee."
                 return
             }
-            let totalCost = amount + preview.estimatedNetworkFeeXMR
+            let totalCost = amount + preview.estimatedNetworkFeeXmr
             if totalCost > holding.amount {
                 sendError = "Insufficient XMR for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) XMR)."
                 return
@@ -558,11 +516,11 @@ extension WalletStore {
             isSendingMonero = true
             defer { isSendingMonero = false }
             do {
-                let piconeros = UInt64(amount * 1e12)
                 let resultJSON = try await WalletServiceBridge.shared.signAndSend(
-                    chainId: SpectraChainID.monero, paramsJson: "{\"to\":\"\(destinationAddress)\",\"piconeros\":\(piconeros),\"priority\":2}"
+                    chainId: SpectraChainID.monero, paramsJson: buildMoneroSendPayload(to: destinationAddress, amountXmr: amount, priority: 2)
                 )
-                let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: rustField("txid", from: resultJSON), signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: "monero.rust_json"
+                let moneroOutcome = classifySendBroadcastResult(chain: .monero, resultJson: resultJSON)
+                let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: moneroOutcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: moneroOutcome.payloadFormat
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -581,10 +539,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedCardanoAddress(for: wallet) else { sendError = "Unable to resolve this wallet's Cardano signing address from the seed phrase."; return }
             if cardanoSendPreview == nil { await refreshCardanoSendPreview() }
             guard let preview = cardanoSendPreview else { sendError = sendError ?? "Unable to estimate Cardano network fee."; return }
-            let amountLovelace = UInt64(amount * 1e6)
-            let feeLovelace = UInt64(preview.estimatedNetworkFeeADA * 1e6)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeADA, symbol: "ADA", isSendingPath: \.isSendingCardano, chainId: SpectraChainID.cardano, chain: .cardano, derivationPath: walletDerivationPath(for: wallet, chain: .cardano), format: "cardano.rust_json", buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_lovelace\":\(amountLovelace),\"fee_lovelace\":\(feeLovelace),\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.cardanoSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeAda, symbol: "ADA", isSendingPath: \.isSendingCardano, chainId: SpectraChainID.cardano, chain: .cardano, derivationPath: walletDerivationPath(for: wallet, chain: .cardano), sendChain: .cardano, buildJSON: { priv, pub in buildCardanoSendPayload(from: sourceAddress, to: destinationAddress, amountAda: amount, feeAda: preview.estimatedNetworkFeeAda, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.cardanoSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
@@ -594,9 +550,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedNearAddress(for: wallet) else { sendError = "Unable to resolve this wallet's NEAR signing address from the seed phrase."; return }
             if nearSendPreview == nil { await refreshNearSendPreview() }
             guard let preview = nearSendPreview else { sendError = sendError ?? "Unable to estimate NEAR network fee."; return }
-            let yoctoStr = nearToYoctoString(amount)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeNEAR, symbol: "NEAR", isSendingPath: \.isSendingNear, chainId: SpectraChainID.near, chain: .near, derivationPath: walletDerivationPath(for: wallet, chain: .near), format: "near.rust_json", buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"yocto_near\":\"\(yoctoStr)\",\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.nearSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeNear, symbol: "NEAR", isSendingPath: \.isSendingNear, chainId: SpectraChainID.near, chain: .near, derivationPath: walletDerivationPath(for: wallet, chain: .near), sendChain: .near, buildJSON: { priv, pub in buildNearSendPayload(from: sourceAddress, to: destinationAddress, amountNear: amount, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.nearSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
@@ -615,8 +570,7 @@ extension WalletStore {
             let tokenPref = (cachedTokenPreferencesByChain[.near] ?? []).first {
                 $0.contractAddress.lowercased() == contractAddress.lowercased()
             }
-            let decimals = min(tokenPref?.decimals ?? 6, 18)
-            let amountRaw = "\(UInt64((amount * pow(10.0, Double(decimals))).rounded()))"
+            let decimals = min(Int(tokenPref?.decimals ?? 6), 18)
             isSendingNear = true
             defer { isSendingNear = false }
             do {
@@ -624,10 +578,11 @@ extension WalletStore {
                     chainId: SpectraChainID.near, seedPhrase: seedPhrase, chain: .near, derivationPath: walletDerivationPath(for: wallet, chain: .near)
                 ) { privKeyHex, pubKeyHex in
                     let pub = pubKeyHex ?? ""
-                    return "{\"from\":\"\(sourceAddress)\",\"contract\":\"\(contractAddress)\",\"to\":\"\(destinationAddress)\",\"amount_raw\":\"\(amountRaw)\",\"private_key_hex\":\"\(privKeyHex)\",\"public_key_hex\":\"\(pub)\"}"
+                    return buildNearTokenSendPayload(from: sourceAddress, contract: contractAddress, to: destinationAddress, amount: amount, decimals: UInt32(decimals), privateKeyHex: privKeyHex, publicKeyHex: pub)
                 }
+                let nearTokenOutcome = classifySendBroadcastResult(chain: .near, resultJson: resultJSON)
                 let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: rustField("txid", from: resultJSON), signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: "near.rust_json"
+                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: nearTokenOutcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: nearTokenOutcome.payloadFormat
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -646,9 +601,8 @@ extension WalletStore {
             guard let sourceAddress = resolvedPolkadotAddress(for: wallet) else { sendError = "Unable to resolve this wallet's Polkadot signing address from the seed phrase."; return }
             if polkadotSendPreview == nil { await refreshPolkadotSendPreview() }
             guard let preview = polkadotSendPreview else { sendError = sendError ?? "Unable to estimate Polkadot network fee."; return }
-            let planckStr = dotToPlanckString(amount)
             await submitSeedPubKeyChainSend(
-                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeDOT, symbol: "DOT", isSendingPath: \.isSendingPolkadot, chainId: SpectraChainID.polkadot, chain: .polkadot, derivationPath: wallet.seedDerivationPaths.polkadot, format: "polkadot.rust_json", buildJSON: { priv, pub in "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"planck\":\"\(planckStr)\",\"private_key_hex\":\"\(priv)\",\"public_key_hex\":\"\(pub)\"}" }, clearPreview: { self.polkadotSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
+                holding: holding, wallet: wallet, destinationAddress: destinationAddress, amount: amount, networkFee: preview.estimatedNetworkFeeDot, symbol: "DOT", isSendingPath: \.isSendingPolkadot, chainId: SpectraChainID.polkadot, chain: .polkadot, derivationPath: wallet.seedDerivationPaths.polkadot, sendChain: .polkadot, buildJSON: { priv, pub in buildPolkadotSendPayload(from: sourceAddress, to: destinationAddress, amountDot: amount, privateKeyHex: priv, publicKeyHex: pub) }, clearPreview: { self.polkadotSendPreview = nil }, seedPhrase: seedPhrase, sourceAddress: sourceAddress
             )
             return
         }
@@ -676,21 +630,21 @@ extension WalletStore {
                 sendError = "This wallet's signing key is unavailable."
                 return
             }
-            let nativeSymbol = preflight.nativeEVMSymbol ?? "ETH"
+            let nativeSymbol = preflight.nativeEvmSymbol ?? "ETH"
             let nativeBalance = wallet.holdings.first(where: { $0.chainName == holding.chainName && $0.symbol == nativeSymbol })?.amount ?? 0
             if ethereumSendPreview == nil { await refreshEthereumSendPreview() }
             guard let preview = ethereumSendPreview else {
                 sendError = sendError ?? "Unable to estimate \(holding.chainName) network fee."
                 return
             }
-            if preflight.isNativeEVMAsset {
-                let totalCost = amount + preview.estimatedNetworkFeeETH
+            if preflight.isNativeEvmAsset {
+                let totalCost = amount + preview.estimatedNetworkFeeEth
                 if totalCost > nativeBalance {
                     sendError = "Insufficient \(nativeSymbol) for amount plus network fee (needs ~\(String(format: "%.6f", totalCost)) \(nativeSymbol))."
                     return
                 }
-            } else if preview.estimatedNetworkFeeETH > nativeBalance {
-                sendError = "Insufficient \(nativeSymbol) to cover the network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeETH)) \(nativeSymbol))."
+            } else if preview.estimatedNetworkFeeEth > nativeBalance {
+                sendError = "Insufficient \(nativeSymbol) to cover the network fee (~\(String(format: "%.6f", preview.estimatedNetworkFeeEth)) \(nativeSymbol))."
                 return
             }
             isSendingEthereum = true
@@ -711,7 +665,7 @@ extension WalletStore {
                 let spectraEvmChainId = SpectraChainID.id(for: holding.chainName)
                 let overridesFragment = evmOverridesJSONFragment(nonce: explicitNonce, customFees: customFees)
                 let rustSupportsChain = spectraEvmChainId != nil
-                if preflight.isNativeEVMAsset && rustSupportsChain, let chainId = spectraEvmChainId {
+                if preflight.isNativeEvmAsset && rustSupportsChain, let chainId = spectraEvmChainId {
                     let valueWei = ethToWeiString(amount)
                     guard let sourceAddress = resolvedEVMAddress(for: wallet, chainName: holding.chainName) else {
                         sendError = "Unable to resolve this wallet's \(holding.chainName) signing address."
@@ -722,17 +676,17 @@ extension WalletStore {
                         resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivation(
                             chainId: chainId, seedPhrase: seedPhrase, chain: evmDerivationChain, derivationPath: walletDerivationPath(for: wallet, chain: evmDerivationChain)
                         ) { privKeyHex, _ in
-                            "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"value_wei\":\"\(valueWei)\",\"private_key_hex\":\"\(privKeyHex)\"\(overridesFragment)}"
+                            buildEvmNativeSendPayload(fromAddress: sourceAddress, toAddress: destinationAddress, valueWei: valueWei, privateKeyHex: privKeyHex, overridesFragment: overridesFragment)
                         }
                     } else if let privateKey {
-                        let payload = "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"value_wei\":\"\(valueWei)\",\"private_key_hex\":\"\(privateKey)\"\(overridesFragment)}"
+                        let payload = buildEvmNativeSendPayload(fromAddress: sourceAddress, toAddress: destinationAddress, valueWei: valueWei, privateKeyHex: privateKey, overridesFragment: overridesFragment)
                         resultJSON = try await WalletServiceBridge.shared.signAndSend(chainId: chainId, paramsJson: payload)
                     } else {
                         sendError = "This wallet's signing key is unavailable."
                         return
                     }
                     result = decodeEvmSendResult(
-                        resultJSON, fallbackNonce: explicitNonce ?? ethereumSendPreview?.nonce ?? 0
+                        resultJSON, fallbackNonce: explicitNonce.map(Int64.init) ?? ethereumSendPreview?.nonce ?? 0
                     )
                 } else if let token = supportedEVMToken(for: holding), rustSupportsChain, let chainId = spectraEvmChainId {
                     guard let sourceAddress = resolvedEVMAddress(for: wallet, chainName: holding.chainName) else {
@@ -745,24 +699,24 @@ extension WalletStore {
                         resultJSON = try await WalletServiceBridge.shared.signAndSendTokenWithDerivation(
                             chainId: chainId, seedPhrase: seedPhrase, chain: evmDerivationChain, derivationPath: walletDerivationPath(for: wallet, chain: evmDerivationChain)
                         ) { privKeyHex, _ in
-                            "{\"from\":\"\(sourceAddress)\",\"contract\":\"\(token.contractAddress)\",\"to\":\"\(destinationAddress)\",\"amount_raw\":\"\(amountRaw)\",\"private_key_hex\":\"\(privKeyHex)\"\(overridesFragment)}"
+                            buildEvmTokenSendPayload(fromAddress: sourceAddress, contractAddress: token.contractAddress, toAddress: destinationAddress, amountRaw: amountRaw, privateKeyHex: privKeyHex, overridesFragment: overridesFragment)
                         }
                     } else if let privateKey {
-                        let payload = "{\"from\":\"\(sourceAddress)\",\"contract\":\"\(token.contractAddress)\",\"to\":\"\(destinationAddress)\",\"amount_raw\":\"\(amountRaw)\",\"private_key_hex\":\"\(privateKey)\"\(overridesFragment)}"
+                        let payload = buildEvmTokenSendPayload(fromAddress: sourceAddress, contractAddress: token.contractAddress, toAddress: destinationAddress, amountRaw: amountRaw, privateKeyHex: privateKey, overridesFragment: overridesFragment)
                         resultJSON = try await WalletServiceBridge.shared.signAndSendToken(chainId: chainId, paramsJson: payload)
                     } else {
                         sendError = "This wallet's signing key is unavailable."
                         return
                     }
                     result = decodeEvmSendResult(
-                        resultJSON, fallbackNonce: explicitNonce ?? ethereumSendPreview?.nonce ?? 0
+                        resultJSON, fallbackNonce: explicitNonce.map(Int64.init) ?? ethereumSendPreview?.nonce ?? 0
                     )
                 } else {
                     sendError = "\(holding.symbol) transfers on \(holding.chainName) are not enabled yet."
                     return
                 }
                 let transaction = decoratePendingSendTransaction(TransactionRecord(
-                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: result.transactionHash, ethereumNonce: result.preview.nonce, signedTransactionPayload: result.rawTransactionHex, signedTransactionPayloadFormat: "evm.raw_hex"
+                    walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: result.transactionHash, ethereumNonce: Int(result.preview.nonce), signedTransactionPayload: result.rawTransactionHex, signedTransactionPayloadFormat: "evm.raw_hex"
                 ), holding: holding)
                 recordPendingSentTransaction(transaction)
                 await runPostSendRefreshActions(for: holding.chainName, verificationStatus: result.verificationStatus)
@@ -777,7 +731,7 @@ extension WalletStore {
     }
 
     @MainActor private func submitSeedPubKeyChainSend(
-        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, networkFee: Double, symbol: String, isSendingPath: ReferenceWritableKeyPath<WalletStore, Bool>, chainId: UInt32, chain: SeedDerivationChain, derivationPath: String, format: String, txHashField: String = "txid", checkSelfSend: Bool = false, buildJSON: @escaping (String, String) -> String, clearPreview: @escaping () -> Void, seedPhrase: String, sourceAddress: String
+        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, networkFee: Double, symbol: String, isSendingPath: ReferenceWritableKeyPath<AppState, Bool>, chainId: UInt32, chain: SeedDerivationChain, derivationPath: String, sendChain: SendChain, checkSelfSend: Bool = false, buildJSON: @escaping (String, String) -> String, clearPreview: @escaping () -> Void, seedPhrase: String, sourceAddress: String
     ) async {
         let totalCost = amount + networkFee
         if totalCost > holding.amount {
@@ -789,7 +743,8 @@ extension WalletStore {
         defer { self[keyPath: isSendingPath] = false }
         do {
             let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivationAndPubKey(chainId: chainId, seedPhrase: seedPhrase, chain: chain, derivationPath: derivationPath) { priv, pub in buildJSON(priv, pub) }
-            let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: rustField(txHashField, from: resultJSON), signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: format
+            let outcome = classifySendBroadcastResult(chain: sendChain, resultJson: resultJSON)
+            let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: outcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: outcome.payloadFormat
             ), holding: holding)
             recordPendingSentTransaction(transaction)
             await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -800,7 +755,7 @@ extension WalletStore {
         }}
 
     @MainActor private func submitDualKeyChainSend(
-        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, networkFee: Double, symbol: String, feeFormat: String, isSendingPath: ReferenceWritableKeyPath<WalletStore, Bool>, chainId: UInt32, chain: SeedDerivationChain, derivationPath: String, format: String, buildSeedJSON: @escaping (String, String) -> String, buildPrivKeyJSON: @escaping (String) -> String, clearPreview: @escaping () -> Void, seedPhrase: String?, privateKey: String?, sourceAddress: String
+        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, networkFee: Double, symbol: String, feeFormat: String, isSendingPath: ReferenceWritableKeyPath<AppState, Bool>, chainId: UInt32, chain: SeedDerivationChain, derivationPath: String, sendChain: SendChain, buildSeedJSON: @escaping (String, String) -> String, buildPrivKeyJSON: @escaping (String) -> String, clearPreview: @escaping () -> Void, seedPhrase: String?, privateKey: String?, sourceAddress: String
     ) async {
         let totalCost = amount + networkFee
         if totalCost > holding.amount {
@@ -810,23 +765,19 @@ extension WalletStore {
         self[keyPath: isSendingPath] = true
         defer { self[keyPath: isSendingPath] = false }
         do {
-            let txHash: String
             let signedPayload: String
             if let seedPhrase {
-                let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivationAndPubKey(chainId: chainId, seedPhrase: seedPhrase, chain: chain, derivationPath: derivationPath) { priv, pub in buildSeedJSON(priv, pub) }
-                txHash = rustField("txid", from: resultJSON)
-                signedPayload = resultJSON
+                signedPayload = try await WalletServiceBridge.shared.signAndSendWithDerivationAndPubKey(chainId: chainId, seedPhrase: seedPhrase, chain: chain, derivationPath: derivationPath) { priv, pub in buildSeedJSON(priv, pub) }
             } else if let privateKey {
                 let norm = privateKey.hasPrefix("0x") ? String(privateKey.dropFirst(2)) : privateKey
-                let resultJSON = try await WalletServiceBridge.shared.signAndSend(chainId: chainId, paramsJson: buildPrivKeyJSON(norm))
-                txHash = rustField("txid", from: resultJSON)
-                signedPayload = resultJSON
+                signedPayload = try await WalletServiceBridge.shared.signAndSend(chainId: chainId, paramsJson: buildPrivKeyJSON(norm))
             } else {
                 sendError = "This wallet's signing key is unavailable."
                 return
             }
+            let outcome = classifySendBroadcastResult(chain: sendChain, resultJson: signedPayload)
             let transaction = decoratePendingSendTransaction(TransactionRecord(
-                walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: txHash, signedTransactionPayload: signedPayload, signedTransactionPayloadFormat: format
+                walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: outcome.transactionHash, signedTransactionPayload: signedPayload, signedTransactionPayloadFormat: outcome.payloadFormat
             ), holding: holding)
             recordPendingSentTransaction(transaction)
             await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)
@@ -837,7 +788,7 @@ extension WalletStore {
         }}
 
     @MainActor private func submitUTXOSatChainSend(
-        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, chainId: UInt32, chain: SeedDerivationChain, isSendingPath: ReferenceWritableKeyPath<WalletStore, Bool>, symbol: String, feeFallback: Double, format: String, resolveAddress: @escaping (ImportedWallet) -> String?, getPreview: @escaping () -> BitcoinSendPreview?, refreshPreview: @escaping () async -> Void, clearPreview: @escaping () -> Void
+        holding: Coin, wallet: ImportedWallet, destinationAddress: String, amount: Double, chainId: UInt32, chain: SeedDerivationChain, isSendingPath: ReferenceWritableKeyPath<AppState, Bool>, symbol: String, feeFallback: Double, sendChain: SendChain, resolveAddress: @escaping (ImportedWallet) -> String?, getPreview: @escaping () -> BitcoinSendPreview?, refreshPreview: @escaping () async -> Void, clearPreview: @escaping () -> Void
     ) async {
         guard amount > 0 else { sendError = "Enter a valid amount"; return }
         guard !self[keyPath: isSendingPath] else { return }
@@ -848,19 +799,20 @@ extension WalletStore {
             guard let sourceAddress = resolveAddress(wallet) else { sendError = "Unable to resolve this wallet's \(symbol) address from the seed phrase."; return }
             if getPreview() == nil { await refreshPreview() }
             if let preview = getPreview() {
-                let totalCost = amount + preview.estimatedNetworkFeeBTC
+                let totalCost = amount + preview.estimatedNetworkFeeBtc
                 if totalCost > holding.amount {
                     sendError = "Insufficient \(symbol) for amount plus network fee (needs ~\(String(format: "%.8f", totalCost)) \(symbol))."
                     return
                 }}
             let amountSat = UInt64(amount * 1e8)
-            let feeSat = UInt64((getPreview()?.estimatedNetworkFeeBTC ?? feeFallback) * 1e8)
+            let feeSat = UInt64((getPreview()?.estimatedNetworkFeeBtc ?? feeFallback) * 1e8)
             let resultJSON = try await WalletServiceBridge.shared.signAndSendWithDerivation(
                 chainId: chainId, seedPhrase: seedPhrase, chain: chain, derivationPath: walletDerivationPath(for: wallet, chain: chain)
             ) { privKeyHex, _ in
-                "{\"from\":\"\(sourceAddress)\",\"to\":\"\(destinationAddress)\",\"amount_sat\":\(amountSat),\"fee_sat\":\(feeSat),\"private_key_hex\":\"\(privKeyHex)\"}"
+                buildUtxoSatSendPayload(fromAddress: sourceAddress, toAddress: destinationAddress, amountSat: amountSat, feeSat: feeSat, privateKeyHex: privKeyHex)
             }
-            let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: rustField("txid", from: resultJSON), signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: format
+            let outcome = classifySendBroadcastResult(chain: sendChain, resultJson: resultJSON)
+            let transaction = decoratePendingSendTransaction(TransactionRecord( walletID: wallet.id, kind: .send, status: .pending, walletName: wallet.name, assetName: holding.name, symbol: holding.symbol, chainName: holding.chainName, amount: amount, address: destinationAddress, transactionHash: outcome.transactionHash, signedTransactionPayload: resultJSON, signedTransactionPayloadFormat: outcome.payloadFormat
             ), holding: holding)
             recordPendingSentTransaction(transaction)
             await runPostSendRefreshActions(for: holding.chainName, verificationStatus: .verified)

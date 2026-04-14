@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 @MainActor
-extension WalletStore {
+extension AppState {
     func clearOperationalLogs() { diagnostics.clearOperationalLogs() }
     var networkSyncStatusText: String {
         let reachability = isNetworkReachable ? localizedStoreString("reachable") : localizedStoreString("offline")
@@ -12,7 +12,7 @@ extension WalletStore {
         )
     }
     func exportOperationalLogsText(events: [OperationalLogEvent]? = nil) -> String { diagnostics.exportOperationalLogsText(networkSyncStatusText: networkSyncStatusText, events: events) }
-    func appendOperationalLog(_ level: OperationalLogEvent.Level, category: String, message: String, chainName: String? = nil, walletID: UUID? = nil, transactionHash: String? = nil, source: String? = nil, metadata: String? = nil) {
+    func appendOperationalLog(_ level: OperationalLogEvent.Level, category: String, message: String, chainName: String? = nil, walletID: String? = nil, transactionHash: String? = nil, source: String? = nil, metadata: String? = nil) {
         diagnostics.appendOperationalLog(
             level, category: category, message: message, chainName: chainName, walletID: walletID, transactionHash: transactionHash, source: source, metadata: metadata
         )
@@ -64,15 +64,15 @@ extension WalletStore {
     func decoratePendingSendTransaction(_ transaction: TransactionRecord, holding: Coin, confirmationCount: Int? = 0) -> TransactionRecord {
         let previewDetails = sendPreviewDetails(for: holding)
         return TransactionRecord(
-            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: transaction.status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, ethereumNonce: transaction.ethereumNonce, receiptBlockNumber: transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeETH: transaction.receiptNetworkFeeETH, feePriorityRaw: transaction.feePriorityRaw ?? feePriorityOption(for: holding.chainName).rawValue, feeRateDescription: transaction.feeRateDescription ?? previewDetails?.feeRateDescription, confirmationCount: transaction.confirmationCount ?? confirmationCount, dogecoinConfirmedNetworkFeeDOGE: transaction.dogecoinConfirmedNetworkFeeDOGE, dogecoinConfirmations: transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDOGEPerKB: transaction.dogecoinEstimatedFeeRateDOGEPerKB, usedChangeOutput: transaction.usedChangeOutput ?? previewDetails?.usesChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: transaction.failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
+            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: transaction.status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, ethereumNonce: transaction.ethereumNonce, receiptBlockNumber: transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeEth: transaction.receiptNetworkFeeEth, feePriorityRaw: transaction.feePriorityRaw ?? feePriorityOption(for: holding.chainName).rawValue, feeRateDescription: transaction.feeRateDescription ?? previewDetails?.feeRateDescription, confirmationCount: transaction.confirmationCount ?? confirmationCount, dogecoinConfirmedNetworkFeeDoge: transaction.dogecoinConfirmedNetworkFeeDoge, dogecoinConfirmations: transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDogePerKb: transaction.dogecoinEstimatedFeeRateDogePerKb, usedChangeOutput: transaction.usedChangeOutput ?? previewDetails?.usesChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: transaction.failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
         )
     }
-    func registerPendingSelfSendConfirmation(walletID: UUID, chainName: String, symbol: String, destinationAddress: String, amount: Double) {
+    func registerPendingSelfSendConfirmation(walletID: String, chainName: String, symbol: String, destinationAddress: String, amount: Double) {
         pendingSelfSendConfirmation = PendingSelfSendConfirmation(
             walletID: walletID, chainName: chainName, symbol: symbol, destinationAddressLowercased: destinationAddress.lowercased(), amount: amount, createdAt: Date()
         )
     }
-    func consumePendingSelfSendConfirmation(walletID: UUID, chainName: String, symbol: String, destinationAddress: String, amount: Double) -> Bool {
+    func consumePendingSelfSendConfirmation(walletID: String, chainName: String, symbol: String, destinationAddress: String, amount: Double) -> Bool {
         if let plan = rustSelfSendConfirmationPlan(
             walletID: walletID, chainName: chainName, symbol: symbol, destinationAddress: destinationAddress, amount: amount, ownedAddresses: []
         ) {
@@ -130,20 +130,20 @@ extension WalletStore {
         if holding.chainName == "Dogecoin" { appendChainOperationalEvent(.warning, chainName: "Dogecoin", message: "DOGE self-send confirmation required.") }
         return true
     }
-    private func rustSelfSendConfirmationPlan(walletID: UUID, chainName: String, symbol: String, destinationAddress: String, amount: Double, ownedAddresses: [String]) -> WalletRustSelfSendConfirmationPlan? {
+    private func rustSelfSendConfirmationPlan(walletID: String, chainName: String, symbol: String, destinationAddress: String, amount: Double, ownedAddresses: [String]) -> WalletRustSelfSendConfirmationPlan? {
         let request = WalletRustSelfSendConfirmationRequest(
             pendingConfirmation: pendingSelfSendConfirmation.map {
                 WalletRustPendingSelfSendConfirmationInput(
-                    walletID: $0.walletID.uuidString, chainName: $0.chainName, symbol: $0.symbol, destinationAddressLowercased: $0.destinationAddressLowercased, amount: $0.amount, createdAtUnix: $0.createdAt.timeIntervalSince1970
+                    walletID: $0.walletID, chainName: $0.chainName, symbol: $0.symbol, destinationAddressLowercased: $0.destinationAddressLowercased, amount: $0.amount, createdAtUnix: $0.createdAt.timeIntervalSince1970
                 )
-            }, walletID: walletID.uuidString, chainName: chainName, symbol: symbol, destinationAddress: destinationAddress, amount: amount, nowUnix: Date().timeIntervalSince1970, windowSeconds: Self.selfSendConfirmationWindowSeconds, ownedAddresses: ownedAddresses
+            }, walletID: walletID, chainName: chainName, symbol: symbol, destinationAddress: destinationAddress, amount: amount, nowUnix: Date().timeIntervalSince1970, windowSeconds: Self.selfSendConfirmationWindowSeconds, ownedAddresses: ownedAddresses
         )
         return try? WalletRustAppCoreBridge.planSelfSendConfirmation(request)
     }
     func finalityConfirmations(for chainName: String) -> Int { Self.standardFinalityConfirmations }
-    func updatedTransaction(_ transaction: TransactionRecord, status: TransactionStatus, receiptBlockNumber: Int? = nil, failureReason: String? = nil, dogecoinConfirmations: Int? = nil, dogecoinConfirmedNetworkFeeDOGE: Double? = nil) -> TransactionRecord {
+    func updatedTransaction(_ transaction: TransactionRecord, status: TransactionStatus, receiptBlockNumber: Int? = nil, failureReason: String? = nil, dogecoinConfirmations: Int? = nil, dogecoinConfirmedNetworkFeeDoge: Double? = nil) -> TransactionRecord {
         TransactionRecord(
-            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, ethereumNonce: transaction.ethereumNonce, receiptBlockNumber: receiptBlockNumber ?? transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeETH: transaction.receiptNetworkFeeETH, feePriorityRaw: transaction.feePriorityRaw, feeRateDescription: transaction.feeRateDescription, confirmationCount: dogecoinConfirmations ?? transaction.confirmationCount, dogecoinConfirmedNetworkFeeDOGE: dogecoinConfirmedNetworkFeeDOGE ?? transaction.dogecoinConfirmedNetworkFeeDOGE, dogecoinConfirmations: dogecoinConfirmations ?? transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDOGEPerKB: transaction.dogecoinEstimatedFeeRateDOGEPerKB, usedChangeOutput: transaction.usedChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
+            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, ethereumNonce: transaction.ethereumNonce, receiptBlockNumber: receiptBlockNumber ?? transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeEth: transaction.receiptNetworkFeeEth, feePriorityRaw: transaction.feePriorityRaw, feeRateDescription: transaction.feeRateDescription, confirmationCount: dogecoinConfirmations ?? transaction.confirmationCount, dogecoinConfirmedNetworkFeeDoge: dogecoinConfirmedNetworkFeeDoge ?? transaction.dogecoinConfirmedNetworkFeeDoge, dogecoinConfirmations: dogecoinConfirmations ?? transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDogePerKb: transaction.dogecoinEstimatedFeeRateDogePerKb, usedChangeOutput: transaction.usedChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
         )
     }
     func statusPollFailureMessage(for transaction: TransactionRecord) -> String {
@@ -193,7 +193,7 @@ extension WalletStore {
     func applyResolvedPendingTransactionStatuses(_ resolvedStatuses: [UUID: PendingTransactionStatusResolution], staleFailureIDs: Set<UUID>, now: Date) {
         guard !resolvedStatuses.isEmpty || !staleFailureIDs.isEmpty else { return }
         let oldByID = Dictionary(uniqueKeysWithValues: transactions.map { ($0.id, $0) })
-        transactions = transactions.map { transaction in
+        setTransactions(transactions.map { transaction in
             if let resolution = resolvedStatuses[transaction.id] {
                 if resolution.status != .pending {
                     var tracker = statusTrackingByTransactionID[transaction.id] ?? TransactionStatusTrackingState.initial(now: now)
@@ -202,14 +202,14 @@ extension WalletStore {
                     statusTrackingByTransactionID[transaction.id] = tracker
                 }
                 return updatedTransaction(
-                    transaction, status: resolution.status, receiptBlockNumber: resolution.receiptBlockNumber, failureReason: resolution.status == .failed ? (transaction.failureReason ?? statusPollFailureMessage(for: transaction)) : nil, dogecoinConfirmations: resolution.confirmations, dogecoinConfirmedNetworkFeeDOGE: resolution.dogecoinNetworkFeeDOGE
+                    transaction, status: resolution.status, receiptBlockNumber: resolution.receiptBlockNumber, failureReason: resolution.status == .failed ? (transaction.failureReason ?? statusPollFailureMessage(for: transaction)) : nil, dogecoinConfirmations: resolution.confirmations, dogecoinConfirmedNetworkFeeDoge: resolution.dogecoinNetworkFeeDoge
                 )
             }
             guard staleFailureIDs.contains(transaction.id) else { return transaction }
             return updatedTransaction(
                 transaction, status: .failed, failureReason: transaction.failureReason ?? statusPollFailureMessage(for: transaction)
             )
-        }
+        })
         for (transactionID, resolution) in resolvedStatuses {
             guard let oldTransaction = oldByID[transactionID], let newTransaction = transactions.first(where: { $0.id == transactionID }), oldTransaction.status != newTransaction.status else {
                 continue
@@ -260,7 +260,7 @@ extension WalletStore {
                 let resolvedStatus = statusByHash[transactionHash] ?? .pending
                 markTransactionStatusPollSuccess(for: transaction, resolvedStatus: resolvedStatus, now: now)
                 resolvedStatuses[transaction.id] = PendingTransactionStatusResolution(
-                    status: resolvedStatus, receiptBlockNumber: nil, confirmations: nil, dogecoinNetworkFeeDOGE: nil
+                    status: resolvedStatus, receiptBlockNumber: nil, confirmations: nil, dogecoinNetworkFeeDoge: nil
                 )
             }}
         let staleFailureIDs = stalePendingFailureIDs(from: trackedTransactions, now: now)
@@ -289,7 +289,7 @@ extension WalletStore {
         let transaction = transactions[index]
         if transaction.chainName == "Dogecoin" { return }
         transactions[index] = TransactionRecord(
-            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, receiptBlockNumber: transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeETH: transaction.receiptNetworkFeeETH, feePriorityRaw: transaction.feePriorityRaw, feeRateDescription: transaction.feeRateDescription, confirmationCount: transaction.confirmationCount, dogecoinConfirmedNetworkFeeDOGE: transaction.dogecoinConfirmedNetworkFeeDOGE, dogecoinConfirmations: transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDOGEPerKB: transaction.dogecoinEstimatedFeeRateDOGEPerKB, usedChangeOutput: transaction.usedChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: transaction.failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
+            id: transaction.id, walletID: transaction.walletID, kind: transaction.kind, status: status, walletName: transaction.walletName, assetName: transaction.assetName, symbol: transaction.symbol, chainName: transaction.chainName, amount: transaction.amount, address: transaction.address, transactionHash: transaction.transactionHash, receiptBlockNumber: transaction.receiptBlockNumber, receiptGasUsed: transaction.receiptGasUsed, receiptEffectiveGasPriceGwei: transaction.receiptEffectiveGasPriceGwei, receiptNetworkFeeEth: transaction.receiptNetworkFeeEth, feePriorityRaw: transaction.feePriorityRaw, feeRateDescription: transaction.feeRateDescription, confirmationCount: transaction.confirmationCount, dogecoinConfirmedNetworkFeeDoge: transaction.dogecoinConfirmedNetworkFeeDoge, dogecoinConfirmations: transaction.dogecoinConfirmations, dogecoinFeePriorityRaw: transaction.dogecoinFeePriorityRaw, dogecoinEstimatedFeeRateDogePerKb: transaction.dogecoinEstimatedFeeRateDogePerKb, usedChangeOutput: transaction.usedChangeOutput, dogecoinUsedChangeOutput: transaction.dogecoinUsedChangeOutput, sourceDerivationPath: transaction.sourceDerivationPath, changeDerivationPath: transaction.changeDerivationPath, sourceAddress: transaction.sourceAddress, changeAddress: transaction.changeAddress, dogecoinRawTransactionHex: transaction.dogecoinRawTransactionHex, signedTransactionPayload: transaction.signedTransactionPayload, signedTransactionPayloadFormat: transaction.signedTransactionPayloadFormat, failureReason: transaction.failureReason, transactionHistorySource: transaction.transactionHistorySource, createdAt: transaction.createdAt
         )
     }
     func addPriceAlert(for coin: Coin, targetPrice: Double, condition: PriceAlertCondition) {

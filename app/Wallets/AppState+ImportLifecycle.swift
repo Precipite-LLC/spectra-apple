@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 @MainActor
-extension WalletStore {
+extension AppState {
 func resetImportForm() {
     importDraft.configureForNewWallet()
 }
@@ -49,14 +49,14 @@ func resetImportForm() {
             return
         }
         let deletedWalletID = walletPendingDeletion.id
-        let deletedWalletIDString = deletedWalletID.uuidString
+        let deletedWalletIDString = deletedWalletID
         let deletedChainName = normalizedWalletChainName(walletPendingDeletion.selectedChain)
         deleteWalletSecrets(for: deletedWalletID)
-        WalletServiceBridge.shared.deleteWalletRelationalData(walletId: deletedWalletIDString)
-        wallets.removeAll { $0.id == walletPendingDeletion.id }
+        await WalletServiceBridge.shared.deleteWalletRelationalData(walletId: deletedWalletIDString)
+        removeWallet(id: walletPendingDeletion.id)
         let hasRemainingWalletsOnDeletedChain = wallets.contains { normalizedWalletChainName($0.selectedChain) == deletedChainName }
         resetLargeMovementAlertBaseline()
-        transactions.removeAll { $0.walletID == walletPendingDeletion.id }
+        removeTransactions(forWalletID: walletPendingDeletion.id)
         dogecoinKeypoolByWalletID[walletPendingDeletion.id] = nil
         discoveredDogecoinAddressesByWallet[walletPendingDeletion.id] = nil
         for chainName in discoveredUTXOAddressesByChain.keys { discoveredUTXOAddressesByChain[chainName]?[walletPendingDeletion.id] = nil }
@@ -83,7 +83,7 @@ func resetImportForm() {
         self.walletPendingDeletion = nil
         if wallets.isEmpty { cancelWalletImport() }}
     func wallet(for walletID: String) -> ImportedWallet? { cachedWalletByIDString[walletID] }
-    func knownOwnedAddresses(for walletID: UUID) -> [String] {
+    func knownOwnedAddresses(for walletID: String) -> [String] {
         guard let wallet = cachedWalletByID[walletID] else { return [] }
         var candidateAddresses: [String] = []
         func appendAddress(_ candidate: String?) {
@@ -144,8 +144,8 @@ func resetImportForm() {
         }
         return ordered
     }
-    func canRevealSeedPhrase(for walletID: UUID) -> Bool { storedSeedPhrase(for: walletID) != nil }
-    func verifySeedPhrasePassword(_ password: String, for walletID: UUID) -> Bool {
+    func canRevealSeedPhrase(for walletID: String) -> Bool { storedSeedPhrase(for: walletID) != nil }
+    func verifySeedPhrasePassword(_ password: String, for walletID: String) -> Bool {
         let account = resolvedSeedPhrasePasswordAccount(for: walletID)
         return SecureSeedPasswordStore.verify(password, for: account)
     }
@@ -166,7 +166,7 @@ func resetImportForm() {
     func selectedReceiveCoin(for walletID: String) -> Coin? {
         let receiveCoins = availableReceiveCoins(for: walletID)
         if let plan = rustReceiveSelectionPlan(for: walletID, coins: receiveCoins) {
-            guard let selectedIndex = plan.selectedReceiveHoldingIndex, receiveCoins.indices.contains(selectedIndex) else { return nil }
+            guard let selectedIndex = plan.selectedReceiveHoldingIndex.map(Int.init), receiveCoins.indices.contains(selectedIndex) else { return nil }
             return receiveCoins[selectedIndex]
         }
         let resolvedChainName = resolvedReceiveChainName(for: walletID)
