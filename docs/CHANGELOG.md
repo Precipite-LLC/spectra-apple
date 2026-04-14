@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 40: Observe core state and delete HTTP retry layer
+
+- **Rust pushes wallet, transaction, address-book and diagnostics changes to the
+  app** (new `app/AppState+RustObserver.swift`, `AppStateRustObserver`):
+  `AppState` registers an implementation of the generated `AppStateObserver`
+  trait in `init()`; each callback hops to the main actor and replaces the
+  matching `@Published` mirror, or sends `objectWillChange` for diagnostics.
+- **Swift HTTP retry layer deleted** (`app/Fetch/NetworkClient.swift`):
+  `NetworkRetryProfile`, `NetworkRetryPolicy`, `NetworkResilience`,
+  `LiveSpectraNetworkClient` and the queued stub client are removed; EVM
+  endpoint diagnostics post JSON-RPC through the generated `httpPostJson`
+  (`AppState+SendFlow.swift`).
+- **`EthereumRPCProvider` deleted**
+  (`app/ProviderCatalog/EthereumRPCProvider.swift`) with its JSON-RPC request
+  and response types.
+- **EVM replacement fees and contract preflight decided in Rust**
+  (`app/Send/AppState+SendFlow.swift`)
+  - Speed-up and cancel fees come from `coreEvmReplacementFeeBump` (defaults 4
+    and 2 gwei; before: the same rule, +20 % with a 0.1 gwei floor, in Swift).
+  - Send warnings about a contract recipient or a missing token contract come
+    from `coreEvmPreflightContractReasons`, given the fetched bytecode (before:
+    built in Swift).
+- **Diagnostics compatibility shims deleted**
+  (`app/Shell/DiagnosticsTypeAliases.swift`); call sites use the generated
+  names (`walletId`, `coinGeckoId`, `bitcoinSvAddress`, `CoreCoin`) across
+  shell, send and view files.
+- Tests: 0 new, 2 removed
+  - Removed: the network-client tests of queued stub responses (consumed in
+    order, kept apart per HTTP method), with the stub client.
+- Total: 41 .swift files changed (1 new, 3 deleted), +565 −1005 lines; data
+  and config files: none; test functions 57 → 55.
+
 ## Beta 39: Rename WalletStore to AppState
 
 - **`WalletStore` renamed `AppState`** (new `app/App/AppState.swift`,
