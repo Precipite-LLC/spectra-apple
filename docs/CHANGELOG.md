@@ -1,5 +1,36 @@
 # Changelog
 
+## Beta 43: Consolidate provider files and type secret-store callbacks
+
+- **Secret-store callbacks are typed by secret class and throw**
+  (`app/Shell/SpectraSecretStoreAdapter.swift`; `SecretStoreImpl` in core's
+  bindings)
+  - `loadSecret`, `saveSecret`, `deleteSecret` and `listKeys` take a
+    `SecretClass` (seed, private key, generic) and pick `SecureSeedStore`,
+    `SecurePrivateKeyStore` or `SecureStore` by it (before: by key prefix
+    `wallet.seed.` or `wallet.privatekey.`).
+  - A missing secret throws `SecretStoreError.NotFound` and a seed Keychain
+    failure throws `Backend` (before: `nil` or `false`).
+- **`RustStringEnum` compares cases by name** (`app/ChainTypes.swift`),
+  so `rawValue` and `==` no longer call each other.
+- **`scripts/bindgen-ios.sh` writes its Swift 6 patch through a temp file
+  outside the output folder**, so Xcode's synchronized group does not pick up a
+  transient file.
+- **Swift files consolidated**: eight provider files into
+  `app/ProviderCatalog/ChainProviders.swift`; `ChainRefresh.swift` and
+  `ChainRefreshRouter.swift` into `ChainRefreshDescriptors.swift`;
+  `RefreshSignal.swift` into `RefreshPlan.swift`; `PortfolioStore.swift` into
+  `AppState.swift`; `FlowStore.swift` renamed `AppState+Bindings.swift` and
+  absorbs `ReceiveFlowStore.swift`; `MainAppTab.swift` into
+  `AppStateTypes.swift`, `StoreLocalization.swift` into
+  `Store+Formatting.swift` and `DiagnosticsTypeAliases.swift` into
+  `StoreDiagnosticsTypes.swift`; empty Dogecoin and Litecoin balance test
+  classes deleted.
+- Docs: deleted `tests/TESTING_WORKFLOW.md`.
+- Total: 31 .swift files changed (1 new, 18 deleted), +817 −802 lines; data
+  and config files: `scripts/bindgen-ios.sh`,
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 55.
+
 ## Beta 42: Purge partial-download placeholders before the Rust build
 
 - **The Rust build phase first deletes partial-download placeholder files**
