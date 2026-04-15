@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 42: Purge partial-download placeholders before the Rust build
+
+- **The Rust build phase first deletes partial-download placeholder files**
+  (`Spectra.xcodeproj/project.pbxproj`): `.!NNNN!name` copies under the source
+  root, which Xcode would otherwise try to compile.
+- Total: no .swift files changed; data and config files:
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 55.
+
 ## Beta 40: Observe core state and delete HTTP retry layer
 
 - **Rust pushes wallet, transaction, address-book and diagnostics changes to the
