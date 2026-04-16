@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 45: Share UTXO address discovery with Bitcoin and Dogecoin
+
+- **Dogecoin uses the shared UTXO address discovery and receive reservation**
+  (`app/ChainRefreshDescriptors.swift`, `AppState+SendFlow.swift`):
+  address validation and the activity check (`balance_koin` or history from
+  core) join Bitcoin Cash, Bitcoin SV and Litecoin.
+- **Bitcoin refresh runs UTXO address discovery and receive reservation**; deep
+  discovery no longer special-cases Bitcoin outside `supportsDeepUTXODiscovery`.
+- **History-only refresh for Bitcoin, Bitcoin Cash, Bitcoin SV, Litecoin,
+  Dogecoin, Ethereum Classic, Avalanche, Polkadot, Aptos and ICP**
+  (`executeHistoryOnly`); Ethereum Classic history is now fetched on refresh and
+  on a user refresh.
+- **Avalanche "load more" history pages for the selected wallets**
+  (`app/Fetch/WalletFetchLayer.swift`; before: `loadMore: false`)
+- **Tabs other than Home are built on first selection** (`LazyTab` in
+  `app/Settings/SettingsViews.swift`)
+- **Litecoin-specific HTTP retry profiles removed from core**; diagnostics
+  probes use `.diagnostics`.
+- Total: 5 .swift files changed, +60 −23 lines; data and config files: none;
+  test functions unchanged at 55.
+
 ## Beta 43: Consolidate provider files and type secret-store callbacks
 
 - **Secret-store callbacks are typed by secret class and throw**
