@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 46: Split runtime strings by locale
+
+- **Runtime strings split by locale** (no Swift change in this commit)
+  - `RuntimeStrings.json`, which held every locale, split into
+    `RuntimeStrings.en.json`, `RuntimeStrings.zh-Hans.json`,
+    `RuntimeStrings.zh-Hant.json` and `RuntimeStrings.manifest.json`.
+  - `TokenVisualRegistry.json` removed here; it moved to `core/embedded/` in
+    the core repository.
+- Total: no .swift files changed; data and config files: `resources/strings/`
+  (4), `resources/` (1), `resources/Localization/` (1); test functions
+  unchanged at 55.
+
 ## Beta 45: Share UTXO address discovery with Bitcoin and Dogecoin
 
 - **Dogecoin uses the shared UTXO address discovery and receive reservation**
