@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 47: Add Swift 6 concurrency annotations and per-locale strings
+
+- **Swift 6 strict-concurrency annotations** across the bridges, derivation and
+  models (`nonisolated`, `Sendable`); `scripts/bindgen-ios.sh` marks generated
+  functions and initializers `nonisolated`.
+- **Runtime strings load per locale** (`app/Views/AppLocalization.swift`):
+  `RuntimeStrings.manifest.json` first, then `RuntimeStrings.<locale>.json` on
+  demand from `strings/` (before: one `RuntimeStrings.json` with every locale).
+- **Hard-coded UI text localized** (send, receive, dashboard, wallet setup,
+  wallet flow, staking, add-wallet and history views); runtime strings `en` 1053
+  → 1101, `zh-Hans` and `zh-Hant` 1104 → 1151.
+- **Static JSON and the BIP-39 word list come from core first**
+  (`loadFromRustCore` via `coreStaticResourceJson` in
+  `app/Models/StaticContentCatalog.swift`; `bip39EnglishWordlist()`); bundle
+  fallbacks use the new `strings/` paths.
+- **Core planning calls no longer throw; the Swift fallbacks are gone**
+  (`AppState+ImportLifecycle.swift`, `StorePersistenceNormalization.swift`,
+  `StoreHistoryRefresh.swift`): owned-address aggregation, receive selection,
+  transaction merge, derived-state and transfer-availability planning, history
+  pagination.
+- **Derived-cache rebuilds publish one revision** (`batchCacheUpdates` in
+  `app/App/AppState.swift`)
+- Total: 36 .swift files changed, +491 −489 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`, `scripts/bindgen-ios.sh`,
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 55.
+
 ## Beta 46: Split runtime strings by locale
 
 - **Runtime strings split by locale** (no Swift change in this commit)
