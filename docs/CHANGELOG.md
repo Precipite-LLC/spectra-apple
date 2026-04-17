@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 49: Share one send path for simple native chains
+
+- **Simple native-chain sends share one path** (`submitSimpleNativeChainSend` in
+  `app/AppState+SendExecution.swift`): Sui, Aptos, TON, NEAR, Polkadot,
+  Stellar, XRP Ledger, Cardano and Monero.
+- **Derivation-path parsing, private-key hex checks and large-movement
+  evaluation now in core** (`coreParseDerivationPath`,
+  `coreDerivationPathReplacingLastTwo`, `coreDerivationPathString`,
+  `corePrivateKeyHexIsLikely`, `coreEvaluateLargeMovement`); Swift's
+  `DerivationPathParser` and `PrivateKeyHex` removed.
+- **Persistence and rebuilds debounced** (`app/App/AppState.swift`): price
+  alerts and address book 100 ms, live prices 200 ms, token-preference rebuild
+  and wallet-collection side effects 30 ms (before: on every change).
+- **Settings setters publish only on a change** (`notifyIfChanged`; before:
+  every set sent `objectWillChange`); keypool and owned-address maps persist
+  only the chains that changed (before: all chains).
+- **Per-chain `has…Wallets` properties replaced by `hasWalletForChain(_:)`**
+  (`AppState+PricingFiat.swift`, `app/Fetch/WalletFetchLayer.swift`); Dogecoin
+  owned addresses read the shared per-chain map (`dogecoinOwnedAddressMap`
+  facade removed).
+- **Unused `SeedPhraseSafety`, `SendPayloadBuilder` and `WalletAddressInventory`
+  removed**
+- Total: 22 .swift files changed (4 deleted), +322 −663 lines; data and config
+  files: none; test functions unchanged at 55.
+
 ## Beta 48: Replace JSON with typed records across the bridge
 
 - **Typed UniFFI records replace JSON across the core bridge**
