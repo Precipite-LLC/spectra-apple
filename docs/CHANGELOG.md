@@ -1,5 +1,59 @@
 # Changelog
 
+## Beta 48: Replace JSON with typed records across the bridge
+
+- **Typed UniFFI records replace JSON across the core bridge**
+  (`app/RustBridge/WalletRustAppCoreBridge.swift`,
+  `WalletRustAppCoreBridgeTypes.swift`,
+  `app/WalletRustDerivationBridge.swift`,
+  `app/Fetch/SelfTests.swift`)
+  - App-core catalogs (chain descriptors, backends, presets, endpoints, explorer
+    entries, diagnostics checks), derivation (derive, signing material, all
+    addresses), self-tests, asset decimals, high-risk send reasons and address
+    validation take and return records.
+  - The Swift mirror types (`WalletRust*`) and their `toFFI`/`toWalletRust`
+    converters are deleted.
+- **Sends go through one core call**
+  (`WalletServiceBridge.executeSend(SendExecutionRequest)` in
+  `app/AppState+SendExecution.swift`): Bitcoin, the other UTXO chains,
+  EVM, Dogecoin, Tron, Solana, XRP Ledger, Stellar, Monero, Cardano, Sui, Aptos,
+  TON, Internet Computer, NEAR and Polkadot; the balance check before sending is
+  `coreValidateSendBalance` (before: per-chain `signAndSend*WithDerivation`
+  calls).
+- **Seed encryption and the seed password verifier run in core**
+  (`app/App/SecureStores.swift`):
+  `encryptSeedEnvelope`/`decryptSeedEnvelope` with the Keychain-held master key,
+  `createPasswordVerifier`/`verifyPasswordVerifier` (before: AES-GCM with
+  CryptoKit and PBKDF2 with CommonCrypto in Swift); Keychain storage stays in
+  Swift.
+- **Wallet import drafts are validated in core**
+  (`coreValidateWalletImportDraft` from `app/Wallets/WalletImportDraft.swift`;
+  before: per-chain watch-address checks in Swift).
+- **Swift chain providers and the endpoint registry removed**
+  (`app/ProviderCatalog/ChainProviders.swift`,
+  `app/Fetch/ChainBackendRegistry.swift` deleted): Esplora,
+  Blockchair/ActorForth, WhatsOnChain, Aptos, Monero, TON, Polkadot and Solana
+  response types and URL builders; lookups go through `AppEndpointDirectory`
+  backed by core's catalog.
+- **Swift derivation wrappers removed** (`WalletDerivationEngine.swift`,
+  `SeedPhraseAddressDerivation.swift`, `SeedPhraseSigningMaterial.swift`
+  deleted); `WalletDerivationLayer` calls core's derivation directly;
+  `WalletAddressResolver` folded into `AppState+SendFlow.swift`.
+- **Persistence uses typed core records**
+  (`app/PersistenceStore.swift`): app settings (`PersistedAppSettings`),
+  keypool state, owned addresses, history records and wallet summaries (before:
+  JSON strings).
+  - Dogecoin keypool and owned addresses join the per-chain maps (before:
+    separate Dogecoin maps).
+  - The wallet core snapshot (legacy wallet-store migration and export,
+    persisted snapshot, secret index) is removed, with core's
+    `coreMigrateLegacyWalletStoreJson` and `coreExportLegacyWalletStoreJson`.
+- **Shell-state setters publish only on a change** (`notifyIfChanged` in
+  `app/App/AppState.swift`)
+- Total: 51 .swift files changed (6 deleted), +1619 −4656 lines; data and
+  config files: `Spectra.xcodeproj/project.pbxproj`; test functions
+  unchanged at 55.
+
 ## Beta 47: Add Swift 6 concurrency annotations and per-locale strings
 
 - **Swift 6 strict-concurrency annotations** across the bridges, derivation and
