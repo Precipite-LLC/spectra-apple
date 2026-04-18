@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 51: Use core's derivation presets and endpoint directory
+
+- **Derivation presets and the endpoint directory now ship in core**
+  (`app/Derivation/DerivationPresets.json`,
+  `DerivationRequestCompilationPresets.json`,
+  `app/RustBridge/AppEndpointDirectory.json` deleted, moved to spectra-core's
+  `core/embedded/`): the Swift preset structs and enums are replaced by core's
+  types (`app/Presets.swift`).
+- **More app logic now in core** (`AppState+AddressResolution.swift`,
+  `AppState+ReceiveFlow.swift`, `RegistryModels.swift`,
+  `Store+Formatting.swift`, `StoreLifecycleReset.swift`,
+  `MaintenanceStore.swift`, `StorePersistenceNormalization.swift`)
+  - Choosing the derived or stored address, with validation and normalization
+    (`corePlanResolveDerivedOrStoredAddress`).
+  - The receive-address resolver per chain (`corePlanReceiveAddressResolver`).
+  - Icon identifiers, canonical chain components and display marks.
+  - Which chains are priced, whether a wallet exists for a chain, the reset
+    dispatch plan, earliest transaction dates, active wallet transaction IDs,
+    the normalized history signature, the pending-refresh interval and the
+    portfolio composition signature.
+- Total: 15 .swift files changed, +261 −324 lines; data and config files:
+  `app/Derivation/DerivationPresets.json`,
+  `app/Derivation/DerivationRequestCompilationPresets.json`,
+  `app/RustBridge/AppEndpointDirectory.json`; test functions unchanged at
+  55.
+
 ## Beta 50: Move diagnostics state and operational logs to core
 
 - **Chain diagnostics state and operational logs moved to core**
