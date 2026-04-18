@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 50: Move diagnostics state and operational logs to core
+
+- **Chain diagnostics state and operational logs moved to core**
+  (`app/Diagnostics/WalletDiagnosticsState.swift`)
+  - The 24 per-wallet diagnostic dictionaries live in core's diagnostics
+    registry; Swift accessors delegate to it and bump `diagnosticsRevision`.
+  - Operational logs and chain sync state persist in core's SQLite store
+    (`saveState`/`loadState`) and load at launch through `loadFromSQLite()`
+    (before: UserDefaults keys `operational.logs.v1` and `chain.sync.state.v1`;
+    the UserDefaults readers are removed).
+- **Legacy Dogecoin keypool and owned-address UserDefaults readers removed**
+  (`app/PersistenceStore.swift`): only the per-chain maps load.
+- **Price merging and display rules now come from core**
+  (`AppState+PricingFiat.swift`, `Store+Formatting.swift`,
+  `DashboardViews.swift`, `StoreHistoryRefresh.swift`): live-price and fiat-rate
+  merges, degraded-detail normalization and templates, fiat amount formatting,
+  minimum visible amount, stablecoin fallback prices, dashboard grouping keys
+  and supported-token entries, normalized refresh targets, EVM transaction
+  record planning.
+- **`AddressValidation` collapsed into `isValid(_:kind:networkMode:)` and
+  `normalized(_:kind:networkMode:)`** (new
+  `app/AppState+AddressResolution.swift`, with the address resolvers
+  moved out of `AppState+SendFlow.swift`)
+- **Swift files consolidated**: `AppEndpointDirectory.swift` into
+  `AppEndpointDirectory.swift`; `AppLocalization` into
+  `StaticContentCatalog.swift`; `SpectraSecretStoreAdapter` into
+  `SecureStores.swift`; `PersistenceModels` into `PersistenceStore.swift`;
+  `MaintenanceIntervals` and `RefreshPlan` into `MaintenanceStore.swift`;
+  diagnostics files into `WalletDiagnosticsState.swift` and
+  `DiagnosticsStore.swift`.
+- Total: 54 .swift files changed (1 new, 21 deleted), +2070 −2426 lines; data
+  and config files: none; test functions unchanged at 55.
+
 ## Beta 49: Share one send path for simple native chains
 
 - **Simple native-chain sends share one path** (`submitSimpleNativeChainSend` in
