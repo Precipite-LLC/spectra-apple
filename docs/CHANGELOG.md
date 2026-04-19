@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 52: Isolate send previews and tab selection from AppState
+
+- **Send previews live in their own observable store** (new
+  `app/Send/SendPreviewStore.swift`; `AppState` forwards): preview updates no
+  longer invalidate every view observing `AppState`.
+- **Tab selection lives in its own observable** (`AppTabSelection` in
+  `app/App/AppStateTypes.swift`); `AppState` no longer forwards the
+  diagnostics states' `objectWillChange`.
+- **Dashboard, history and wallet rows are `Equatable` views; long stacks are
+  `LazyVStack`** (`DashboardViews.swift`, `HistoryView.swift`,
+  `SettingsViews.swift`, `SendFlowViews.swift`)
+- **Decoded icons cached in memory** (`NSCache` of 256 images in
+  `app/Views/BundleImageLoader.swift`; 128 custom token images in
+  `IconUIHelpers.swift`)
+- **Risk-probe settings for Litecoin, Dogecoin, Solana, XRP Ledger, Monero, Sui
+  and Aptos come from core** (`coreSimpleChainRiskProbeConfig`; before: balance
+  field and divisor per chain in Swift); fiat currency names from
+  `coreFiatCurrencyDisplayName`.
+- **`Localizable.strings` added for `en`, `zh-Hans` and `zh-Hant`** with
+  "Language" and "Settings"
+- Total: 31 .swift files changed (1 new), +330 −218 lines; data and config
+  files: `resources/en.lproj/Localizable.strings`,
+  `resources/zh-Hans.lproj/Localizable.strings`,
+  `resources/zh-Hant.lproj/Localizable.strings`; test functions
+  unchanged at 55.
+
 ## Beta 51: Use core's derivation presets and endpoint directory
 
 - **Derivation presets and the endpoint directory now ship in core**
