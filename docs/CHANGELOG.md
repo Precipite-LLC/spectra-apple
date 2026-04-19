@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 53: Return wallet and transaction ownership to AppState
+
+- **Wallets, transactions and the address book are owned by Swift again**
+  (`app/App/AppState.swift`, `AppState+CoreStateStore.swift`,
+  `AppState+RustObserver.swift`)
+  - The `@Published` arrays are canonical and persist through
+    `PersistenceStore.swift` into core's SQLite store (before: mirrors of a core
+    store, written through `storeWallets*`, `storeTransactions*`,
+    `storeAddressBook*` and refreshed by an `AppStateObserver` callback).
+  - Derived caches (wallet lookup, portfolio holdings, send and receive
+    availability, token preferences) are stored on `AppState` (before: kept in
+    core behind the `caches*` exports).
+  - Scalar UI state is stored on `AppState` (before: core's `AppShellState`).
+  - Core's state store, caches, shell state and observer exports are gone from
+    the bindings; only the balance-refresh observer remains.
+- **`WalletRustAppCoreBridge` removed; callers use the `corePlan*` exports
+  directly** (`app/RustBridge/WalletRustAppCoreBridge.swift` deleted)
+- **User-facing messages built in Swift** (`AppState+SendFlow.swift`,
+  `AppState+SendExecution.swift`, `AppState+PricingFiat.swift`): Ethereum
+  send-error mapping, EVM contract-preflight reasons, send-balance validation
+  messages and fiat currency names (before: returned as strings by
+  `coreMapEthereumSendError`, `coreEvmPreflightContractReasons`,
+  `coreValidateSendBalance`, `coreFiatCurrencyDisplayName`).
+- **Self-test results are typed outcomes localized in Swift**
+  (`ChainSelfTestOutcome.displayMessage` in
+  `app/DiagnosticsStore.swift`); `selfTestsRunEthereumRpc` added.
+- **Tabs are built eagerly again** (`LazyTab` removed from
+  `app/Settings/SettingsViews.swift`).
+- **Add Wallet pushes the importer** (`navigationDestination` to `SetupView` in
+  `app/Wallets/AddWalletEntryView.swift`).
+- Total: 23 .swift files changed (1 deleted), +682 −1080 lines; data and
+  config files: none; test functions unchanged at 55.
+
 ## Beta 52: Isolate send previews and tab selection from AppState
 
 - **Send previews live in their own observable store** (new
