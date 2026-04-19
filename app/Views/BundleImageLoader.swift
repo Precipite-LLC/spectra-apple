@@ -1,31 +1,31 @@
 import SwiftUI
 #if canImport(UIKit)
-import UIKit
+    import UIKit
 #endif
 
 // Loads token images from the asset catalog by name.
 // On non-Apple targets, replace the UIKit branch with whatever image-loading API the
 // platform provides.
 enum BundleImageLoader {
-#if canImport(UIKit)
-    private static let imageCache: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 256
-        return cache
-    }()
-#endif
+    #if canImport(UIKit)
+        private static let imageCache: NSCache<NSString, UIImage> = {
+            let cache = NSCache<NSString, UIImage>()
+            cache.countLimit = 256
+            return cache
+        }()
+    #endif
 
     /// Returns the asset-catalog image named `name`, or nil if there is none.
     static func image(named name: String) -> UIImage? {
-#if canImport(UIKit)
-        let key = name as NSString
-        if let cached = imageCache.object(forKey: key) { return cached }
-        guard let image = UIImage(named: name) else { return nil }
-        imageCache.setObject(image, forKey: key)
-        return image
-#else
-        return nil
-#endif
+        #if canImport(UIKit)
+            let key = name as NSString
+            if let cached = imageCache.object(forKey: key) { return cached }
+            guard let image = UIImage(named: name) else { return nil }
+            imageCache.setObject(image, forKey: key)
+            return image
+        #else
+            return nil
+        #endif
     }
 
     /// Returns true when a bundle image exists for the given name.

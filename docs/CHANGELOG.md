@@ -1,5 +1,32 @@
 # Changelog
 
+## Beta 54: Adopt Swift Observation and reformat sources
+
+- **App state uses Swift Observation** (`@Observable` on `AppState`,
+  `WalletDiagnosticsState`, `WalletChainDiagnosticsState`, `WalletImportDraft`
+  and the other observable stores; before: `ObservableObject` with `@Published`
+  and Combine)
+  - Views hold the store as a plain property; `ViewRefreshSignal` removed.
+  - Wallet-collection side effects run from an observation task (before: a
+    debounced Combine sink); diagnostics persistence is debounced with a `Task`
+    (before: `DispatchWorkItem`).
+- **The Swift sources reformatted** (140 columns,
+  4-space indent)
+- **Derivation JSON entry points removed**
+  (`WalletDerivationLayer.derive(jsonData:)` and `derive(jsonString:)`, with
+  their refusals of custom iteration counts and HMAC keys)
+- **Endpoint catalog uses core's typed records** (`AppEndpointRecord =
+  AppCoreEndpointRecord`, `appCoreEndpointRecordsForChain` in
+  `app/Settings/AppEndpointDirectory.swift`; before: JSON decoded
+  in Swift).
+- **Unused `ChainEndpointReliability` removed** (UserDefaults-backed endpoint
+  success counters with no callers), with core's
+  `coreOrderEndpointsByReliability` and `coreRecordEndpointAttempt`.
+- **A coin's colour is derived from its symbol** (`Coin.color`; the stored
+  colour and per-holding overrides removed from `CoreModels.swift` and
+  `DashboardStore.swift`)
+- Total: 62 .swift files changed, +9561 −4453 lines; data and config files: none; test functions unchanged at 55.
+
 ## Beta 53: Return wallet and transaction ownership to AppState
 
 - **Wallets, transactions and the address book are owned by Swift again**
