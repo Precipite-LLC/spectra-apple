@@ -1,5 +1,39 @@
 # Changelog
 
+## Beta 55: Receive balances and history as typed records
+
+- **Balance, history and preview data arrive from core as typed records**
+  (`app/App/WalletServiceBridge.swift`, `app/ChainTypes.swift`,
+  `StoreHistoryRefresh.swift`, `AppState+SendPreview.swift`,
+  `AppState+SendFlow.swift`)
+  - `fetchNativeBalanceSummary`, `fetchBitcoinHistorySnapshots`,
+    `deriveBitcoinHdAddressStrings`, `fetchEvmHasContractCode` replace the JSON
+    calls; the Swift JSON field decoders (`RustBalanceDecoder` field readers,
+    `decodeRustHistoryJSON`) are gone.
+  - The `…Json` variants of the app-core catalog, derivation and self-test
+    exports are removed from the bindings; only state-persistence blobs stay
+    JSON.
+- **Chain names map to IDs in core** (`coreChainIdForName`; before: a Swift
+  table in `SpectraChainID`); endpoint IDs, transaction explorer URLs and
+  rebroadcast payloads also come from core.
+- **The `RustStringEnum` protocol is removed**
+  (`app/ChainTypes.swift`): the core enums behind `BitcoinNetworkMode`
+  and the other typealiases conform to `RawRepresentable`, `CaseIterable`,
+  `Codable` and `Identifiable` directly.
+- **The balance observer receives the updated wallet summary**
+  (`app/App/AppState+BalanceRefresh.swift`): core applies the balance to its
+  store first and Swift only merges holdings (before: raw balance JSON).
+- **Chain diagnostics screens are table-driven** (`StandardDiagnosticsChain`
+  keyed by `AppChainID` in `app/Diagnostics/DiagnosticsViews.swift`; before: a
+  per-chain view factory).
+- **Views call `AppLocalization.string` and use `@Bindable` directly**
+  (per-file localization wrappers and hand-written bindings removed)
+- **4 English runtime strings added** for the operational events and
+  owned-address management headings and empty states
+  (`resources/strings/RuntimeStrings.en.json`)
+- Total: 37 .swift files changed, +1621 −1931 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`; test functions unchanged at 55.
+
 ## Beta 54: Adopt Swift Observation and reformat sources
 
 - **App state uses Swift Observation** (`@Observable` on `AppState`,
