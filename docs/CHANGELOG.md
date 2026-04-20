@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 56: Split settings screens into one file each
+
+- **Settings screens split into one file each** (from
+  `app/Settings/SettingsViews.swift` into 18 new view files such as
+  `PricingSettingsView.swift`, `PriceAlertsView.swift`, `AddressBookView.swift`,
+  `LogsView.swift`; `MainTabView.swift`; send primary sections into
+  `SendPrimarySectionsView.swift`); behaviour unchanged.
+- **Built-in tokens read as typed records** (`listBuiltinTokens` returning
+  `TokenEntry`; before: JSON parsed in `app/Models/StaticContentCatalog.swift`)
+- **`Coin` reports its chain family** (`chainID`, `isUTXOChain`, `isEVMChain`,
+  `isNativeCoin` in `app/Models/CoreModels.swift`, from the endpoint directory)
+- **Hand-written send and receive `Binding` accessors removed**
+  (`AppState+SendFlow.swift`, `AppState+ReceiveFlow.swift`)
+- **Resetting custom token icons bumps an observable revision**
+  (`TokenIconImageRevision`; before: deleted a UserDefaults key)
+- Total: 32 .swift files changed (20 new), +1938 −1888 lines; data and config
+  files: none; test functions unchanged at 55.
+
 ## Beta 55: Receive balances and history as typed records
 
 - **Balance, history and preview data arrive from core as typed records**
