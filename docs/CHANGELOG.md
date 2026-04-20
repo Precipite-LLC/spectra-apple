@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 57: Take more send and pricing rules from core
+
+- **More send, pricing and status rules now come from core**
+  (`app/Send/AppState+SendFlow.swift`, `AppState+OperationalTelemetry.swift`,
+  `Store+Notifications.swift`, `AppState+BalanceRefresh.swift`,
+  `AppState+DiagnosticsEndpoints.swift`)
+  - Ethereum custom-fee and manual-nonce validation, send-error classification
+    (`EthereumSendErrorCode`, localized in Swift) and EVM recipient preflight
+    warnings.
+  - Price-alert evaluation, built-in token preference merge, and whether a
+    live-price change rebuilds the dashboard.
+  - Pending-transaction status polling: whether to poll, success and failure
+    updates, stale pending failures, applying resolved statuses.
+  - Operational event append, merging holdings from a balance summary, chain
+    keypool state and its baseline.
+- **History rows are computed directly from the store**
+  (`app/History/HistoryView.swift`; before: cached `@State` rebuilt on change)
+- **Token icon preferences observed through `TokenIconPreferences.shared`**
+  (`app/Components/IconUIHelpers.swift`; before: `@AppStorage`)
+- Tests: 1 new, 16 removed
+  - Chain wiki 1: a registered chain without a wiki entry (replaces the
+    per-chain wiki-presence tests).
+  - Removed: EVM-context default and import-selection tests for Ethereum
+    Classic, Avalanche, Hyperliquid, Aptos and ICP, per-chain wiki-presence
+    tests, and the Solana mint-address and address-validator tests
+    (`SolanaBalanceTests.swift` deleted); `NetworkClientTests.swift` renamed
+    `ChainSupportTests.swift`.
+- Docs: `DerivationTestingFormat.md` (typed UniFFI records
+  replace the JSON payloads).
+- Total: 33 .swift files changed (1 deleted), +689 −910 lines; data and config
+  files: none; test functions 55 → 40.
+
 ## Beta 56: Split settings screens into one file each
 
 - **Settings screens split into one file each** (from
