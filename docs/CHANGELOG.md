@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 60: Stop background work when there are no wallets
+
+- **Background work stops when there are no wallets** (maintenance loop in
+  `app/Send/AppState+SendFlow.swift`; `StorePersistenceNormalization.swift`)
+  - The maintenance loop does not start without wallets and exits when the last
+    wallet is removed; adding a wallet starts it and the balance refresh engine.
+  - Removing the last wallet stops the balance refresh engine.
+- **In the foreground, the maintenance loop polls every 30 s only while
+  pending transactions need watching**
+  (`app/Send/AppState+SendFlow.swift`); otherwise it sleeps one
+  price-refresh interval (before: every 30 s).
+- **Balance updates batch per `AppState` instance** (`pendingBalanceUpdates`,
+  `balanceFlushTask`; before: static); the balance observer no longer re-runs
+  wallet side effects that the batch flush already triggers.
+- **Visual pass** (most views): `.secondary` text instead of opacity ramps,
+  system text styles, `SpectraBackdrop` behind Dashboard, History, Staking and
+  Donations.
+- **Dashboard wallets are rows** (`app/Dashboard/DashboardViews.swift`;
+  before: a paged carousel)
+- **The About hero animation stops when the view disappears**
+  (`app/Settings/AboutView.swift`)
+- Total: 18 .swift files changed, +463 −529 lines; data and config files:
+  none; test functions unchanged at 40.
+
 ## Beta 59: Split user preferences out of AppState
 
 - **User preferences split out of `AppState` into `AppUserPreferences`** (new
