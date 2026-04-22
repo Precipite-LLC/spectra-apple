@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 58: Add per-wallet derivation overrides to advanced setup
+
+- **Advanced setup sets derivation overrides per wallet** (advanced page in
+  `app/Wallets/WalletSetupViews.swift`; `resolvedDerivationOverrides` in
+  `app/Wallets/WalletImportDraft.swift`; `CoreWalletDerivationOverrides` from
+  core)
+  - Ten optional fields: passphrase, mnemonic wordlist, PBKDF2 iteration count,
+    salt prefix, HMAC master key, curve, derivation algorithm, address
+    algorithm, public-key format, script type; a blank field keeps the chain
+    preset's value.
+  - With overrides set, import derives each chain's address one at a time with
+    them (without overrides: one batch derivation with preset defaults, as
+    before).
+  - The overrides are stored on the wallet (`derivationOverrides` in
+    `app/PersistenceStore.swift`; a wallet stored without them loads
+    with none) and passed to every `executeSend`.
+- **Simple or Advanced is chosen on the Add Wallet page** (segmented picker in
+  `app/Wallets/AddWalletEntryView.swift`; `beginWalletImport(setupMode:)`,
+  `beginWalletCreation(setupMode:)`): setup no longer opens on a "Choose Setup
+  Type" page; watch-only always uses Simple.
+- **Wallet-collection observation guards its continuation with an atomic flag**
+  (`AtomicFlag` in `app/App/AppState.swift`), since `onChange` can fire from
+  any actor.
+- Total: 13 .swift files changed, +895 −409 lines; data and config files:
+  none; test functions unchanged at 40.
+
 ## Beta 57: Take more send and pricing rules from core
 
 - **More send, pricing and status rules now come from core**
