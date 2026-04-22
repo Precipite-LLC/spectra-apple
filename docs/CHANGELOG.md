@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 59: Split user preferences out of AppState
+
+- **User preferences split out of `AppState` into `AppUserPreferences`** (new
+  `app/App/AppUserPreferences.swift`, reached as `store.preferences`): hide
+  balances, Face ID, auto-lock, strict RPC, biometric for sends,
+  price/transaction/large-movement notifications, refresh frequency and
+  large-movement thresholds; views that read only preferences are not
+  invalidated by wallet or balance changes; persistence still goes through
+  `AppState`.
+- **Pure core calls memoized for view bodies** (new
+  `app/Models/CachedCoreHelpers.swift`; `AddressValidationCache` in
+  `AppState+AddressResolution.swift`): grouping keys, display decimals,
+  stablecoin fallback prices, receive-address resolvers, private-key-hex checks
+  (capped at 128 entries) and address validation.
+- **Balance refresh follows the refresh-frequency preference**
+  (`restartBalanceRefreshForCurrentConfiguration` in
+  `AppState+BalanceRefresh.swift`): the interval is
+  `automaticRefreshFrequencyMinutes` (default 5, at least 1) (before: fixed 30
+  s); the engine stops while the app is inactive and restarts on activation and
+  on a frequency change.
+- **Icon cache bounded** (`app/Views/BundleImageLoader.swift`): 64 images and
+  16 MB total cost (before: 256 images, no cost limit).
+- **Dashboard and History split into smaller subviews**
+  (`DashboardPortfolioHeader`, `DashboardActionButtons`,
+  `HistoryControlsCard`)
+- Total: 51 .swift files changed (2 new), +847 −514 lines; data and config
+  files: none; test functions unchanged at 40.
+
 ## Beta 58: Add per-wallet derivation overrides to advanced setup
 
 - **Advanced setup sets derivation overrides per wallet** (advanced page in
