@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 63: Map CoinBadge asset identifier through a closure
+
+- **`CoinBadge` maps its asset identifier through a closure instead of a method
+  reference** (`app/Components/IconUIHelpers.swift`); behaviour unchanged.
+- Total: 1 .swift file changed, +1 −1 lines; data and config files: none; test
+  functions unchanged at 26.
+
 ## Beta 62: Remove CoinGecko API key and two pricing providers
 
 - **CoinGecko API key setting removed**
