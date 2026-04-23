@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 61: Move Donate into Settings and drop icon styles
+
+- **Donate moves from the tab bar into Settings**
+  (`app/App/MainTabView.swift`, `SettingsViews.swift`; `MainAppTab.donate`
+  removed)
+- **Fee Priorities and Icon Styles settings removed**
+  (`ChainFeePrioritySettingsView.swift`, `TokenIconSettingsView.swift` and the
+  icon components in `SettingsTokenComponents.swift` deleted): a coin badge
+  shows the bundled artwork or a circle with the symbol's first letter; custom
+  photos and per-token icon styles are gone, and `Coin.mark` is removed.
+- **Token visuals come from core's built-in token list**
+  (`TokenVisualRegistryCatalog.loadEntries` reads `listBuiltinTokens`; before:
+  `TokenVisualRegistry.json`).
+- **The chain visuals list more chains** (`resources/ChainVisualRegistry.json`);
+  they and the buy-crypto providers are read from the bundle.
+- **The report-a-problem URL is `https://spectrawallet.org/bug/`** (new
+  `resources/AppLinks.json`; before: an example.com placeholder in
+  `SettingsContent.json`)
+- **Liquid Glass restyle** across Dashboard, History, Donations, Chain Wiki,
+  wallet setup and wallet screens (system text styles, semantic colours, glass
+  cards over `SpectraBackdrop`).
+- **Wallet setup shows "Step N of M"; finishing an import returns to the
+  dashboard** (`WalletSetupViews.swift`; `AppState+ReceiveFlow.swift` also pops
+  the Add Wallet page)
+- **Lock screen strings filled in** (`content.locked.*` in
+  `RuntimeStrings.en.json` were their own keys).
+- Docs: `docs/LiquidGlassUI.md` added: Apple's design principles and
+  where Spectra departs, design baseline, corner-radius inventory.
+- Total: 30 .swift files changed (2 deleted), +357 −773 lines; data and config
+  files: `resources/strings/` (7), `resources/` (2); test functions unchanged
+  at 40.
+
 ## Beta 60: Stop background work when there are no wallets
 
 - **Background work stops when there are no wallets** (maintenance loop in
