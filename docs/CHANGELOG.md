@@ -1,5 +1,36 @@
 # Changelog
 
+## Beta 62: Remove CoinGecko API key and two pricing providers
+
+- **CoinGecko API key setting removed**
+  (`app/Views/PricingSettingsView.swift`, `app/App/AppState.swift`,
+  `StoreLifecycleReset.swift`): prices are fetched without a key
+  (`fetchPricesTyped(provider:coins:)`); the `coingecko.api.key` keychain entry
+  is no longer read, written or cleared.
+- **Binance and Coinbase Exchange removed as pricing providers**
+  (`PricingProvider` in `app/Dashboard/AppState+PricingFiat.swift`)
+- **The Etherscan API key is handed to core when set** (`setEtherscanAPIKey` in
+  `app/App/WalletServiceBridge.swift`)
+- **Fiat-rate refresh skips when one is already running**
+  (`isRefreshingFiatRates`); `NSLog` lines added around price and fiat-rate
+  refresh.
+- **Chain wiki, asset detail and settings lists restyled** (`app/`)
+  - The chain wiki is a searchable list (`ChainWikiViews.swift`).
+  - The asset detail is a form (`DashboardViews.swift`).
+  - Decimal-display and token-registry settings use the system search field.
+  - The address-book intro text is removed.
+- Tests: 0 new, 14 removed
+  - Removed: `tests/ChainSupportTests.swift` (wiki entry for every
+    registered chain, NEAR history parsing, Tron, Bitcoin Cash and XRP preset
+    flavours, Bitcoin Testnet4 and Solana derivation outputs, preset
+    listings).
+- Total: 17 .swift files changed (1 deleted), +326 −611 lines; data and config
+  files: `resources/strings/SettingsContent.json`,
+  `resources/strings/SettingsContent.en.json`,
+  `resources/strings/SettingsContent.zh-Hans.json`,
+  `resources/strings/SettingsContent.zh-Hant.json`; test functions 40
+  → 26.
+
 ## Beta 61: Move Donate into Settings and drop icon styles
 
 - **Donate moves from the tab bar into Settings**
