@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 64: Remove marketDataId from coins and stored wallets
+
+- **`marketDataId` removed from coins, tokens and stored wallets** (`Coin` in
+  `app/Models/CoreModels.swift`; `RegistryModels.swift`,
+  `PersistenceStore.swift`, `DashboardStore.swift`,
+  `app/Wallets/WalletImportDraft.swift`); the token detail no longer shows
+  "Market Data ID".
+- Total: 14 .swift files changed, +90 −119 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 63: Map CoinBadge asset identifier through a closure
 
 - **`CoinBadge` maps its asset identifier through a closure instead of a method
