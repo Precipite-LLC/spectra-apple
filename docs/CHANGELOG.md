@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 66: Add staking tab with per-chain screens
+
+- **Staking tab lists the chains with protocol staking and opens a screen per
+  chain** (`chainPickerCard`, `ChainStakingDetailView` in
+  `app/Staking/StakingView.swift`)
+  - Chains: Solana, Cardano, Sui, Aptos, NEAR, Polkadot, Internet Computer.
+  - Stake, unstake, withdraw, restake and claim-rewards actions show a "Coming
+    soon" alert (before: the tab was a "Staking (Coming Soon)" page).
+- **Staking client stubs per chain** (new `app/`): every method throws
+  `StakingError.NotYetImplemented`; the shared types (`StakingActionKind`,
+  `StakingPosition`, `StakingValidator`, `StakingActionPreview`) come from
+  core's bindings, with Swift display names.
+- Total: 9 .swift files changed (8 new), +503 −25 lines; data and config files:
+  none; test functions unchanged at 26.
+
 ## Beta 65: Add six EVM chains and group chain picker
 
 - **Six EVM chains added: Polygon, Base, Linea, Scroll, Blast, Mantle**
