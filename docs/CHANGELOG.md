@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 65: Add six EVM chains and group chain picker
+
+- **Six EVM chains added: Polygon, Base, Linea, Scroll, Blast, Mantle**
+  (`EVMChainContext` in `app/Send/SendPreviewTypes.swift`;
+  `app/Models/CoreModels.swift`, `ChainRefreshDescriptors.swift`,
+  `StoreHistoryRefresh.swift`; `resources/ChainVisualRegistry.json`;
+  `ChainWikiEntries`)
+  - EVM chain IDs 137, 8453, 59144, 534352, 81457 and 5000, derivation path
+    `m/44'/60'/0'/0/0`.
+  - Balance and history refresh, "load more" history, tracked tokens, wiki
+    entries (base and `en` files) and chain visuals for each.
+  - Stored seed derivation paths gain the six keys; a wallet stored without them
+    loads with each chain's default path.
+- **Wallet setup chain picker grouped into Bitcoin family, EVM L1, EVM L2 and
+  Other** (`SetupChainCategory` in `app/Wallets/WalletSetupViews.swift`)
+- **Fiat-rate refresh waits 60 s after a failed attempt**
+  (`fiatRatesRetryBackoff` in `app/Dashboard/AppState+PricingFiat.swift`; before:
+  a failure was retried on every maintenance tick, since only success stamped
+  the time); the fiat-rate `NSLog` lines removed.
+- Total: 21 .swift files changed, +680 −192 lines; data and config
+  files: `resources/ChainVisualRegistry.json`,
+  `resources/strings/base/ChainWikiEntries.json`,
+  `resources/strings/en/ChainWikiEntries.en.json`; test functions unchanged at
+  26.
+
 ## Beta 64: Remove marketDataId from coins and stored wallets
 
 - **`marketDataId` removed from coins, tokens and stored wallets** (`Coin` in
