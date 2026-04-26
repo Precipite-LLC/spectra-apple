@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 67: Persist alerts, address book and history as records
+
+- **Price alerts, the address book and history records persist as typed core
+  records** (`app/App/WalletServiceBridge.swift` `loadPriceAlertStore`,
+  `savePriceAlertStore`, `loadAddressBookStore`, `saveAddressBookStore`,
+  `upsertHistoryRecords([HistoryRecord])`;
+  `app/PersistenceStore.swift`): core's JSON encode/decode exports for
+  these stores are gone.
+- **EVM send overrides and results cross as typed records**
+  (`app/AppState+SendExecution.swift`): nonce and custom fees go as
+  `EvmSendOverridesInput` (before: a JSON fragment from
+  `buildEvmOverridesJsonFragment`); the result is read from `result.evm`
+  (before: decoded from `resultJson`).
+- **Asset, contract and wallet detail screens restyled**
+  (`AssetGroupDetailView`, `AssetContractsDetailView` in
+  `app/Dashboard/DashboardViews.swift`; `WalletDetailView` in
+  `app/Wallets/WalletFlowViews.swift`): backdrop, hero and stats cards, stat
+  rows led by an orange SF Symbol.
+- Docs: `docs/LiquidGlassUI.md` design baseline (backdrop on detail
+  destinations, hero/content opacity bands, stat-row pattern, orange and red
+  button tints) and corner-radius inventory.
+- Total: 8 .swift files changed, +383 −259 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 66: Add staking tab with per-chain screens
 
 - **Staking tab lists the chains with protocol staking and opens a screen per
