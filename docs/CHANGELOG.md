@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 68: Add 16 chains to wallet setup and import
+
+- **16 chains added to wallet setup and import** (descriptors in
+  `app/Wallets/WalletSetupViews.swift`; `SeedDerivationChain` in
+  `app/Models/CoreModels.swift`; `AppState+AddressResolution.swift`,
+  `AppState+ReceiveFlow.swift`, `app/Wallets/WalletImportDraft.swift`)
+  - Bitcoin family: Bitcoin Gold, Decred, Dash; EVM L1: Sei, Celo, Cronos,
+    Sonic, Berachain; EVM L2: opBNB, zkSync Era, Unichain, Ink, X Layer; other:
+    Zcash, Kaspa, Bittensor.
+  - Each has address resolution, receive-address lookup, import selection, a
+    stored derivation-path slot and an entry in
+    `resources/strings/base/ChainWikiEntries.json` (not in the `en` or Chinese
+    files).
+- **Setup pages defined once as an ordered list** (new
+  `app/Wallets/SetupFlow.swift`): step count, next and back come from the list;
+  the advanced page is a side route outside the count.
+- **All-chains picker with search, grouped by category** (new
+  `app/Components/AllChainsSelectionView.swift`, split out of
+  `WalletSetupViews.swift`)
+- **Known Solana token metadata comes from core's built-in token list**
+  (`knownTokenMetadataByMint` in `app/ChainTypes.swift`; before: nine
+  mint addresses written out in Swift)
+- **Wallet-derived caches assigned as one value** (new
+  `app/App/WalletDerivedCache.swift`); new helpers `DebouncedAction`,
+  `LoadingTaskRegistry`, `ManagedTaskRegistry`; `ActionResult` and typed
+  identifiers (`Identifiers.swift`) added without callers.
+- Total: 24 .swift files changed (8 new), +1743 −550 lines; data and config
+  files: `resources/strings/base/ChainWikiEntries.json`; test functions
+  unchanged at 26.
+
 ## Beta 67: Persist alerts, address book and history as records
 
 - **Price alerts, the address book and history records persist as typed core
