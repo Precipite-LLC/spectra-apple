@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 69: Make testnets first-class chains
+
+- **Testnets are first-class chains picked from the chain list**
+  (`SeedDerivationChain` in `app/Models/CoreModels.swift`; "Testnets" category
+  in `app/Wallets/WalletSetupViews.swift`)
+  - 32 testnet chains: Bitcoin Testnet, Testnet4 and Signet; Litecoin, Bitcoin
+    Cash, Bitcoin SV, Dogecoin, Zcash, Decred, Kaspa and Dash testnets; Ethereum
+    Sepolia and Hoodi; Arbitrum, Optimism and Base Sepolia; BNB Chain Testnet;
+    Avalanche Fuji; Polygon Amoy; Hyperliquid Testnet; Ethereum Classic Mordor;
+    Tron Nile; Solana Devnet; XRP Ledger, Stellar, Sui, Aptos, TON and NEAR
+    testnets; Cardano Preprod; Polkadot Westend; Monero Stagenet.
+  - The separate derivation network argument (`WalletDerivationNetwork`,
+    `networkPresets`) is removed: the chain identity carries mainnet or testnet;
+    Bitcoin and Dogecoin address resolution pick the testnet chain from the
+    wallet's network mode.
+  - Advanced setup no longer has Bitcoin, Ethereum and Dogecoin network
+    sections.
+  - A testnet chain stores its derivation path in its mainnet counterpart's
+    slot.
+- Total: 12 .swift files changed, +187 −192 lines; data and config files:
+  `Spectra.xcodeproj/` (1); test functions unchanged at 26.
+
 ## Beta 68: Add 16 chains to wallet setup and import
 
 - **16 chains added to wallet setup and import** (descriptors in
