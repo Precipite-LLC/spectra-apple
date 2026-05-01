@@ -1,5 +1,11 @@
 # Changelog
 
+## Beta 73: Remove derivation checklist docs
+
+- Docs: `DerivationChecklist.md` and `DerivationTestingFormat.md`
+  deleted.
+- Total: No code changed.
+
 ## Beta 72: Fold Dogecoin transaction fields and delete unused code
 
 - **Dogecoin-only transaction fields folded into the shared ones**
