@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 72: Fold Dogecoin transaction fields and delete unused code
+
+- **Dogecoin-only transaction fields folded into the shared ones**
+  (`TransactionRecord` in `app/Models/CoreModels.swift`;
+  `AppState+SendExecution.swift`, `AppState+OperationalTelemetry.swift`,
+  `AppState+DiagnosticsEndpoints.swift`)
+  - `dogecoinConfirmations`, `dogecoinFeePriorityRaw`,
+    `dogecoinUsedChangeOutput` and `dogecoinRawTransactionHex` are gone;
+    Dogecoin sends fill `confirmationCount`, `feePriorityRaw`,
+    `usedChangeOutput` and `signedTransactionPayload`.
+  - Dogecoin rebroadcast reads the raw transaction from
+    `signedTransactionPayload` (`AppState+SendFlow.swift`).
+- **Advanced-mode override names are resolved in core**
+  (`app/WalletRustDerivationBridge.swift`): curve, derivation algorithm,
+  address algorithm, public-key format and script-type names pass through as
+  `*OverrideName` request fields (before: Swift tables turned them into wire
+  values).
+- **Unused code deleted**: `LiveActivityManager.swift`
+  (`SendTransactionLiveActivityManager`, no callers), `ActionResult.swift` (no
+  callers), `ManagedTaskRegistry.swift` with `AppState.backgroundTasks`, and
+  four unused wallet/transaction mutation helpers in
+  `AppState+CoreStateStore.swift`.
+- Total: 12 .swift files changed (3 deleted), +46 −367 lines; data and config
+  files: `.gitignore`; test functions unchanged at 26.
+
 ## Beta 71: Merge derivation, registry and image helper files
 
 - **Small Swift files merged; behaviour unchanged**
