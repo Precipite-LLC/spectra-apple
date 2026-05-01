@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 71: Merge derivation, registry and image helper files
+
+- **Small Swift files merged; behaviour unchanged**
+  - `Presets.swift` and `WalletDerivationLayer.swift` into
+    `WalletDerivation.swift`; `ChainBackendModels.swift` into
+    `RegistryModels.swift`; `SendPreviewStore.swift` into
+    `SendPreviewTypes.swift`; `BundleImageLoader.swift` and `IconUIHelpers.swift`
+    into `ImageRendering.swift`.
+  - Renamed: `ContentView.swift` to `ViewExtensions.swift`,
+    `AppState+RustObserver.swift` to `WalletBalanceObserver.swift`.
+- Total: 10 .swift files changed (4 deleted), +211 −200 lines; data and config
+  files: none; test functions unchanged at 26.
+
 ## Beta 69: Make testnets first-class chains
 
 - **Testnets are first-class chains picked from the chain list**
