@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 74: Unify EVM tracked-token lookup
+
+- **Tracked tokens are looked up through one helper for every EVM chain**
+  (`app/App/AppState.swift` `enabledEVMTrackedTokens(for:)`,
+  `TokenTrackingChain.forChainName`; twelve per-chain helpers removed):
+  sending a tracked Arbitrum token is recognised (before: Arbitrum's token
+  list was empty in `supportedEVMToken`), and Avalanche history fetches
+  include tracked tokens.
+- **Load-more history loops over the UTXO and EVM chain lists**
+  (`app/StoreHistoryRefresh.swift`); behaviour unchanged.
+- Total: 4 .swift files changed, +27 −131 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 73: Remove derivation checklist docs
 
 - Docs: `DerivationChecklist.md` and `DerivationTestingFormat.md`
