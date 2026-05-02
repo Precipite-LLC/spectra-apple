@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 75: Add chain visuals
+
+- **Chain visuals for Bitcoin Gold, Dash, Decred, Zcash, Sei, Ink and Celo**
+  (`resources/ChainVisualRegistry.json`); Avalanche and Internet Computer
+  artwork names become `avalanche` and `internetcomputer`.
+- Total: no .swift files changed; data and config files:
+  `resources/` (1); test functions unchanged at 26.
+
 ## Beta 74: Unify EVM tracked-token lookup
 
 - **Tracked tokens are looked up through one helper for every EVM chain**
