@@ -86,8 +86,13 @@ struct CoinBadge: View {
         let identifier: String =
             assetIdentifier.map { Coin.normalizedIconIdentifier($0) } ?? "generic:\(fallbackText.lowercased())"
         let assetName: String? = {
-            if let nativeDescriptor = Coin.nativeChainIconDescriptor(forAssetIdentifier: identifier) {
-                return nativeDescriptor.assetName
+            // Chain icon lookup uses the RAW assetIdentifier, not the normalized one.
+            // normalizedIconIdentifier collapses e.g. "ETH on zkSync Era" → canonical
+            // Ethereum identifier, which would match Ethereum's entry and show the wrong icon.
+            if let raw = assetIdentifier {
+                if let direct = Coin.nativeIconAssetName(forAssetIdentifier: raw) { return direct }
+                // native: = chain-native token not in the visual registry → no icon.
+                if raw.hasPrefix("native:") { return nil }
             }
             return TokenVisualRegistryEntry.entry(matchingAssetIdentifier: identifier)?.assetName
         }()

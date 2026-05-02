@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 76: Add Info.plist and app icon; fix chain icon lookup
+
+- **App metadata and icon** (new `app/Info.plist`; `icons/appicon/`)
+  - `Info.plist`: en, zh-Hans and zh-Hant localizations, camera, Face ID and
+    photo-library usage descriptions, Live Activities, portrait-only iPhone.
+  - The app icon's SVG sources are in `icons/appicon/`.
+  - The two-string `Localizable.strings` files are deleted.
+- **Chain icons are looked up from the visual registry by raw asset identifier**
+  (`app/Components/ImageRendering.swift`, `RegistryModels.swift`; registry entries
+  gain `symbol` and `chainName`): a token like "ETH on zkSync Era" no longer
+  shows Ethereum's icon; chains with an icon but no wiki entry (Dash, Decred,
+  Sei) get theirs; a native asset missing from the registry shows no icon.
+- **Three English import-flow strings added**
+  (`resources/strings/RuntimeStrings.en.json`: "Choose Chains", its subtitle,
+  "Name Your Wallet").
+- Total: 3 .swift files changed, +26 −3 lines; data and config files:
+  `icons/appicon/` (2), `app/Assets.xcassets/` (3), `resources/` (1),
+  `resources/strings/` (1), `app/` (1), `Spectra.xcodeproj/` (1); test
+  functions unchanged at 26.
+
 ## Beta 75: Add chain visuals
 
 - **Chain visuals for Bitcoin Gold, Dash, Decred, Zcash, Sei, Ink and Celo**
