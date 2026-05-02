@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 77: Start balance refresh early, merge holdings in Swift
+
+- **Balance refresh starts as soon as wallets are known**
+  (`app/App/AppState+BalanceRefresh.swift`, `AppState.swift`): setting refresh
+  entries triggers an immediate refresh, and launch refreshes balances again
+  after the SQLite reload; the price-refresh interval has a 60-second floor.
+- **Every chain's refresh address comes from the generic resolver**
+  (`resolvedAddress(for:chainName:)`; before: a 21-chain switch, others returned
+  nil).
+- **Holdings from a balance summary are merged in Swift**
+  (`holdingsAppliedFromSummary`, keyed by chain and contract or symbol; new
+  zero-amount holdings are not added), replacing
+  `corePlanApplyHoldingsFromSummary`.
+- **The app no longer pushes wallet summaries to core**
+  (`initWalletStateDirect`, `upsertWalletDirect` and
+  `ImportedWallet.walletSummary` removed); after an import a full
+  `refreshBalances()` runs instead of per-chain imported-wallet descriptors.
+- **Chain visuals for Kaspa, Bittensor, Sonic, Berachain, X Layer and zkSync
+  Era** (`resources/ChainVisualRegistry.json`).
+- Total: 9 .swift files changed, +38 −124 lines; data and config files:
+  `resources/ChainVisualRegistry.json`; test functions unchanged at 26.
+
 ## Beta 76: Add Info.plist and app icon; fix chain icon lookup
 
 - **App metadata and icon** (new `app/Info.plist`; `icons/appicon/`)
