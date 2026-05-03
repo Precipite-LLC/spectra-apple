@@ -5,11 +5,16 @@
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: ios clean bindgen-ios
+.PHONY: ios iosr clean bindgen-ios
 
-# Build iOS static libraries and regenerate Swift bindings
+# Build iOS static libraries and regenerate Swift bindings (debug)
 ios:
 	scripts/build-ios.sh
+	scripts/bindgen-ios.sh
+
+# Build iOS static libraries in release mode and regenerate Swift bindings
+iosr:
+	scripts/build-ios.sh --release
 	scripts/bindgen-ios.sh
 
 # Regenerate Swift bindings from a previously built host dylib

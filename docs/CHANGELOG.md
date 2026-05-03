@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 80: Add Change Validator action and Tor lifecycle file
+
+- **`scripts/build-ios.sh` builds the device target only** (simulator targets
+  commented out); `make iosr` and `make androidr` build release.
+- **Staking actions include Change Validator** (`app/StakingTypes.swift`).
+- **Refresh entries are handed to core on a background queue**
+  (`app/App/WalletServiceBridge.swift`).
+- **`app/AppState+TorLifecycle.swift` (added in Beta 79) joins the
+  Xcode target** (`Spectra.xcodeproj/project.pbxproj`).
+- Total: 17 .swift files changed, +183 −137 lines; data and config files:
+  `Makefile`, `scripts/build-ios.sh`; test functions unchanged at 26.
+
 ## Beta 79: Add Tor settings and Litecoin MWEB send support
 
 - **Tor routing with a built-in Arti client or a custom SOCKS5 proxy** (new
