@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 78: Collapse per-chain send flags and tables
+
+- **Send and preview busy state is two sets of chain names**
+  (`app/App/AppState.swift` `sendingChains`, `preparingChains`; 32 per-chain flags
+  removed).
+- **Per-chain repetition collapsed into tables**
+  (`AppState+AddressResolution.swift`, `ChainRefreshDescriptors.swift`,
+  `PersistenceStore.swift`, `app/Diagnostics/DiagnosticsViews.swift`,
+  `WalletImportDraft.swift`, `RegistryModels.swift`, `CachedCoreHelpers.swift`);
+  post-send refresh picks the pending or history poll from the descriptor table.
+- **Wiki ids match the chain registry**
+  (`resources/strings/base/ChainWikiEntries.json`: `bitcoin-gold`, `zksync-era`,
+  `x-layer`).
+- Total: 19 .swift files changed, +912 −1568 lines; data and config files:
+  `resources/strings/base/ChainWikiEntries.json`,
+  `Spectra.xcodeproj/project.pbxproj`; dependencies: added
+  swift-collections 1.4.1 (`OrderedCollections`, Swift package in
+  `Spectra.xcodeproj/project.pbxproj`); test functions unchanged at 26.
+
 ## Beta 77: Start balance refresh early, merge holdings in Swift
 
 - **Balance refresh starts as soon as wallets are known**
