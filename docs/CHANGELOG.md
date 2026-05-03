@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 79: Add Tor settings and Litecoin MWEB send support
+
+- **Tor routing with a built-in Arti client or a custom SOCKS5 proxy** (new
+  `app/AppState+TorLifecycle.swift`, `app/Settings/TorSettingsView.swift`; core
+  `torStart`, `torStop`, `torStatus`, `torActivateCustomProxy`)
+  - Settings → Tor: on/off, reconnect, custom proxy address (default
+    `socks5://127.0.0.1:9150`), status with bootstrap percent, and a Kill Switch
+    toggle that is stored but read by nothing yet.
+  - On by default; the choices persist in UserDefaults, Tor starts at launch
+    when enabled, and status is polled every second.
+  - A dashboard toolbar indicator shows off, connecting with percent, on or
+    error.
+- **Litecoin MWEB sends are recognised**
+  (`app/Send/SendPrimarySectionsView.swift`, `AppState+SendPreview.swift`):
+  an `ltcmweb1`/`tmweb1` recipient shows an "MWEB · Privacy Send" badge and the
+  fee preview adds 1017 vbytes.
+- **Diagnostics runners are table-driven**
+  (`AppState+DiagnosticsEndpoints.swift`, `app/Diagnostics/DiagnosticsViews.swift`); UTXO
+  rescan state and pending preview refreshes are keyed by chain; send previews
+  are read from `sendPreviewStore` directly.
+- **The dashboard asset stats card drops its "Chains" row**
+  (`app/Dashboard/DashboardViews.swift`).
+- Total: 12 .swift files changed (2 new), +1057 −700 lines; data and config
+  files: none; test functions unchanged at 26.
+
 ## Beta 78: Collapse per-chain send flags and tables
 
 - **Send and preview busy state is two sets of chain names**
