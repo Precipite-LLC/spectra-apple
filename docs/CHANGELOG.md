@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 82: Make core bridge a MainActor class
+
+- **The bridge to core is a MainActor class**
+  (`app/App/WalletServiceBridge.swift`; before: an `actor`); many bridge calls
+  become synchronous.
+- **Core callbacks are protocols the app implements**
+  (`app/App/SecureStores.swift` `SpectraSecretStoreAdapter: SecretStore`,
+  `WalletBalanceObserver: BalanceObserver`; before: subclasses of generated
+  `…Impl` classes).
+- **The Xcode build phase no longer rewrites the generated bindings** (the
+  UniFFI 0.29 Swift 6 sed patch is removed).
+- Total: 10 .swift files changed, +77 −91 lines; data and config files:
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 26.
+
 ## Beta 81: Add chain icons
 
 - **The catalog's coin and chain icons come to 72 imagesets**
