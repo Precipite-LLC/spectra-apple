@@ -851,9 +851,10 @@ final class AppState {
             transactionHash: lastSentTransaction?.chainName == chainName ? lastSentTransaction?.transactionHash : nil
         )
         let usePending = isEVMChain(chainName) || Self.utxoPostSendChains.contains(chainName)
+        let descriptor = WalletChainID(chainName).flatMap { Self.chainRefreshDescriptors[$0] }
         async let balanceRefresh: () = refreshBalances()
         async let chainRefresh: () = {
-            guard let id = WalletChainID(chainName), let descriptor = Self.chainRefreshDescriptors[id] else { return }
+            guard let descriptor else { return }
             if usePending { await descriptor.executePendingOnly?(self) } else { await descriptor.executeHistoryOnly?(self) }
         }()
         _ = await (balanceRefresh, chainRefresh)

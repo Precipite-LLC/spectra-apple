@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 81: Add chain icons
+
+- **The catalog's coin and chain icons come to 72 imagesets**
+  (`app/Assets.xcassets/crypto/`): 19 added.
+- **Icons load with `UIImage(named:)`** (`app/Components/ImageRendering.swift`);
+  `BundleImageLoader` and its memory cache are removed.
+- Total: 4 .swift files changed, +12 −60 lines; data and config files:
+  `app/Assets.xcassets/` (39),
+  `Spectra.xcodeproj/` (1); test functions unchanged at 26.
+
 ## Beta 80: Add Change Validator action and Tor lifecycle file
 
 - **`scripts/build-ios.sh` builds the device target only** (simulator targets
