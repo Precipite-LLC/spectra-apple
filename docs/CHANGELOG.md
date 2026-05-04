@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 85: Build the app in Swift 6 language mode
+
+- **The app builds in Swift 6 language mode**
+  (`Spectra.xcodeproj/project.pbxproj`: `SWIFT_VERSION` 5.0 → 6.0; default
+  MainActor isolation and approachable concurrency removed; previews disabled);
+  Sendable and isolation annotations added across 17 files.
+- **The Xcode Rust build phase follows the build configuration** (Release builds
+  the core with `--release`) and patches only `vtablePtr` to
+  `nonisolated(unsafe)`; `scripts/bindgen-ios.sh` applies the same patch.
+- Total: 17 .swift files changed, +31 −31 lines; data and config files:
+  `scripts/bindgen-ios.sh`, `Spectra.xcodeproj/project.pbxproj`; test
+  functions unchanged at 26.
+
 ## Beta 84: Debounce token-preference saves and persist history deltas
 
 - **Token-preference saves are debounced** (`app/App/AppState.swift`: 50 ms,
