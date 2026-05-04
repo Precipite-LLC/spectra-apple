@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 84: Debounce token-preference saves and persist history deltas
+
+- **Token-preference saves are debounced** (`app/App/AppState.swift`: 50 ms,
+  skipped when unchanged).
+- **History persistence writes only new records**
+  (`app/App/StorePersistenceNormalization.swift` `persistTransactionsDelta`;
+  before: every record on each change); a status change to an existing record
+  is no longer written.
+- **The app creates `AppState` once and passes it to `ContentView`**
+  (`app/Components/ViewExtensions.swift`).
+- **Seed-phrase word fields use an ASCII keyboard**
+  (`app/Wallets/WalletSetupViews.swift`).
+- Total: 7 .swift files changed, +17 −13 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 83: Rework nonisolated concurrency annotations
 
 - **Concurrency annotations reworked** (`nonisolated` moved off model extensions
