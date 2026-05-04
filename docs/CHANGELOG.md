@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 83: Rework nonisolated concurrency annotations
+
+- **Concurrency annotations reworked** (`nonisolated` moved off model extensions
+  and onto Codable members and `DebouncedAction`) across 12 files; no behaviour
+  change.
+- Total: 12 .swift files changed, +136 −135 lines; data and config files:
+  none; test functions unchanged at 26.
+
 ## Beta 82: Make core bridge a MainActor class
 
 - **The bridge to core is a MainActor class**
