@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 87: List all chains in picker, complete wiki entries
+
+- **The all-chains picker is a list with each chain's gas token**
+  (`app/Components/AllChainsSelectionView.swift`; before: a three-column grid): an
+  info sheet explains gas tokens and L2 native tokens; Arbitrum and Optimism
+  (and their Sepolia testnets) show ETH.
+- **Monero and Litecoin join the popular chains in setup**
+  (`app/Wallets/WalletSetupViews.swift`); the staking chain picker is a list
+  (`app/Staking/StakingView.swift`).
+- **English and Chinese wiki entries cover all 46 chains**
+  (`resources/strings/en|zh-Hans|zh-Hant/ChainWikiEntries.*.json`; from 30
+  English and 24 Chinese).
+- **The icon export renders app icon PNGs at 1152 dpi**
+  (`scripts/export-swift-icons.sh`; it rebuilds when the SVG is newer, and the
+  MD5 sentinels are removed).
+- **Appearance preference is read at property initialisation**
+  (`app/App/AppUserPreferences.swift`).
+- Total: 6 .swift files changed, +171 −76 lines; data and config files:
+  `resources/strings/` (3), `scripts/` (1); test
+  functions unchanged at 26.
+
 ## Beta 86: Add appearance setting and icon export script
 
 - **Appearance setting: Dark (default), Light or System** (new
