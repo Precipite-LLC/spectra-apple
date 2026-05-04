@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 86: Add appearance setting and icon export script
+
+- **Appearance setting: Dark (default), Light or System** (new
+  `app/Settings/AppearanceSettingsView.swift`;
+  `AppUserPreferences.appearanceMode` in UserDefaults; applied with
+  `preferredColorScheme`).
+- **Icons are synced into named asset groups by a script** (new
+  `scripts/export-swift-icons.sh`): core's `icons/crypto/` → `crypto/`,
+  `icons/appicon/` SVG → 1024-pixel `AppIcon` PNG.
+- **Confirmations before removing a price alert or a custom token**
+  (`app/Settings/PriceAlertsView.swift`, `app/Settings/SettingsTokenComponents.swift`).
+- **Interface polish** (`app/Components/ViewExtensions.swift`): haptics on taps and
+  sends, shimmer placeholders while the receive address resolves,
+  `ContentUnavailableView` for empty history, shared hint text and status
+  colours; the wallet-setup step counter and custom back button are removed.
+- Total: 18 .swift files changed (1 new), +371 −186 lines; data and config
+  files: `app/Assets.xcassets/` (1), `scripts/` (1); test functions
+  unchanged at 26.
+
 ## Beta 85: Build the app in Swift 6 language mode
 
 - **The app builds in Swift 6 language mode**
