@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 88: Load chain metadata and validation from core
+
+- **Chain metadata comes from core's chain list** (`listAllChains`;
+  `app/Models/RegistryModels.swift`, `app/Wiki/ChainWikiViews.swift`,
+  `app/Wallets/WalletSetupViews.swift`, `DashboardStore.swift`)
+  - `resources/ChainVisualRegistry.json` and the four `ChainWikiEntries` files
+    (base, en, zh-Hans, zh-Hant) are deleted; wiki text is no longer per-locale.
+  - The setup chain list (mainnets and testnets), dashboard pin options (each
+    chain's native asset plus enabled stablecoins), token standards, contract
+    prompts and chain-id resolution (`coreResolveChainId`) read core.
+  - The default derivation path is core's; the per-chain path preset options are
+    empty.
+- **Derivation calls a per-chain core function**
+  (`app/WalletRustDerivationBridge.swift`: `deriveBitcoin`, `deriveEthereum`,
+  …, and `derive…FromPrivateKey`; the Bitcoin script type is read from the
+  path); the request-compilation presets are removed.
+- **Wallet password and seed-phrase length are validated by core**
+  (`app/Wallets/WalletImportDraft.swift`: `coreValidateWalletPassword`,
+  `coreValidateSeedPhraseWordCount`); the private-key chain list is
+  `coreSupportedPrivateKeyChainNames`.
+- **The chain wiki detail is glass cards** (`app/Wiki/ChainWikiViews.swift`).
+- Docs: `resources/strings/LOCALIZATION_GUIDE.md` deleted.
+- Total: 11 .swift files changed, +586 −690 lines; data and config files:
+  `resources/ChainVisualRegistry.json`,
+  `resources/strings/base/ChainWikiEntries.json`,
+  `resources/strings/en/ChainWikiEntries.en.json`,
+  `resources/strings/zh-Hans/ChainWikiEntries.zh-Hans.json`,
+  `resources/strings/zh-Hant/ChainWikiEntries.zh-Hant.json`; test functions
+  unchanged at 26.
+
 ## Beta 87: List all chains in picker, complete wiki entries
 
 - **The all-chains picker is a list with each chain's gas token**
