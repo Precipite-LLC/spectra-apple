@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 89: Load staking validators from core
+
+- **Staking chain pages load validators from core** (new
+  `app/StakingBridge.swift`, `app/Staking/StakingViewModel.swift`;
+  `app/Staking/StakingView.swift`; core `StakingService`)
+  - On open the page lists up to five validators with commission and APY, and
+    shows errors in an alert; a preview sheet exists for built actions.
+  - Action buttons reload validators (before: a "Coming soon" alert); positions
+    are not yet loaded.
+  - The seven per-chain Swift staking clients, which threw `NotYetImplemented`,
+    are deleted; the two new files are not yet in the Xcode target.
+- Total: 11 .swift files changed (2 new, 7 deleted), +546 −163 lines; data and
+  config files: none; test functions unchanged at 26.
+
 ## Beta 88: Load chain metadata and validation from core
 
 - **Chain metadata comes from core's chain list** (`listAllChains`;

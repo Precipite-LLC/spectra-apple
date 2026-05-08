@@ -56,9 +56,9 @@ Actual values in the codebase:
 | 14pt | SendPrimarySectionsView chips, DecimalDisplaySettingsView, TokenRegistrySettingsView, WalletSetupViews selected-chip states, **Staking action button rows** |
 | 12pt | WalletFlowViews inputs + hex index pickers |
 | 10pt | WalletSetupViews orange warning pills, compact word-picker slots, **Staking action-button leading-icon backplate** |
-| size-relative | `SpectraLogo` glass backing = `size × 0.28` ([IconUIHelpers.swift:125](IconUIHelpers.swift#L125)) |
+| size-relative | `SpectraLogo` glass backing = `size × 0.28` (IconUIHelpers.swift:125) |
 
-Coin/chain badges are rendered as **full circles** via `Circle()` ([IconUIHelpers.swift:55](IconUIHelpers.swift#L55)) — no per-instance corner radius applies. Sized 28pt – 60pt across the app (chip tiles 36pt, list rows 30–34pt, hero badges 52–60pt).
+Coin/chain badges are rendered as **full circles** via `Circle()` (IconUIHelpers.swift:55) — no per-instance corner radius applies. Sized 28pt – 60pt across the app (chip tiles 36pt, list rows 30–34pt, hero badges 52–60pt).
 
 Typical band: **24–28pt on cards, 16–18pt on chips/tiles, 10–14pt on inline pills.**
 
@@ -67,32 +67,32 @@ Typical band: **24–28pt on cards, 16–18pt on chips/tiles, 10–14pt on inlin
 ### `SpectraBackdrop` (gradient + chroma backdrop)
 
 Top-level tabs:
-- [DashboardViews.swift:22](DashboardViews.swift#L22)
-- [HistoryView.swift:60](HistoryView.swift#L60)
-- [StakingView.swift:12](StakingView.swift#L12)
-- [DonationsView.swift:13](DonationsView.swift#L13)
+- DashboardViews.swift:22
+- HistoryView.swift:60
+- StakingView.swift:12
+- DonationsView.swift:13
 
 Detail destinations (added so glass refraction works after navigation push):
-- [DashboardViews.swift:314](DashboardViews.swift#L314) — AssetGroupDetailView
-- [DashboardViews.swift:340](DashboardViews.swift#L340) — AssetContractsDetailView
-- [WalletFlowViews.swift:316](WalletFlowViews.swift#L316) — WalletDetailView
-- [StakingView.swift:204](StakingView.swift#L204) — ChainStakingDetailView
+- DashboardViews.swift:314 — AssetGroupDetailView
+- DashboardViews.swift:340 — AssetContractsDetailView
+- WalletFlowViews.swift:316 — WalletDetailView
+- StakingView.swift:204 — ChainStakingDetailView
 
 ### `.toolbarBackground(.hidden, for: .navigationBar)` (floating nav bar)
 
-- [DashboardViews.swift:34](DashboardViews.swift#L34)
-- [DashboardViews.swift:316](DashboardViews.swift#L316) — AssetGroupDetailView
-- [DashboardViews.swift:342](DashboardViews.swift#L342) — AssetContractsDetailView
-- [HistoryView.swift:120](HistoryView.swift#L120)
-- [StakingView.swift:21](StakingView.swift#L21)
-- [StakingView.swift:207](StakingView.swift#L207) — ChainStakingDetailView
-- [DonationsView.swift:33](DonationsView.swift#L33)
-- [SettingsViews.swift:123](SettingsViews.swift#L123)
-- [WalletFlowViews.swift:320](WalletFlowViews.swift#L320) — WalletDetailView
+- DashboardViews.swift:34
+- DashboardViews.swift:316 — AssetGroupDetailView
+- DashboardViews.swift:342 — AssetContractsDetailView
+- HistoryView.swift:120
+- StakingView.swift:21
+- StakingView.swift:207 — ChainStakingDetailView
+- DonationsView.swift:33
+- SettingsViews.swift:123
+- WalletFlowViews.swift:320 — WalletDetailView
 
 ### `.glassEffect(...)` on surfaces/cards
 
-**Dashboard** ([DashboardViews.swift](DashboardViews.swift)):
+**Dashboard** (DashboardViews.swift):
 - L122 — assets/wallets card (`.interactive()`, 28pt)
 - L368 — `AssetDetailHeroCard` (28pt, `0.04` tint)
 - L392 — `AssetSummaryStatsCard` (28pt)
@@ -100,11 +100,11 @@ Detail destinations (added so glass refraction works after navigation push):
 - L480 — `AssetContractsCard` (28pt)
 - L730 — portfolio hero card (28pt, `0.04` tint)
 
-**History** ([HistoryView.swift](HistoryView.swift)):
+**History** (HistoryView.swift):
 - L68 — empty-state card (28pt)
 - L108 — transaction section cards (`.interactive()`, 28pt)
 
-**Staking** ([StakingView.swift](StakingView.swift)) — chain hub:
+**Staking** (StakingView.swift) — chain hub:
 - L34 — intro card (28pt, `0.04` tint)
 - L52 — chain-picker card (28pt)
 - L97 — philosophy card (28pt)
@@ -115,50 +115,50 @@ Detail destinations (added so glass refraction works after navigation push):
 - L267 — actions card (28pt)
 - L298 — "How it works" explanation card (28pt)
 
-**Donations** ([DonationsView.swift](DonationsView.swift)):
+**Donations** (DonationsView.swift):
 - L20 — hero card (28pt)
 - L29 — addresses card (28pt)
 
-**About** ([AboutView.swift](AboutView.swift)):
+**About** (AboutView.swift):
 - L42 — hero card (28pt)
 - L50 — narrative card (28pt)
 - L62 — ethos card (28pt)
 
-**Wallet detail** ([WalletFlowViews.swift](WalletFlowViews.swift)):
+**Wallet detail** (WalletFlowViews.swift):
 - L451 — `walletHeroCard` (28pt, `0.04` tint)
 - L470 — `walletStatsCard` (28pt)
 - L507 — `walletHoldingsCard` (28pt)
 - L532 — `walletAddressCard` (28pt)
 
-**Lock screen / helpers** ([ContentView.swift](ContentView.swift)):
+**Lock screen / helpers** (ContentView.swift):
 - L6 — `SpectraInputFieldChrome` (glass input field)
 - L28 — `spectraDetailCard` helper (28pt)
 - L70 — lock-screen card (28pt)
 
-**Helper** ([IconUIHelpers.swift](IconUIHelpers.swift)):
+**Helper** (IconUIHelpers.swift):
 - `spectraCardFill` helper (routes legacy card-fill sites through glass, 24pt default)
 - SpectraLogo glass backing (`size × 0.28`)
 
 ### `.buttonStyle(.glass)` (glass pill buttons)
 
-**Dashboard** ([DashboardViews.swift](DashboardViews.swift)):
+**Dashboard** (DashboardViews.swift):
 - L745 — Send button (inside `GlassEffectContainer`)
 
-**Donations** ([DonationsView.swift](DonationsView.swift)):
+**Donations** (DonationsView.swift):
 - L56 — copy address chip
 - L62 — QR code chip
 
 **Send / Receive**:
-- [SendPrimarySectionsView.swift:136](SendPrimarySectionsView.swift#L136) — scan QR
-- [ReceiveFlowViews.swift:104](ReceiveFlowViews.swift#L104) — share QR
+- SendPrimarySectionsView.swift:136 — scan QR
+- ReceiveFlowViews.swift:104 — share QR
 
-**WalletFlow** ([WalletFlowViews.swift](WalletFlowViews.swift)):
+**WalletFlow** (WalletFlowViews.swift):
 - L524 — wallet address Copy button (`.tint(.orange)`)
 - L545 — Edit Name (`.tint(.orange)`)
 - L565 — Show Seed Phrase (`.tint(.orange)`)
 - L573 — Delete Wallet (`.tint(.red)` for destructive)
 
-**WalletSetup** ([WalletSetupViews.swift](WalletSetupViews.swift)):
+**WalletSetup** (WalletSetupViews.swift):
 - L329 — seed-length regenerate button (`.tint(.orange)`)
 - L389 — "Browse all chains" sheet trigger (`.tint(.orange)`)
 - L1019, L1042 — seed-phrase Paste / Copy (`.tint(.orange)`)
@@ -166,23 +166,23 @@ Detail destinations (added so glass refraction works after navigation push):
 - L784, L796, L1152 — primary navigation
 - L691, L703 — nav back/primary
 
-**TransactionDetail** ([TransactionDetailView.swift](TransactionDetailView.swift)):
+**TransactionDetail** (TransactionDetailView.swift):
 - L156 — recheck button
 - L249 — secondary action
 
 ### `.buttonStyle(.glassProminent)` (prominent glass pills)
 
-- [ContentView.swift:69](ContentView.swift#L69) — unlock button
-- [DashboardViews.swift:749](DashboardViews.swift#L749) — Receive button
-- [SendFlowViews.swift:79](SendFlowViews.swift#L79) — submit send
-- [TransactionDetailView.swift:146](TransactionDetailView.swift#L146) — primary recheck
-- [TransactionDetailView.swift:187](TransactionDetailView.swift#L187) — primary action
-- [WalletFlowViews.swift:388](WalletFlowViews.swift#L388) — wallet primary
-- [WalletSetupViews.swift:751](WalletSetupViews.swift#L751) — setup primary (Import)
-- [WalletSetupViews.swift:1231](WalletSetupViews.swift#L1231) — setup-flow primary toolbar
+- ContentView.swift:69 — unlock button
+- DashboardViews.swift:749 — Receive button
+- SendFlowViews.swift:79 — submit send
+- TransactionDetailView.swift:146 — primary recheck
+- TransactionDetailView.swift:187 — primary action
+- WalletFlowViews.swift:388 — wallet primary
+- WalletSetupViews.swift:751 — setup primary (Import)
+- WalletSetupViews.swift:1231 — setup-flow primary toolbar
 
 ### `GlassEffectContainer` (paired morphing group)
-- [DashboardViews.swift:740](DashboardViews.swift#L740) — Dashboard Send + Receive pair
+- DashboardViews.swift:740 — Dashboard Send + Receive pair
 
 ## Patterns worth imitating
 
