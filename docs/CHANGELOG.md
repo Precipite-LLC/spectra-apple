@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 92: Add staking action sheets and core diagnostics bundle
+
+- **The diagnostics bundle is a core record**
+  (`app/Diagnostics/StoreDiagnosticsExport.swift`; struct definitions and serialization in
+  core `diagnostics/export.rs`); the app collects data and does file I/O.
+- **New `app/StakingView.swift` with per-action input sheets** (amount,
+  validator, dissolve delay; builds the action preview for each of the seven
+  chains) and ICP claim maturity (`StakingBridge`, `StakingViewModel`); the file
+  is not in the Xcode target, and the built screen stays
+  `app/Staking/StakingView.swift`.
+- **Logging on price and balance paths removed** (`AppState+PricingFiat.swift`,
+  `AppState.swift`: `NSLog` lines, telemetry and perf loggers).
+- **Token categories come from catalog tags** (`StaticContentCatalog.swift`,
+  `DashboardStore.swift`; untagged tokens fall to custom).
+- Total: 11 .swift files changed (1 new), +1136 −190 lines; data and config
+  files: none; test functions unchanged at 26.
+
 ## Beta 91: Pass chain ids to core as string slugs
 
 - **Chain ids crossing to core are string slugs**
