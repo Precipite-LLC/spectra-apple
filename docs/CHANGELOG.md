@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 91: Pass chain ids to core as string slugs
+
+- **Chain ids crossing to core are string slugs**
+  (`app/App/WalletServiceBridge.swift` `SpectraChainID`: `"bitcoin"`,
+  `"bitcoin-cash"`, `"internet-computer"`, `"bnb"`; before: `UInt32` 0–29);
+  every bridge, history, diagnostics, staking and send call takes a `String`
+  chain id, and `listTokens(chainId: "")` lists all.
+- Total: 13 .swift files changed, +97 −98 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 89: Load staking validators from core
 
 - **Staking chain pages load validators from core** (new
