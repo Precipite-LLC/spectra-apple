@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 94: Support ten BIP-39 languages for seed entry
+
+- **Seed phrases can be entered in ten BIP-39 languages**
+  (`app/Wallets/WalletSetupViews.swift` wordlist picker;
+  `ImportDraft.seedPhraseLanguage`; `BIP39WordList.words(for:)` from core
+  `bip39Wordlist(language:)`): word validation uses the chosen list.
+  `resources/BIP39EnglishWordList.txt` deleted.
+- **Funds Finder takes the seed in 12 or 24 word slots**
+  (`app/Wallets/FundsFinderView.swift`): pasting a phrase fills the slots, more
+  than twelve words opens all 24.
+- **Seed and backup-verification word fields are smaller and monospaced**
+  (`WalletSetupViews.swift`).
+- Total: 4 .swift files changed, +140 −41 lines; data and config files:
+  `resources/BIP39EnglishWordList.txt`; test functions unchanged at 26.
+
 ## Beta 93: Add Funds Finder seed scan
 
 - **Funds Finder scans a seed's derivation paths for balances** (new
