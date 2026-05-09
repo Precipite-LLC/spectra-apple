@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 93: Add Funds Finder seed scan
+
+- **Funds Finder scans a seed's derivation paths for balances** (new
+  `app/AppState+FundsFinder.swift`, `app/Wallets/FundsFinderView.swift`; entry
+  "Find Lost Funds" on Add Wallet)
+  - Core generates the candidates from the seed and optional passphrase
+    (`coreGenerateFundsFinderCandidates`); the app checks native balances four
+    at a time with progress, and lists each path that holds funds with chain,
+    path, balance and address.
+  - A candidate whose balance request fails is skipped.
+- **`StakingBridge.swift` and `StakingViewModel.swift` (added in Beta 89)
+  join the Xcode target** (`Spectra.xcodeproj/project.pbxproj`); the
+  seven Swift staking-client stubs leave it.
+- **Endpoint health rows use core's record types**
+  (`AppState+DiagnosticsEndpoints.swift`, `WalletDiagnosticsState.swift`,
+  `DiagnosticsStore.swift`: `EndpointHealthRow`, `EvmEndpointHealthRow`).
+- Total: 9 .swift files changed (2 new), +613 −97 lines; data and config files:
+  none; test functions unchanged at 26.
+
 ## Beta 92: Add staking action sheets and core diagnostics bundle
 
 - **The diagnostics bundle is a core record**
