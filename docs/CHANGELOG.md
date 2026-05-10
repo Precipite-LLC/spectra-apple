@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 95: Restyle send and receive into cards
+
+- **After each balance cycle the app fetches token balances and prices**
+  (`app/WalletBalanceObserver.swift`, `AppState+BalanceRefresh.swift`)
+  - ERC-20 balances for every EVM wallet and SPL balances for Solana wallets are
+    merged into holdings (`refreshEVMTokenBalances`,
+    `refreshSolanaTokenBalances`).
+  - Live prices refresh right after (before: up to the next maintenance tick).
+  - The refreshing flag is cleared on every cycle (before: an all-error cycle
+    left it set and blocked later refreshes).
+  - Refresh entries are set synchronously; `print` logging added on the refresh
+    path.
+- **Tor is off by default** (`app/App/AppState.swift` `torEnabled`).
+- **Receive lists every wallet as a card** with address, copy and a QR button
+  opening a sheet with share and save (`app/Receive/ReceiveFlowViews.swift`).
+- **Send screen restyled into cards** (`app/Send/SendFlowViews.swift`,
+  `SendPrimarySectionsView.swift`; network, fee priority and preview content as
+  card sections).
+- **Dashboard: the Tor indicator opens Tor settings; "Customize Assets" becomes
+  "Pin Assets" on a pushed page** (`app/Dashboard/DashboardViews.swift`).
+- **Buy-crypto providers are localized** (`resources/BuyCryptoProviders.json`
+  deleted; URLs in `AppLinks.json`, names and descriptions in `SettingsContent`
+  per locale).
+- Total: 10 .swift files changed, +1165 −671 lines; data and config files:
+  `resources/strings/` (7), `resources/` (2); test functions unchanged at 26.
+
 ## Beta 94: Support ten BIP-39 languages for seed entry
 
 - **Seed phrases can be entered in ten BIP-39 languages**
