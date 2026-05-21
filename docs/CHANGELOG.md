@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 96: Pass typed amount string with every send
+
+- **Every send passes the typed amount string to core alongside the number**
+  (`app/AppState+SendExecution.swift`: `amountStr` from the preflight).
+- Total: 1 .swift file changed, +27 −25 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 95: Restyle send and receive into cards
 
 - **After each balance cycle the app fetches token balances and prices**
