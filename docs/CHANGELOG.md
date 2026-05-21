@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 97: Lock-guard process-wide caches and drop lookup memoisation
+
+- **Process-wide caches are lock-guarded** (`app/Models/StaticContentCatalog.swift`
+  `LockedValue`): resource, localization and BIP-39 wordlist caches (before:
+  `nonisolated(unsafe)` statics).
+- **Memoisation of icon and chain lookups and derivation paths removed**
+  (`RegistryModels.swift`, `CachedCoreHelpers.swift`); those lookups call core
+  each time.
+- Total: 5 .swift files changed, +64 −89 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 96: Pass typed amount string with every send
 
 - **Every send passes the typed amount string to core alongside the number**
