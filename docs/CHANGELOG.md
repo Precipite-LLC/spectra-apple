@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 98: Apply compact layout metrics to dashboard and history
+
+- **Dashboard and history use compact layout metrics**
+  (`app/Components/ImageRendering.swift` `SpectraLayout`; the same edits land in
+  the unbuilt `app/StakingView.swift`): smaller padding, rows, icons and a
+  24-point card radius; the portfolio total uses `.title` instead of
+  `.largeTitle`.
+- **Send previews are cleared in one call** (`app/Send/SendPreviewTypes.swift`
+  `resetAll()`).
+- Docs: `docs/LiquidGlassUI.md` radii and surfaces for compact tabs.
+- Total: 9 .swift files changed, +91 −81 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 97: Lock-guard process-wide caches and drop lookup memoisation
 
 - **Process-wide caches are lock-guarded** (`app/Models/StaticContentCatalog.swift`
