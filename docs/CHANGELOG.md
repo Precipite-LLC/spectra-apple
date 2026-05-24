@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 99: Complete runtime strings in every locale
+
+- **Runtime strings are complete in every locale**
+  (`resources/strings/RuntimeStrings.*.json`: 1334 keys each, from 1112 English
+  and 1155 Chinese); hardcoded view text (chain info sheet, fee messages,
+  Cardano TTL line) goes through `AppLocalization`.
+- **The chain wiki drops the SLIP-44 row and the Technical Notes card**
+  (`app/Wiki/ChainWikiViews.swift`); chains and tokens carry a `comment`
+  shown under the wiki title and searched.
+- Total: 8 .swift files changed, +110 −95 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  26.
+
 ## Beta 98: Apply compact layout metrics to dashboard and history
 
 - **Dashboard and history use compact layout metrics**
