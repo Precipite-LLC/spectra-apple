@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 100: Carry a list of derivation paths per chain
+
+- **A chain carries a list of derivation paths** (`app/Models/RegistryModels.swift`,
+  `CachedCoreHelpers.swift`; core `ChainDerivationPathEntry`: tag, path with an
+  `{account}` placeholder, default flag, note)
+  - The wiki lists every path with a Default badge and its note, or "Not
+    user-configurable in Spectra's current UI." (before: one default and one
+    alternate path).
+  - The default path is the entry marked default, with `{account}` set to 0.
+- Total: 4 .swift files changed, +55 −26 lines; data and config files: none;
+  test functions unchanged at 26.
+
 ## Beta 99: Complete runtime strings in every locale
 
 - **Runtime strings are complete in every locale**
