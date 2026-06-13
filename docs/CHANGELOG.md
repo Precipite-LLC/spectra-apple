@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 101: Turn Settings and Donations into glass cards
+
+- **Settings and Donations are glass cards instead of `Form`**
+  (`app/Settings/SettingsViews.swift`, `DonationsView.swift`); top-level cards
+  elsewhere move to a 24-point radius.
+- **`make ios` builds the app** (`Makefile`): `ios`/`iosr` run `xcodebuild` for
+  a Debug/Release simulator build; the standalone Rust libraries and bindings
+  move to `ios-artifacts`/`ios-artifacts-release`; `make` with no target prints
+  help.
+- **`scripts/build-ios.sh` builds the simulator libraries again**
+  (aarch64-apple-ios-sim and x86_64-apple-ios, lipo-merged), reversing Beta
+  80.
+- Docs: `docs/LiquidGlassUI.md` replaced by `docs/iosUI.md` (product decision to
+  put content on glass, design baseline, corner radii, source map, patterns,
+  don'ts).
+- Total: 11 .swift files changed, +196 −163 lines; data and config files:
+  `Makefile`, `scripts/build-ios.sh`; test functions unchanged at 26.
+
 ## Beta 100: Carry a list of derivation paths per chain
 
 - **A chain carries a list of derivation paths** (`app/Models/RegistryModels.swift`,
