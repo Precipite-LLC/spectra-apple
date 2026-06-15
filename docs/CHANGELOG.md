@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 102: Turn Send and Receive into step flows
+
+- **Send and Receive are step flows** (`app/Send/SendFlowViews.swift`,
+  `SendPrimarySectionsView.swift`, `ReceiveFlowViews.swift`): send is From →
+  Recipient → Amount → Network → Confirm → Result; receive is Wallet → Address.
+- **History has a header with counts and filter capsules**
+  (`app/History/HistoryView.swift`: visible, pending and sends; wallet, type and
+  sort).
+- **The asset detail page has an Asset Hub card** (`app/Dashboard/DashboardViews.swift`:
+  networks, contracts, symbol, pinned).
+- **Shared loading indicators** (`app/Components/ViewExtensions.swift`
+  `SpectraLoadingGlyph`, `SpectraLoadingRow`, `SpectraLoadingCard`) replace
+  spinners in send, receive and staking.
+- **Settings toggles bind to preferences and show the Tor status**
+  (`app/Settings/SettingsViews.swift`).
+- **A sent transaction stores core's opaque rebroadcast payload**
+  (`AppState+SendExecution.swift`: `result.rebroadcastPayload`, before
+  `result.resultJson`).
+- Total: 14 .swift files changed, +1478 −216 lines; data and config files:
+  none; test functions unchanged at 26.
+
 ## Beta 101: Turn Settings and Donations into glass cards
 
 - **Settings and Donations are glass cards instead of `Form`**
