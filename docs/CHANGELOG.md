@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 103: Use a system Form for Settings; add transaction timeline
+
+- **Settings is a system `Form`** (`app/Settings/SettingsViews.swift`;
+  before: the glass-card layout of Beta 101), with the Tor row showing
+  its status badge.
+- **Transaction detail shows a timeline**
+  (`app/History/TransactionDetailView.swift`): created/recorded,
+  broadcast/detected, awaiting hash, pending, confirmed or failed, with the
+  current step marked.
+- **Shared empty-state card and press feedback** (`app/Components/ViewExtensions.swift`
+  `SpectraEmptyStateCard`, `spectraPressable`) used on the dashboard, history,
+  address book, price alerts, receive, send and staking.
+- Total: 12 .swift files changed, +379 −173 lines; data and config files:
+  none; test functions unchanged at 26.
+
 ## Beta 102: Turn Send and Receive into step flows
 
 - **Send and Receive are step flows** (`app/Send/SendFlowViews.swift`,
