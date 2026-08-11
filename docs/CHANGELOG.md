@@ -1,5 +1,36 @@
 # Changelog
 
+## Beta 104: Key wallet addresses by slot, add wiki coin
+
+- **A wallet stores its addresses in one map keyed by core's address slot**
+  (`app/Models/CoreModels.swift` `addresses`, `address(forChainNamed:)`,
+  `setAddress`; core `coreAddressSlot`)
+  - Replaces 27 per-chain fields on the record; per-chain accessors read through
+    the map, and every EVM chain shares Ethereum's slot.
+  - A watch-only wallet with any stored address survives loading (before: only
+    fourteen chains were checked, so one on Kaspa, Dash, Zcash, TON, ICP, Aptos,
+    Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Decred or Bittensor was dropped on
+    load).
+- **Only the selected chain's send preview crosses to core, tagged with its
+  shape** (`app/Send/SendPreviewTypes.swift` `taggedPreview`): every EVM chain uses
+  the Ethereum preview (before: Base, Polygon, Linea, Scroll, Blast, Mantle and
+  newer rollups were not matched).
+- **Import paths loop over the selected chains** (`AppState+ReceiveFlow.swift`):
+  Ethereum's path is added when any EVM chain is selected, as answered by
+  `coreIsEvmChain` (before: six named EVM chains).
+- **The diagnostics bundle carries per-chain JSON as one chain-keyed map**
+  (`StoreDiagnosticsExport.swift`).
+- **The chain wiki shows an interactive rotating coin**
+  (`app/Wiki/ChainWikiViews.swift`, `ChainWikiRotatingCoin`).
+- Tests: 1 new
+  - Wallet persistence 1: a watch-only wallet on a chain outside the old
+    fourteen dropped on load.
+- Total: 16 .swift files changed, +897 −783 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `Spectra.xcodeproj/project.pbxproj`; test functions 26 → 27.
+
 ## Beta 103: Use a system Form for Settings; add transaction timeline
 
 - **Settings is a system `Form`** (`app/Settings/SettingsViews.swift`;
