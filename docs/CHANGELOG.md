@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 105: Mirror core-owned wallets and transactions as projection
+
+- **Core owns wallets, transactions, the address book and app-level settings;
+  the app keeps a projection** (`app/App/AppState+CoreStateStore.swift`,
+  `WalletServiceBridge.swift`, `PersistenceStore.swift`,
+  `StorePersistenceNormalization.swift`)
+  - Launch opens core's state (`openState`); changes are commands
+    (`applyStateCommand`, `applyTransactionCommand`) and the projection updates
+    first for responsiveness.
+  - Fiat currency, pinned dashboard assets and token preferences are set through
+    core, which normalises them.
+  - Contacts are added through core, which rejects invalid and duplicate
+    entries.
+  - A balance-refresh result updates only wallets core still holds (before: a
+    refresh landing after a delete re-created the wallet).
+  - Swift wallet and address-book persistence and the persistence-delta
+    computation are removed.
+- **The confirmation-poll backoff schedule is core's**
+  (`StorePersistenceNormalization.swift`); polling continues if core is
+  unreachable.
+- Tests: 5 new
+  - Core-owned state 5: a currency change bypassing core or not normalised; the
+    currency not surviving into a fresh `AppState`; a contact not persisting; an
+    invalid or duplicate contact accepted; a transaction status change not
+    persisted.
+- Docs: `README.md` new "Architecture" section (one Rust core, the CLI and the
+  apps as front ends; the app still owns state that belongs in core).
+- Total: 29 .swift files changed, +1097 −930 lines; data and config files:
+  none; test functions 27 → 32.
+
 ## Beta 104: Key wallet addresses by slot, add wiki coin
 
 - **A wallet stores its addresses in one map keyed by core's address slot**
