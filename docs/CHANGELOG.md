@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 107: Key diagnostics state by chain
+
+- **Diagnostics state is keyed by chain**
+  (`app/Diagnostics/WalletDiagnosticsState.swift`, `DiagnosticsStore.swift`):
+  self-tests, endpoint health and history run flags each one keyed table
+  (before: three stored properties per chain); the two endpoint-row types are
+  one.
+- **Diagnostics JSON and history records come from core**
+  (`StoreDiagnosticsExport.swift` `coreDiagnosticsJson`; ten history record
+  types are one).
+- **Derivation is one core call whatever the chain**
+  (`app/WalletRustDerivationBridge.swift`; the 212-line per-chain switch
+  removed).
+- Tests: 4 new
+  - Diagnostics tables 4: a diagnostics chain without a run descriptor or view
+    dispatch entry; the bundle list and chain enum disagreeing; a chain id not
+    resolving in the registry.
+- Total: 12 .swift files changed (1 new), +693 −1693 lines; data and config
+  files: none; test functions 36 → 40.
+
 ## Beta 106: Validate watch-only addresses and fail loudly on Keychain
 
 - **Watch-only addresses are validated and normalised by core, which keeps the
