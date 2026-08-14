@@ -74,9 +74,9 @@ implementation to review rather than one per platform.
 
 The app was written before the core, so that separation is not finished:
 The app still owns state and decisions that belong in core.
-Core's `PLAN.md` states the target and the staged work to get there;
-its `docs/ARCHITECTURE.md` describes the layout as it stands
-today.
+Core's `PLAN.md` states the target, the staged work to get there, and how
+far along it is; its `docs/ARCHITECTURE.md` records the
+architectural decisions and why they were made.
 
 ## Open Source
 

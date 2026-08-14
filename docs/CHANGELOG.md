@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 108: Correct core state store comment
+
+- **Comment in `app/App/AppState+CoreStateStore.swift` corrected**: core is the
+  canonical store for wallets, transactions and the address book; the arrays are
+  projections. No behaviour change.
+- Docs: `README.md` pointer wording for PLAN.md and ARCHITECTURE.md.
+- Total: 1 .swift file changed, +9 −6 lines; data and config files: none; test
+  functions unchanged at 40.
+
 ## Beta 107: Key diagnostics state by chain
 
 - **Diagnostics state is keyed by chain**
