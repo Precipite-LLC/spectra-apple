@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 106: Validate watch-only addresses and fail loudly on Keychain
+
+- **Watch-only addresses are validated and normalised by core, which keeps the
+  valid ones** (`app/Receive/AppState+ReceiveFlow.swift`, `ImportNetworks`)
+  - Invalid entries are reported in `rejectedAddresses` (before: one bad line
+    refused the whole import); an import with nothing left still fails.
+  - The Swift 16-row validation table, Bitcoin address/xpub guard and EVM guard
+    are removed.
+- **Keychain seed storage fails loudly** (`app/App/SecureStores.swift`)
+  - Writes throw; a master key that cannot be read throws instead of reading as
+    absent (which would have overwritten the key existing seeds are sealed
+    under); a wrong-length key is reported as corruption.
+  - A seed is never stored in plaintext when encryption fails; a read never
+    creates a master key.
+  - `hasPassword` answers yes on a read failure, so the password check before
+    revealing a seed is not dropped.
+- **EVM chain facts come from the registry** (`app/Send/SendPreviewTypes.swift`
+  `EVMChainContext` is a struct from `coreEvmChainContext`): Sei, Celo, Cronos,
+  opBNB, zkSync Era, Sonic, Berachain, Unichain, Ink and X Layer are EVM chains
+  to the app (before: `isEVMChain` was false for them).
+- **The unbuilt `app/StakingView.swift` copy is deleted** (added in Beta
+  92, never in the Xcode target).
+- Tests: 4 new
+  - Chain table 2: a bundled chain that does not resolve or collides with
+    another; a bundled chain missing from the switch.
+  - Seed store 2: a private key not round-tripping; a deleted seed still
+    readable or not reported missing.
+- Total: 13 .swift files changed (1 deleted), +566 −1688 lines; data and
+  config files: none; test functions 32 → 36.
+
 ## Beta 105: Mirror core-owned wallets and transactions as projection
 
 - **Core owns wallets, transactions, the address book and app-level settings;
