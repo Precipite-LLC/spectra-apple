@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 109: Remove convention comments from AppState
+
+- **Convention comments removed from `app/App/AppState.swift` and
+  `app/Models/Store+Formatting.swift`** (task capture, file naming, testability); the
+  file points to AGENTS.md. No behaviour change.
+- Total: 2 .swift files changed, +2 −73 lines; data and config files: none;
+  test functions unchanged at 40.
+
 ## Beta 108: Correct core state store comment
 
 - **Comment in `app/App/AppState+CoreStateStore.swift` corrected**: core is the
