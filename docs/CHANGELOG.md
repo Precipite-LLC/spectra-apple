@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 110: Mirror more core-held domain state in the app
+
+- **More domain state is held by core and mirrored in the app**
+  (`app/App/AppState.swift`, `PersistenceStore.swift`,
+  `Store+Notifications.swift`, `WalletServiceBridge.swift`)
+  - Owned addresses and the keypool baseline (`StoreLifecycleReset.swift`;
+    reporting the keypool records nothing).
+  - Chain operational events, capped and persisted by core.
+  - Price alerts, with core-assigned string ids and core's rule that a target
+    must be positive.
+  - The selected network per family (`SelectNetworkChain`); which chains are
+    testnets and unpriced.
+- **Tests can wait for pending core writes** (`awaitPendingCoreStateWrites`); a
+  failed write settles its epoch instead of waiting forever.
+- Total: 19 .swift files changed, +356 −447 lines; data and config files:
+  none; test functions unchanged at 40.
+
 ## Beta 109: Remove convention comments from AppState
 
 - **Convention comments removed from `app/App/AppState.swift` and
