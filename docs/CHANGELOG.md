@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 111: Use registry chain ids for networks and dashboard
+
+- **A network is a registry chain id** (`app/ChainTypes.swift`,
+  `AppState.swift`, `CoreModels.swift`)
+  - `CoreBitcoinNetworkMode`, `CoreDogecoinNetworkMode` and the Swift Ethereum
+    mode enum are replaced by one per-family selection (`selectNetworkChain`),
+    held by core; a wallet carries `networkChainID`.
+  - Network titles ("Bitcoin Testnet4") and the networks offered per family are
+    registry lookups.
+  - Import stores the mainnet-derived address; the displayed address is
+    re-derived for the selected network.
+- **Pending-status polling and refresh steps come from the registry**
+  (`AppState+DiagnosticsEndpoints.swift`, `ChainRefreshDescriptors.swift`;
+  eighteen per-chain pending wrappers and a 24-row table removed); Bitcoin and
+  Dogecoin keep their own history fetch.
+- **Dashboard asset rows are computed by core** (`app/Dashboard/DashboardStore.swift`:
+  grouping, ordering by value, pinned first).
+- **Chains without a diagnostics descriptor use the shared history-count and
+  catalog-probe path** (`AppState+DiagnosticsEndpoints.swift`).
+- Tests: 2 new, 1 removed
+  - Diagnostics tables 2: a descriptor naming a chain the enum dropped; a chain
+    on the shared path whose name does not resolve in the registry.
+  - Removed 1: one-descriptor-per-chain check, no longer the rule.
+- Total: 24 .swift files changed, +419 −770 lines; data and config files:
+  none; test functions 40 → 41.
+
 ## Beta 110: Mirror more core-held domain state in the app
 
 - **More domain state is held by core and mirrored in the app**
