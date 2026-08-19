@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 112: Generate one chain type from the registry
+
+- **The app has one chain type, generated from core's registry** (new
+  `app/Models/Chain+Registry.swift`, `coreChainIdentities`): it replaces
+  `SpectraChainID`, `SeedDerivationChain`, `AppChainID` and
+  `StandardDiagnosticsChain`; id, name, symbol and EVM membership are catalog
+  columns.
+- **Plain-shape native sends go through one dispatch**
+  (`AppState+SendExecution.swift`, `Chain::send_execution_shape`; ten per-chain
+  arms merged); Monero signs from stored key material, and a missing derivation
+  path on other chains is refused rather than sent blank.
+- **Send previews for the simple chains go through one function**
+  (`AppState+SendPreview.swift`; eleven merged); Polkadot refuses a preview
+  without a seed phrase.
+- **Owned receive addresses are reported to core** (`AppState.swift`): before,
+  the loop used diagnostics titles ("Bitcoin Diagnostics") as chain names and
+  did nothing; it now skips EVM chains other than Ethereum and addresses core
+  already has.
+- **Diagnostics use shared EVM and UTXO descriptors and the hub's chain list
+  from core** (`AppState+DiagnosticsEndpoints.swift`,
+  `app/Diagnostics/DiagnosticsViews.swift`); the UTXO deep rescan is one keyed function.
+- Tests: 0 new, 3 removed
+  - Removed 3: diagnostics-table checks over `StandardDiagnosticsChain` (view
+    dispatch, registry ids, title resolution), with the enum; two remaining
+    checks now test the hub's chain list.
+- Total: 35 .swift files changed (1 new), +942 −1824 lines; data and config
+  files: none; test functions 41 → 38.
+
 ## Beta 111: Use registry chain ids for networks and dashboard
 
 - **A network is a registry chain id** (`app/ChainTypes.swift`,
