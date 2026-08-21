@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 113: Move app settings and send preflight to core
+
+- **App settings and maintenance planning are held by core** (new
+  `app/Store+Settings.swift`; `MaintenanceStore.swift`,
+  `AppUserPreferences.swift`)
+  - Settings are sent as state commands and survive into a fresh `AppState`.
+  - Core returns the maintenance plan with its cadence; an unreachable network
+    stops the background tick.
+- **A private-key import derives one address, through core**
+  (`AppState+ReceiveFlow.swift`): the chain list is
+  `coreSupportedPrivateKeyChainNames` (Decred added; twelve chains core cannot
+  derive from a key dropped); an EVM key fills both the shared EVM slot and
+  Ethereum Classic's.
+- **Send preflight and routing are core's** (`AppState+SendFlow.swift`,
+  `AppState+SendExecution.swift`)
+  - Core reads the wallet, holding, balance and token list itself; the route is
+    `preflight.submitKind`.
+  - An untracked NEP-141 token routes nowhere and is not sent (before: Swift
+    checked chain, standard and contract itself and sent it).
+  - Core makes the EVM contract-code probes for recipient warnings and judges
+    first-time destinations from its own store.
+- **`scripts/bindgen-ios.sh` is the single owner of `app/generated/`**; the
+  Xcode phase calls it, and only the `vtablePtr` patch remains.
+- Tests: 3 new, 5 removed
+  - Settings 1: a setting not surviving into a fresh `AppState`.
+  - Maintenance 2: the plan not reporting this device or returning no cadence; a
+    background tick running with the network unreachable.
+  - Removed 5: the Swift refresh-planner tests (maintenance plan, background
+    run, chain and history plans), with the planner that moved to core.
+- Total: 35 .swift files changed (1 new), +1082 −1180 lines; data and config
+  files: `scripts/bindgen-ios.sh`, `Spectra.xcodeproj/project.pbxproj`;
+  test functions 38 → 36.
+
 ## Beta 112: Generate one chain type from the registry
 
 - **The app has one chain type, generated from core's registry** (new
