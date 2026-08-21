@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 114: Import Monero from seed, drive pickers from registry
+
+- **A Monero wallet can be imported from a seed**
+  (`app/Receive/AppState+ReceiveFlow.swift`): Monero is no longer skipped for having
+  no derivation path (before: the import then demanded a typed address only the
+  watch-only page could take). Only the watch-only form is refused, by
+  `supports_watch_only_import`.
+- **The staking tab's chains come from the registry** (`Chain.stakingChains`,
+  `app/Staking/StakingView.swift`; `StakingSupportedChain` enum removed): the
+  picker offers mainnets only; per-chain copy stays in Swift.
+- **Every EVM chain gets a format-specific recipient hint**
+  (`AppState+SendFlow.swift`; before: thirteen names, the other ten got "Enter
+  an address for the selected chain.").
+- **Watch-only import has one address field per registry address slot**
+  (`app/Wallets/WalletSetupViews.swift`; before: eighteen hand-written
+  sections that covered eleven of the twenty-eight watchable chains, with no
+  field for Zcash, Bitcoin Gold, Decred, Kaspa, Dash or Bittensor).
+- **Pending-status polling reads the registry** (`StoreHistoryRefresh.swift`,
+  `Chain::pending_status_poll`); a received Litecoin transaction is rechecked.
+- **Endpoint probes take one `publish` callback**
+  (`AppState+DiagnosticsEndpoints.swift`); Dogecoin's probe uses the shared one.
+- **Unused types removed**: `app/Identifiers.swift` (typed id wrappers),
+  `DashboardDetailRow`, `BundleTokenImage`, `ChainToggleLabel`,
+  `SendPrimarySectionsView`; watch-only per-chain address guards in
+  `WalletImportDraft.swift` (core validates).
+- Tests: 4 new
+  - Recipient hint 1: an EVM chain falling back to the generic hint.
+  - Staking chains 3: a staking chain with no descriptor; a descriptor for a
+    chain the tab does not offer; a testnet in the picker.
+- Total: 29 .swift files changed (1 new, 1 deleted), +582 −827 lines; data and
+  config files: none; test functions 36 → 40.
+
 ## Beta 113: Move app settings and send preflight to core
 
 - **App settings and maintenance planning are held by core** (new
