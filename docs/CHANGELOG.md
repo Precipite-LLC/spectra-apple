@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 115: Count all address slots and unify recipient hints
+
+- **All 24 stored address slots count as the wallet's own**
+  (`app/Wallets/AppState+ImportLifecycle.swift`; before: seventeen, missing TON,
+  Zcash, Bitcoin Gold, Decred, Kaspa, Dash and Bittensor).
+- **"Has this address been used" is one question for all deep-UTXO chains,
+  testnets included** (`AppState+SendFlow.swift` `hasUTXOOnChainActivity`):
+  any balance, UTXO or history (before: Bitcoin checked UTXOs and balance
+  only; Bitcoin Cash, Bitcoin SV, Litecoin and Dogecoin checked balance and
+  history only).
+- **Recipient-address hints are one table** (`AppState+SendFlow.swift`;
+  before: two fourteen-arm switches, one for an empty field and one for an
+  invalid address).
+- **Address resolution and EVM endpoint checks read the registry**
+  (`AppState+AddressResolution.swift` descriptor reduced to three flags;
+  `AppState+DiagnosticsEndpoints.swift` one EVM check builder).
+- Total: 16 .swift files changed, +404 −499 lines; data and config files:
+  none; test functions unchanged at 40.
+
 ## Beta 114: Import Monero from seed, drive pickers from registry
 
 - **A Monero wallet can be imported from a seed**
