@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 116: Hold per-chain fee priority and share send submission
+
+- **Endpoint probes follow the catalog's role for every chain**
+  (`app/AppState+DiagnosticsEndpoints.swift`): JSON-RPC for an `rpc` endpoint,
+  GET otherwise (before: NEAR and Polkadot decided from hand-written endpoint-id
+  lists in `ChainTypes`).
+- **Fee priority is one per-chain preference held by core** (`AppState.swift`,
+  `Store+Settings.swift`; before: Bitcoin and Dogecoin each had a settings field
+  and enum, the rest a dictionary the app persisted).
+- **Token contract normalisation is core's** (`StaticContentCatalog.swift`;
+  before: a Swift copy that trimmed TON jetton addresses where core lowercased
+  them).
+- **Generic-shape send submission and post-broadcast recording are shared**
+  (`AppState+SendExecution.swift` `recordSuccessfulBroadcast`,
+  `Chain::uses_generic_send_submit`).
+- Total: 28 .swift files changed, +347 −589 lines; data and config files: none;
+  test functions unchanged at 40.
+
 ## Beta 115: Count all address slots and unify recipient hints
 
 - **All 24 stored address slots count as the wallet's own**
