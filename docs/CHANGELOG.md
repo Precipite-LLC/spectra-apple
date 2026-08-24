@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta 118: Read per-chain settings lists from the registry
+
+- **Per-chain lists in settings and send views come from the registry**
+  (`app/Settings/AddressBookView.swift`, `AdvancedSettingsView.swift`,
+  `DecimalDisplaySettingsView.swift`, `SendFlowViews.swift`,
+  `ChainWikiViews.swift`)
+  - Address-book and advanced-settings chain lists and the decimal-display
+    examples cover all mainnets (before: 21–22 hardcoded names).
+  - Every EVM chain shows the send network card (before: 13 named EVM chains).
+  - Wiki accent colour and token settings icon slug read from the registry
+    (hardcoded switches removed).
+- **History-narrating doc comments removed** across the Swift sources; no
+  behaviour change.
+- Total: 35 .swift files changed, +40 −344 lines; data and config files: none;
+  test functions unchanged at 40.
+
 ## Beta 117: Allow a custom RPC for every EVM chain
 
 - **Every EVM chain can be pointed at a custom RPC, held by core**
