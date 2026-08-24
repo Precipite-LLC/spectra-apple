@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 117: Allow a custom RPC for every EVM chain
+
+- **Every EVM chain can be pointed at a custom RPC, held by core**
+  (`app/App/AppState.swift`, `AppUserPreferences.swift`,
+  `app/Settings/EndpointsViews.swift`; before: only Ethereum, via
+  `ethereumRPCEndpoint`); the placeholder reads "Custom RPC URL" in each locale.
+- **Resetting app settings goes through core** (`StoreLifecycleReset.swift`,
+  `StateCommand::ResetAppSettings`); the app resets only the five settings it
+  owns.
+- **"Retry status" is offered by the registry's poll rule**
+  (`app/Models/CoreModels.swift`; before: a five-name list, so a received Litecoin
+  transaction could not be rechecked).
+- **Address-slot mapping is one helper** (`CoreModels.swift`; two identical fold
+  functions merged; the list variant concatenates EVM entries that share a
+  slot).
+- Total: 28 .swift files changed, +288 −254 lines; data and config files:
+  `resources/strings/EndpointsContent.json`,
+  `resources/strings/EndpointsContent.en.json`,
+  `resources/strings/EndpointsContent.zh-Hans.json`,
+  `resources/strings/EndpointsContent.zh-Hant.json`; test functions
+  unchanged at 40.
+
 ## Beta 116: Hold per-chain fee priority and share send submission
 
 - **Endpoint probes follow the catalog's role for every chain**
