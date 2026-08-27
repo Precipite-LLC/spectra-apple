@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 119: Derive seed-import addresses on commit and localize hints
+
+- **A seed import derives its addresses in core on commit**
+  (`app/Receive/AppState+ReceiveFlow.swift`; before: Swift built a path table, added
+  Ethereum's path whenever any EVM chain was selected, and called core once per
+  chain).
+- **A zero-amount send is allowed wherever core allows it**
+  (`AppState+SendFlow.swift`; before: only ETH and BNB, so AVAX, HYPE, ETC, POL,
+  MNT, S, BERA, CELO, CRO, SEI and OKB were refused after core permitted them).
+- **Address-field hints are localized copy keyed by chain id** (`RuntimeStrings`
+  `addressHint.<chain>.empty|invalid` for eleven chains); other chains fall back
+  to a template built from the catalog's address-prefix example.
+- **Core resolves transaction statuses and stale failures and writes the
+  records** (`app/App/AppState+OperationalTelemetry.swift`); the app keeps the
+  localized operational event and the notification.
+- **An address is judged against the network its chain is on** for every chain
+  with a network choice, using the wallet's own network where it has one
+  (`AppState+AddressResolution.swift`; a Dogecoin-only wallet-scoped variant
+  removed).
+- **Thirteen unused error formats removed from `CommonContent`** in each locale
+  (`invalidAmountFormat`, `signingFailedFormat`, `broadcastFailedFormat` and
+  others).
+- Total: 33 .swift files changed, +439 −1061 lines; data and config files:
+  `resources/strings/` (7); test functions unchanged at 40.
+
 ## Beta 118: Read per-chain settings lists from the registry
 
 - **Per-chain lists in settings and send views come from the registry**
