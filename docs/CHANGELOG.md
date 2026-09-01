@@ -1,5 +1,34 @@
 # Changelog
 
+## Beta 120: Fetch known-token balances on every hosting chain
+
+- **Known-token balances are fetched for every token-hosting chain**
+  (`app/App/AppState+BalanceRefresh.swift`): Tron, Sui, Aptos, TON and NEAR join
+  the EVM chains and Solana; contract addresses are normalised by core (before:
+  `normalizeEVMAddress`, which would corrupt a case-significant TON jetton
+  address).
+- **Core decides how many decimals an amount shows**
+  (`app/Models/Store+Formatting.swift`, core `assetAmountDisplay`); the Decimal
+  Display settings screen is removed
+  (`app/Views/DecimalDisplaySettingsView.swift` deleted).
+- **"Tracked Tokens" is renamed "Known Tokens"** (`app/Settings/SettingsViews.swift`
+  route `knownTokens`; strings in each locale).
+- **A custom Dogecoin derivation path is honoured when resolving its address**
+  (`AppState+AddressResolution.swift`; Bitcoin and Dogecoin share one
+  network-aware resolver).
+- **A Tron token send uses the token's own decimals**
+  (`AppState+SendExecution.swift`; before: 6 for every Tron token, where BTT,
+  TUSD, USD1 and USDD have 18); a Tron token not in the catalog is refused.
+- **Diagnostics JSON decoding and record construction moved to core**
+  (`AppState+DiagnosticsEndpoints.swift`: `diagnosticsHistorySummary`,
+  `diagnosticsMakeEvm*`, `diagnosticsParseJsonrpcProbe`); private-key detection
+  uses `corePrivateKeyHex`.
+- Total: 44 .swift files changed (1 deleted), +535 −877 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  40.
+
 ## Beta 119: Derive seed-import addresses on commit and localize hints
 
 - **A seed import derives its addresses in core on commit**
