@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 121: Price from several providers, unify staking build call
+
+- **Prices come from several providers at once, and an unquoted holding is left
+  out of the total** (`app/Dashboard/AppState+PricingFiat.swift`,
+  `Store+Formatting.swift`, `app/Dashboard/DashboardViews.swift`,
+  `app/Views/PricingSettingsView.swift`)
+  - The pricing-provider and fiat-rate-provider pickers are removed; the Pricing
+    intro says quotes come from whichever public provider answers.
+  - The portfolio total covers quoted holdings and says "N without a price"
+    (before: missing quotes fell back to built-in reference prices, and
+    USDC/USDT were pinned at $1.00).
+  - Three error strings replaced in each locale ("No price provider
+    answered.", "No price provider had a quote for these assets.", "No
+    fiat-rate provider answered. …").
+- **Staking actions go through one build call** (`app/StakingBridge.swift`,
+  `app/Staking/StakingViewModel.swift`; before: 23 per-chain-per-action functions,
+  repeated in the view model); staking endpoints are built for every chain the
+  registry says can stake.
+- **Diagnostics history runs share one path and write one row at a time**
+  (`AppState+DiagnosticsEndpoints.swift`, `DiagnosticsStore.swift`; before: two
+  wallets refreshing at once kept only the later map).
+- **Transaction-status trackers are pruned by core** from its own table and each
+  chain's poll shape (`AppState+DiagnosticsEndpoints.swift`,
+  `AppState+ReceiveFlow.swift`, `StoreLifecycleReset.swift`:
+  `pruneStatusTrackers`, before `retainStatusTrackers(ids:)`).
+- **A known token is identified by its contract on its chain**
+  (`RegistryModels.swift`, `app/Settings/TokenRegistrySettingsView.swift`,
+  `TokenRegistryDetailView.swift`; before: a stored UUID regenerated on rebuild;
+  `ChainTokenRegistryEntry` removed).
+- **`scripts/unreachable-exports.sh` lists FFI exports no Swift or CLI code
+  reaches**, exiting non-zero when any are found.
+- Tests: 1 new
+  - Portfolio total 1: an unquoted holding folded into the total at zero or an
+    invented price.
+- Total: 38 .swift files changed, +506 −1014 lines; data and config files:
+  `resources/strings/` (7), `scripts/` (1); test functions 40 → 41.
+
 ## Beta 120: Fetch known-token balances on every hosting chain
 
 - **Known-token balances are fetched for every token-hosting chain**
