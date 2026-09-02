@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 122: Keep wallets imported during launch, split asset rows
+
+- **A wallet imported while the launch load reads core is kept**
+  (`app/App/AppState+CoreStateStore.swift` `mergeAdoptedProjection`,
+  `PersistenceStore.swift`): wallets and transactions adopted at launch merge
+  core's snapshot with local writes made during the read (before: a wholesale
+  replace dropped the import until the next launch).
+- **Supplemental explorer endpoints come from the registry**
+  (`WalletServiceBridge.swift`, `Chain.supplementalEndpointSlot`; before: a
+  sixteen-name table, twelve of them with no supplement and Hyperliquid
+  missing).
+- **A dashboard asset row is one token on one network**
+  (`app/Dashboard/DashboardViews.swift`, `DashboardStore.swift`): the
+  chain-breakdown list, "+N more" caption and "Networks" metric are removed;
+  four strings removed in each locale.
+- **Testnets are identified by the registry, not the `category` column**
+  (`WalletSetupViews.swift` `SetupChainCategory(chain:)`, `DashboardStore.swift`
+  pin options).
+- Tests: 1 new
+  - Launch adoption 1: a wallet written while the read was in flight being
+    dropped or duplicated.
+- Total: 10 .swift files changed, +130 −93 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 41 → 42.
+
 ## Beta 121: Price from several providers, unify staking build call
 
 - **Prices come from several providers at once, and an unquoted holding is left
