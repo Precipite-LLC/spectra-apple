@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 124: Show receive QR inline, remove platform snapshot export
+
+- **EVM wallets get an address for balance refresh again**
+  (`app/AppState+AddressResolution.swift`)
+  - The EVM branch was unreachable behind the generic descriptor lookup, so all
+    23 EVM mainnets resolved to nil and their wallets were dropped from the
+    refresh engine's entries; their balances never loaded.
+  - Refresh targets resolve only wallets on the chain being refreshed
+    (`StoreHistoryRefresh.swift`; before: every wallet, each resolution
+    reading the seed and deriving).
+- **Ownership checks derive only the wallet's own chain address**
+  (`AppState+ImportLifecycle.swift`; before: seventeen per-family derivations
+  on every send and transaction open).
+- **Receive shows the QR code inline** (`app/Receive/ReceiveFlowViews.swift`):
+  the address step has Share QR Code and Save QR Code, and the bottom bar's
+  action is Copy Address (before: "Show QR"); the separate full-screen QR
+  sheet and the "Open Full QR" button are removed.
+- **Platform snapshot export removed** (`app/Platform.swift` deleted, with its
+  envelope and per-model snapshot types).
+- Tests: 1 new, 1 removed
+  - Address resolution 1: an EVM mainnet wallet resolving no address.
+  - Removed 1: the platform snapshot envelope export test, with the export.
+- Total: 13 .swift files changed (1 deleted), +151 −488 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  43.
+
 ## Beta 123: Turn Chain Wiki into Crypto Wiki with coins
 
 - **Chain Wiki becomes Crypto Wiki, covering coins as well as chains** (new
