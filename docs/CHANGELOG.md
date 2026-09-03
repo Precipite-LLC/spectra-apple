@@ -1,5 +1,34 @@
 # Changelog
 
+## Beta 123: Turn Chain Wiki into Crypto Wiki with coins
+
+- **Chain Wiki becomes Crypto Wiki, covering coins as well as chains** (new
+  `app/Wiki/CryptoWikiViews.swift`, `WikiCoinViews.swift`,
+  `AssetPlacesCard.swift`; `ChainWikiViews.swift` cut down; Settings route
+  `cryptoWiki`)
+  - The library lists coins and chains with search ("Search coins and chains")
+    and a filter; a coin page shows its prose and a "Lives On" card: each chain,
+    token standard and contract, or native.
+  - The held-asset detail on the dashboard uses the same places card (before:
+    the wiki had the prose without contracts and the detail had contracts
+    without prose).
+  - The rotating coin moved to `WikiCoinViews.swift`; wiki lookups are cached
+    per process (`CachedCoreHelpers` `wiki.*`).
+- **Renaming a wallet after deleting it no longer brings it back**
+  (`app/App/AppState+CoreStateStore.swift`: the detached rename and
+  portfolio-toggle write is `updateWalletIfPresent`, before `upsertWallet`).
+- **The unread cache revision counter is removed** (`AppState.swift`:
+  `cachesRevision`, `batchCacheUpdates`).
+- **Coin colours come from the chain or token catalog only**
+  (`RegistryModels.swift`; four hardcoded symbols MATIC, ARB, TRX, USDT
+  removed).
+- Tests: 1 new
+  - Wallet store 1: a rename landing after a delete resurrecting the wallet.
+- Total: 19 .swift files changed (3 new), +799 −626 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 42 → 43.
+
 ## Beta 122: Keep wallets imported during launch, split asset rows
 
 - **A wallet imported while the launch load reads core is kept**
