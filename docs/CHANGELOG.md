@@ -1,5 +1,44 @@
 # Changelog
 
+## Beta 125: Seal seed with wallet password, word send affordability
+
+- **EVM pending sends are polled by transaction receipt in core**
+  (`app/AppState+DiagnosticsEndpoints.swift`, `WalletServiceBridge.swift`)
+  - A mined-and-reverted send is classified as failed; no receipt yet stays
+    pending.
+  - Before: the EVM arm of `refreshPendingTransactions(chainName:)` called
+    itself with the same argument.
+- **The wallet password seals the seed in core**
+  (`AppState+ImportLifecycle.swift`, `SecureStores.swift`)
+  - Import passes the password to core, which encrypts under it and stores a
+    verifier; a wallet without a password is stored unsealed.
+  - Revealing a seed is one core call that decrypts with the password (before:
+    the password was checked against a verifier stored beside a plaintext
+    phrase).
+  - The Swift password-verifier store is removed.
+- **UTXO address discovery and receive-index reservation run in core**
+  (`AppState+ReceiveFlow.swift`): core reads the seed, path, keypool bound,
+  balance and history, so the phrase no longer crosses for it; reserve, derive
+  and record are one call.
+- **Send affordability is decided by core; the app only words it**
+  (`app/Models/Store+Formatting.swift` `sendAffordabilityMessage(SendAffordability)`,
+  replacing `AppState.validateSendBalance`); the separate "…to cover the network
+  fee" variant is dropped.
+- **A recipient balance probe for a token asks the token's balance**
+  (`AppState+SendFlow.swift`; before: three arms reported the chain's native
+  balance as the token's); the zero-balance warnings name the asset ("zero %@
+  balance").
+- **The Etherscan key field says which chains still need it**
+  (`DiagnosticsContent`: BNB Chain, Linea, Sei, Sonic, opBNB, Hyperliquid and
+  Base; Cronos and X Layer have no history provider); label "Etherscan API Key
+  (7 chains)".
+- Tests: 1 new, 2 removed
+  - Pending refresh 1: an EVM pending refresh that never terminates.
+  - Removed 2: the Swift password-verifier save/delete tests, with the store
+    they covered.
+- Total: 12 .swift files changed, +316 −474 lines; data and config files:
+  `resources/strings/` (7); test functions 43 → 42.
+
 ## Beta 124: Show receive QR inline, remove platform snapshot export
 
 - **EVM wallets get an address for balance refresh again**
