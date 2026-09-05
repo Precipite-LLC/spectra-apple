@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 126: Describe catalog endpoints and handle Bittensor previews
+
+- **Endpoint settings say what each catalog endpoint is**
+  (`app/Settings/EndpointsViews.swift` `endpointRow`,
+  `AppEndpointDirectory.tagSummary`, core `appCoreEndpointTag`): a line under
+  each URL such as "Node · Balance · Fees · Broadcast"; a user-typed endpoint
+  shows the URL alone. 11 kind and capability strings added in each locale.
+- **Bittensor send previews are handled** (`AppState+SendRouting.swift`,
+  `SendPreviewTypes.swift`: `bittensor` case in the preview kind and fee
+  accessors).
+- **Unused members removed** across `AppState.swift`, `CoreModels.swift`,
+  `ChainTypes.swift`, `StorePersistenceNormalization.swift` and others
+  (maintenance interval constants, `accentMarks`, `primaryAddress`, known SPL
+  token metadata, Monero backend defaults keys, `deriveSeedPhraseAddress`).
+- Total: 13 .swift files changed, +31 −113 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  42.
+
 ## Beta 125: Seal seed with wallet password, word send affordability
 
 - **EVM pending sends are polled by transaction receipt in core**
