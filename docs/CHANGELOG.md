@@ -1,5 +1,32 @@
 # Changelog
 
+## Beta 127: Resolve coin artwork by symbol, share broadcast routine
+
+- **Coin artwork is resolved by core from the coin's own symbol**
+  (`app/Components/ImageRendering.swift` `CoinBadge`, core `coreIconAssetName`;
+  `RegistryModels.swift` drops the native-icon and token-fragment tables)
+  - A coin held off its home chain now draws its mark (before: 31 of the wiki's
+    66 coins, and ETH on its nine rollups, drew a letter).
+  - USDB artwork added (`app/Assets.xcassets/crypto/usdb.imageset`).
+- **Sends share one broadcast routine** (`app/AppState+SendExecution.swift`)
+  - The concurrent-send check and the in-flight flag are set with no suspension
+    between them (before: two sends on one chain could both pass the check).
+  - A Dogecoin send now applies its verification status and refreshes the
+    balance after broadcast (before: the balance stayed stale until the next
+    scheduled refresh).
+  - After a send on a UTXO testnet (Bitcoin Testnet, Testnet4, Signet, Litecoin,
+    Bitcoin Cash, Bitcoin SV and Dogecoin testnets) the pending poll runs, as on
+    mainnet (before: a history refresh).
+- Tests: 5 new
+  - Coin artwork 5: a coin on a chain other than its home drawing a letter; a
+    held token and its wiki row drawing different marks; a wiki face whose mark
+    does not load; a chain badge no longer drawing the chain; an unknown coin
+    not falling back to its letter.
+- Docs: `docs/iosUI.md` path to `app/Components/ViewExtensions.swift`.
+- Total: 24 .swift files changed (1 new), +354 −322 lines; data and config
+  files: `app/Assets.xcassets/crypto/usdb.imageset/Contents.json`,
+  `app/Assets.xcassets/crypto/usdb.imageset/usdb.svg`; test functions 42 → 47.
+
 ## Beta 126: Describe catalog endpoints and handle Bittensor previews
 
 - **Endpoint settings say what each catalog endpoint is**
