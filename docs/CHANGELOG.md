@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 129: Parse custom EVM fees via core
+
+- **Custom EIP-1559 fees are parsed by core with typed refusals**
+  (`app/Send/AppState+SendFlow.swift` `parsedCustomEthereumFees`; core
+  `parseEvmCustomFees`, `EvmCustomFeeError`; before:
+  `coreEthereumCustomFeeValidation` returned a code and Swift parsed the two
+  gwei fields with `Double(...)` itself)
+- **Token colours come from the built-in token catalog**
+  (`app/Models/RegistryModels.swift`, core `listAllBuiltinTokens`;
+  `TokenVisualRegistryEntry` removed); a native chain colour still wins for a
+  shared symbol.
+- **Unused code and copy removed**: `app/LoadingTaskRegistry.swift`,
+  `LocalizationCatalogReferenceKeeper`, and six keys across `CommonContent`,
+  `DiagnosticsContent`, `DonationsContent` and `ImportFlowContent` in every
+  locale (`rpcErrorFormat`, `crossChainSectionTitle`, `heroTitle` and three
+  import-flow descriptions).
+- Tests: 4 new
+  - EVM custom fees 2: parsed fees changing across the binding; a fee refusal
+    arriving as an untyped error.
+  - Presentation catalog 2: coin colours bypassing the catalog or missing an
+    untrimmed/lowercase symbol; bundled copy failing to decode in a locale.
+- Total: 6 .swift files changed (2 new, 1 deleted), +87 −125 lines; data and
+  config files: `resources/strings/` (16); test functions 47 → 51.
+
 ## Beta 128: Add buy-crypto provider list and pin Swift packages
 
 - **"Where can I buy crypto?" lists on-ramps and exchanges from one file** (new
