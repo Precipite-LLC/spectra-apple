@@ -2,15 +2,7 @@
 .DS_Store
 
 # Xcode / Swift
-DerivedData/
 build/
-*.xcuserstate
-*.xcscmblueprint
-*.moved-aside
-*.pbxuser
-*.mode1v3
-*.mode2v3
-*.perspectivev3
 
 # Xcode user data
 xcuserdata/
@@ -18,24 +10,5 @@ xcuserdata/
 *.xcodeproj/xcuserdata/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 
-# Swift Package Manager
-.build/
-Packages/
-Package.resolved
-
 # UniFFI-generated Swift bindings (regenerated from the Rust core)
 app/generated/
-
-# Test / diagnostics
-*.log
-*.tmp
-*.swp
-*.swo
-*.orig
-
-# Local secrets / environment files
-.env
-.env.*
-*.pem
-*.key
-*.p12

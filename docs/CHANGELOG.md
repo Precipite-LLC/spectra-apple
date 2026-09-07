@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 128: Add buy-crypto provider list and pin Swift packages
+
+- **"Where can I buy crypto?" lists on-ramps and exchanges from one file** (new
+  `resources/BuyProviders.json`, `app/Settings/BuyCryptoHelpView.swift`,
+  `StaticContentCatalog.swift`)
+  - Five on-ramps (Banxa, MoonPay, Onramper, Ramp Network, Transak) and fourteen
+    exchanges, alphabetical (before: four on-ramps whose URLs sat in
+    `AppLinks.json` and names/descriptions in `SettingsContent`).
+  - New copy explains the two kinds: on-ramps send to an address you enter,
+    exchanges hold funds until you withdraw; Spectra takes no fee
+    (`buyOnrampNote`, `buyExchangeNote`, `buyListingNote`; per-provider
+    descriptions removed).
+  - The rows are built once per process; before, each settings re-render minted
+    new row ids and a tapped link could be torn down before it fired.
+- **Swift package versions are pinned in the repository**
+  (`Spectra.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`:
+  KeychainAccess 4.2.2, swift-collections 1.4.1); `.gitignore` shortened.
+- Docs: `README.md` rewritten (product direction; development pointers to
+  PLAN.md, ARCHITECTURE.md, FFI-BOUNDARY.md, iosUI.md); `docs/iosUI.md`
+  condensed ("Examples in the app", "Additional constraints").
+- Total: 2 .swift files changed, +69 −48 lines; data and config files:
+  `resources/strings/` (4), `resources/` (2), `.gitignore`,
+  `Spectra.xcodeproj/` (1); test functions unchanged at 47.
+
 ## Beta 127: Resolve coin artwork by symbol, share broadcast routine
 
 - **Coin artwork is resolved by core from the coin's own symbol**
