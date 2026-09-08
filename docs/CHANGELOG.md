@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 130: Send typed amount string only, validate EVM nonce
+
+- **A send request carries the typed amount string only**
+  (`app/AppState+SendExecution.swift`, `AppState+SendFlow.swift`,
+  `AppState+SendPreview.swift`; the `amount: Double` argument is removed from
+  every send call)
+- **A manual EVM nonce is parsed by core, and an invalid one stops the send**
+  (core `parseEvmNonce`, `EvmNonceError`; `AppState.explicitEthereumNonce` now
+  throws)
+  - Before: an invalid manual nonce made `explicitEthereumNonce` return nil, so
+    the send went ahead with the automatic nonce.
+  - The three validation messages (empty, not a non-negative integer, too large)
+    map from `EvmNonceError` (before: from `coreEthereumManualNonceValidation`
+    codes).
+- Tests: 3 new
+  - EVM nonce 2: a large nonce truncated to 32 bits across the binding; an
+    invalid manual nonce silently replaced by the automatic one.
+  - Send amount 1: an amount with too many decimals, a negative, NaN or
+    non-ASCII digits reaching signing material.
+- Total: 5 .swift files changed (2 new), +70 −21 lines; data and config files:
+  none; test functions 51 → 54.
+
 ## Beta 129: Parse custom EVM fees via core
 
 - **Custom EIP-1559 fees are parsed by core with typed refusals**
