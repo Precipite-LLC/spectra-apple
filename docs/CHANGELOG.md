@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 131: Name the wallet in send requests
+
+- **A send names its wallet; core reads the keys, derivation path and source
+  address** (`app/AppState+SendExecution.swift`; `SendExecutionRequest`
+  carries `walletId` and `password` in place of `chainName`, `derivationPath`,
+  `seedPhrase`, `privateKeyHex`, `fromAddress` and `derivationOverrides`)
+  - Every send arm (ICP, Bitcoin, Dogecoin, Tron, Solana, NEAR, EVM and the
+    shared plain-shape path) stops reading the seed phrase or private key from
+    the Keychain and stops resolving the source address and derivation path in
+    Swift.
+  - The app-side refusals that went with that ("This wallet's seed phrase is
+    unavailable.", "Unable to resolve this wallet's … address") are removed;
+    core refuses instead.
+- Tests: 1 new
+  - Send request 1: a send for a wallet core does not hold reaching the secret
+    store or the network.
+- Total: 2 .swift files changed, +41 −120 lines; data and config files: none;
+  test functions 54 → 55.
+
 ## Beta 130: Send typed amount string only, validate EVM nonce
 
 - **A send request carries the typed amount string only**
