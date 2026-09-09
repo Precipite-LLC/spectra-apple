@@ -1,5 +1,95 @@
 # Changelog
 
+## Beta 132: Offer Speed Up and Cancel on EVM chains
+
+- **Speed Up and Cancel are offered on every EVM chain, from core's list of
+  replaceable sends** (`AppState+SendFlow.swift`
+  `replaceableSendForSelectedWallet`, `prepareReplacementContext`,
+  `openReplacementComposer`; `WalletServiceBridge.replaceableSends`;
+  `SendFlowViews.swift`, `TransactionDetailView.swift`)
+  - Which pending sends can be replaced now comes from core's
+    `replaceable_sends`, adopted into `AppState.replaceableSends` with the
+    transaction projection (before: two Swift filters over the projection that
+    matched only the chain named "Ethereum", so a pending Arbitrum or Base send
+    offered neither action).
+  - The replacement composer moves to the pending send's own chain and its gas
+    asset, and refuses with a message when the wallet has no gas holding there
+    (before: it always moved to Ethereum).
+  - A pending token transfer can be cancelled but not sped up (before: Speed Up
+    composed a native transfer of the token's amount, e.g. 100 ETH for a 100
+    USDC send).
+  - The replacement fee is the chain's live EIP-1559 estimate, bumped; the fixed
+    Ethereum defaults apply only when no estimate loads.
+  - Strings and the detail card name the chain ("%@ Mempool Actions") instead of
+    Ethereum.
+- **Custom EIP-1559 fees and a manual nonce apply on every EVM chain**
+  (`AppState+SendFlow.swift`; `useCustomEthereumFees` → `useCustomEvmFees`,
+  `ethereumManualNonce` → `evmManualNonce` and related): typed fees and nonce
+  are cleared when the selection leaves the EVM family (before: they were
+  parsed only for the chain named "Ethereum", so on the other 22 EVM chains
+  they were shown as applied and dropped).
+- **Addresses are read from what core stored at import, not re-derived from the
+  seed** (`AppState+AddressResolution.swift` `resolvedAddress(for:chainName:)`)
+  - The per-chain descriptor table and resolvers (`resolvedEVMAddress`,
+    `resolvedTronAddress`, `resolvedCardanoAddress`, `resolvedMoneroAddress` and
+    others) are gone; the address is the one core stored for the wallet's
+    network slot, with the EVM family sharing Ethereum's slot.
+  - A wallet answers only for chains it was imported for (before: any chain in
+    the catalog was derived from its seed), and a password-sealed wallet on a
+    testnet shows its testnet address (before: the mainnet one).
+- **Balance refresh entries are built by core**
+  (`AppState+BalanceRefresh.swift`; `WalletServiceBridge.syncRefreshEntries`
+  replaces `setRefreshEntriesTyped`): the app no longer resolves addresses and
+  hands over `(chain, wallet, address)` triples, so a sealed wallet is no longer
+  dropped from refresh.
+- **History refresh is planned, fetched and merged by core**
+  (`StoreHistoryRefresh.swift`; `WalletServiceBridge.refreshChainHistory`,
+  `refreshEVMChainHistory`): the Swift planning, address grouping, paging,
+  record building and merging are deleted, and the app keeps the
+  degraded-chain banner and the EVM diagnostics rows.
+- **Diagnostics run through one generic path per chain**
+  (`AppState+DiagnosticsEndpoints.swift` `runHistoryDiagnostics(for:)`,
+  `runEndpointDiagnostics`; `AdvancedSettingsView.swift`)
+  - The eight-row `chainDiagDescriptors` table and per-chain endpoint functions
+    (Ethereum, BNB, NEAR, Polkadot) are removed; Bitcoin keeps its xpub history
+    read, Bitcoin and Monero their own endpoint probes.
+  - "Run All" iterates `Chain.mainnets` (before: a hand-written list of 22 calls
+    that missed Base, Polygon, Zcash, Kaspa, Dash, Decred, Bitcoin SV, Bitcoin
+    Gold, Dogecoin, Sei and newer rollups).
+- **Chain self-tests are offered on every chain's diagnostics screen**
+  (`AppState+SendFlow.swift` `runSelfTests(for:)`, `DiagnosticsViews.swift`):
+  core's offline suite runs for any chain, plus an RPC identity probe on EVM
+  chains; `runEthereumSelfTests` and its JSON-shape and portfolio probes are
+  removed (before: the button sat in the UTXO block, with a separate Ethereum
+  button).
+- **Keypool reads throw instead of defaulting**
+  (`WalletServiceBridge.keypoolState`, `AppState.keypoolState`,
+  `chainKeypoolDiagnostics`): an invalid baseline is shown as an error on the
+  diagnostics screen rather than becoming index zero.
+- **Tor settings and fiat rates moved into core** (`AppState.swift`,
+  `Store+Settings.swift`, `AppState+PricingFiat.swift`,
+  `PersistenceStore.swift`)
+  - Tor on/off, custom proxy, proxy address and kill switch are core settings
+    pushed and adopted like the others (before: `UserDefaults` keys `tor.*`);
+    core validates the SOCKS5 address and enforces the kill switch.
+  - Fiat rates are fetched, merged and stored by core
+    (`refreshFiatRatesViaRust`) and adopted from core state; the SQLite key
+    `pricing.fiatRatesFromUSD.v1` is no longer read.
+- **Unused views removed** (`WalletSetupViews.swift` `primaryActionButton`,
+  `privateKeyImportSection`; `ReceiveFlowViews.swift`
+  `receiveAddressPlaceholder`; `AppState.storedPrivateKey`).
+- Tests: 6 new, 1 removed
+  - Replaceable sends 3: a non-EVM or non-pending row offered for replacement; a
+    token transfer offered Speed Up.
+  - Address resolution 1: a wallet answering for chains it was not imported for.
+  - Bridge errors 2: an invalid keypool baseline read as index zero; an EVM
+    preview with no endpoints returning defaults.
+  - Removed: the diagnostics run-descriptor table test, with the table.
+- Total: 27 .swift files changed (1 new), +640 −1083 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 55 → 60.
+
 ## Beta 131: Name the wallet in send requests
 
 - **A send names its wallet; core reads the keys, derivation path and source
