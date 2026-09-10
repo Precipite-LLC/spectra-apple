@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 134: Send tokens with core's resolved contract and decimals
+
+- **Token sends use the contract and decimals core resolved**
+  (`AppState+SendExecution.swift`; `AppState.solanaKnownTokens` removed)
+  - Tron: decimals come from core's preflight (before: six hardcoded for every
+    Tron token, wrong for the four 18-decimal tokens in the catalog).
+  - Solana: the mint comes from core (before: a Swift token map that included
+    disabled tokens, so a turned-off token could still be sent).
+  - NEAR: a token core cannot resolve is refused (before: a Swift lookup fell
+    back to six decimals).
+- **A send on a chain that computes its own fee no longer needs a loaded
+  preview** (`AppState+SendExecution.swift`): Stellar, XRP and Internet Computer
+  were refused whenever no fee estimate had loaded; Internet Computer's separate
+  arm that skipped the check is gone.
+- **Litecoin MWEB peg-in output is priced by core's preview**
+  (`fetchUtxoFeePreviewTyped(destinationAddress:)`): the extra-output arithmetic
+  in Swift is removed.
+- **Tron send preview follows core's asset routing**
+  (`sendAssetRouting(...).previewKind == "tron"`; before: `TRX || USDT` written
+  out in Swift).
+- **Import passes no wallet ids; core mints them**
+  (`AppState+ReceiveFlow.swift`, `plannedWalletIds: []`): the app no longer
+  predicts the number of wallets a watch-only import creates, and no longer
+  fills both EVM address slots itself.
+- **String content lookup tries only the flat file name**
+  (`StaticContentCatalog.swift`; before: three path shapes, of which only the
+  flat one existed in the bundle).
+- Total: 6 .swift files changed, +102 −168 lines; data and config files: none;
+  test functions unchanged at 60.
+
 ## Beta 133: Use core history refresh
 
 - **Pending-transaction polling moved into core**
