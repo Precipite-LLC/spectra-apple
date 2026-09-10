@@ -1,5 +1,36 @@
 # Changelog
 
+## Beta 135: Check seed phrases via core
+
+- **Seed-phrase checking moved into core** (`WalletImportDraft.swift`
+  `seedPhraseVerdict`, `coreCheckSeedPhrase`; `WalletSetupViews.swift`): the
+  import grid reads one `SeedPhraseVerdict` from core with the words, invalid
+  words, checksum, error and length warning (before: Swift's
+  `WalletImportDraftValidation`, the `BIP39WordList` loader and
+  `rustValidateMnemonic`).
+- **Private-key import no longer derives an address in Swift**
+  (`AppState+ReceiveFlow.swift`; `derivePrivateKeyImportAddress` and
+  `WalletRustDerivationBridge.deriveFromPrivateKey` removed): the key's shape is
+  checked on the form, and core derives from the secret at commit and refuses a
+  key that derives nothing.
+- **A failed history read is shown instead of read as empty**
+  (`Store+Formatting.swift`, `StoreLifecycleReset.swift`, `HistoryView.swift`,
+  `AppState.historyReadError`)
+  - `normalizedHistory`, `earliestTransactionDates`,
+    `activeWalletTransactionIDs` and `replaceableSends` throw across the bridge
+    (before: an unopened store answered an empty list).
+  - On failure the History screen shows "Unable to read transaction history.
+    Existing records have been kept." and the existing records stay.
+- **Send destination check says when an address's activity could not be
+  verified** (`AppState+SendFlow.swift`): a failed risk probe shows "Unable to
+  verify this address's activity. Try again later." (before: nothing).
+- **Crypto icon `berausd` added** (`app/Assets.xcassets/crypto/`).
+- Tests: 1 new
+  - History bridge 1: an unopened history store returning an empty success.
+- Total: 12 .swift files changed, +109 −218 lines; data and config files:
+  `app/Assets.xcassets/` (2), `resources/strings/` (3); test functions 60 →
+  61.
+
 ## Beta 134: Send tokens with core's resolved contract and decimals
 
 - **Token sends use the contract and decimals core resolved**
