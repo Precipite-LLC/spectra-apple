@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 133: Use core history refresh
+
+- **Pending-transaction polling moved into core**
+  (`AppState+DiagnosticsEndpoints.swift`, `AppState+OperationalTelemetry.swift`
+  `applyPendingStatusChanges`; `WalletServiceBridge.pollPendingTransactions`)
+  - The app now calls core's `poll_pending_transactions` per chain and receives
+    only what changed; the three Swift poll loops (UTXO status, address history,
+    EVM receipt), the backoff questions to core and
+    `PendingTransactionStatusResolution` are deleted.
+  - The app keeps the localized operational event and the notification for each
+    change.
+- **Bitcoin and UTXO-chain history refresh moved into core**
+  (`StoreHistoryRefresh.swift`; `WalletServiceBridge.refreshBitcoinHistory`,
+  `refreshUTXOChainHistory`)
+  - Bitcoin: the Swift xpub derivation from the Keychain seed (by cutting the
+    account path out of the derivation path), stored-address and stored-xpub
+    fallbacks, and `BitcoinHistoryPage` are replaced by
+    `refresh_bitcoin_history`.
+  - Other UTXO chains: per-address fetching, aggregation and merging are
+    replaced by `refresh_utxo_chain_history` over core's keypool addresses.
+- **Bitcoin history diagnostics run the real refresh**
+  (`runBitcoinXpubHistoryDiagnostics`): the rows are the refresh's own report,
+  the fetched page is merged instead of discarded, and the run is bounded at 20
+  seconds (before: a second copy of the source selection fetched a page per
+  wallet and threw it away).
+- **Bitcoin and UTXO send previews are priced on the wallet's network**
+  (`AppState+SendPreview.swift`;
+  `fetchBitcoinHdSendPreviewTyped(chainId:xpub:)`): the chain id is resolved
+  from the wallet (before: the family's mainnet was passed in, so a testnet send
+  would read its balance and fee against mainnet).
+- Total: 6 .swift files changed, +153 −447 lines; test functions unchanged at 60.
+
 ## Beta 132: Offer Speed Up and Cancel on EVM chains
 
 - **Speed Up and Cancel are offered on every EVM chain, from core's list of
