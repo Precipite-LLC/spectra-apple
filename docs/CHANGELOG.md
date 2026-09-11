@@ -1,5 +1,107 @@
 # Changelog
 
+## Beta 137: Make send flow four steps, add design tokens
+
+- **Send flow is four steps with inline checks** (`SendFlowViews.swift`; new
+  `SendNetworkStep.swift`, `SendConfirmationStep.swift`;
+  `SendPrimarySectionsView.swift`)
+  - Steps are From, Recipient, Amount, Confirm with a "Step N of 4" progress
+    bar; the fee and per-chain network options moved from their own step into
+    the confirmation page.
+  - The recipient is checked by core 350 ms after typing, showing "Checking
+    recipient...", a verified label, or an error with Retry; Next waits for it.
+  - Amount shortcuts are 10%, 50% and MAX of the fee-adjusted maximum core
+    quotes (`sendAmountShortcut`, `quotedSendAmount`), enabled only when the
+    quote matches the current input; an amount beyond the asset's precision is
+    refused (`sendAmountIsValid`).
+  - Confirm requires a current quote for the entered amount; a provisional quote
+    can load before an amount is typed (`sendPreviewAmountInput`).
+- **An ENS-resolved recipient must still match the address the user reviewed**
+  (`AppState.reviewedSendDestination`;
+  `resolveSendDestination(expectedAddress:)` calls core's
+  `verifySendDestination`): a send whose name now resolves elsewhere is refused
+  with "Review the resolved recipient address before sending."
+- **Tracked-token edits are core commands** (`AppState.swift`
+  `addCustomTokenPreference`, `setTokenPreferencesEnabled`,
+  `removeCustomTokenPreference`, `updateCustomTokenPreferenceDecimals`;
+  `AddCustomTokenView.swift`)
+  - `tokenPreferences` is a read-only projection; tokens are addressed by chain
+    and contract, and core's refusal reason (invalid contract for the chain,
+    duplicate, more than 30 decimals, built-in token and others) is shown beside
+    the form.
+  - Removed: the Swift symbol, contract and duplicate checks, the seven-arm
+    contract switch that assumed EVM by default, the `0…30` decimals clamp and
+    `commitTokenPreferences`. Reset sends `resetTokenPreferences` to core.
+- **Owned-address lookups distinguish failure from empty**
+  (`AppState+SendFlow.swift` `knownUTXOAddresses`, `discoverUTXOAddresses`;
+  `AppState+OperationalTelemetry.swift`)
+  - A failed lookup returns `nil` and is logged; the Dogecoin self-send guard
+    then asks the user rather than letting the send through.
+  - A wallet whose discovery fails keeps its previous addresses; a failed
+    owned-address registration is logged instead of dropped.
+- **A network switch drops the chain's keypool and owned addresses in one core
+  call** (`WalletServiceBridge.resetChainDerivationState`, replacing two
+  separate deletes); failure is logged.
+- **Secret-store registration is awaited at launch and its failure shown**
+  (`SecureStores.swift` `registerWithBridge() async throws`,
+  `AppState.secretStoreRegistrationError`, `DashboardStore.swift` "Secure
+  Storage Unavailable" notice; before: a detached task with the error
+  swallowed).
+- **Reset steps run to completion and log failures**
+  (`StoreLifecycleReset.swift` `runResetStep`; before: detached `try?` tasks).
+- **Contact edits are applied in order** (`enqueueAddressBookCommand`): a read
+  started before a write can no longer bring back removed contacts.
+- **Swift derivation layer deleted** (`WalletDerivation.swift`,
+  `WalletRustDerivationBridge.swift`), with per-chain balance-service enums and
+  known-token tables for Solana, NEAR, Aptos, Sui and TON (`ChainTypes.swift`),
+  history pagination helpers and other dead types.
+- **History pages on demand, retries failed reads and rechecks pending rows**
+  (`HistoryView.swift`)
+  - Rows load 20 at a time with "Load more" (before: pages of 10 with
+    prefetch).
+  - A read error shows "Unable to load history" with Retry.
+  - A pending or failed row with status recheck support gets a Recheck button.
+- **Dashboard empty state has an Add Wallet button** (`DashboardViews.swift`).
+- **The dashboard's Assets/Wallets picker moved into the header**
+  (`DashboardViews.swift`).
+- **The "Asset Hub" card on the asset detail page is removed**
+  (`DashboardViews.swift`).
+- **Receive screen warns to receive only on the shown network**
+  (`ReceiveFlowViews.swift`), with the actions in a bottom bar.
+- **Wallet setup page wording comes from one exhaustive switch**
+  (`SetupFlow.swift` `WalletSetupPage.copy(_:mode:)`; secret step split into
+  `WalletSecretStep.swift`): replaces two if-chains with three unreachable
+  branches.
+- **Corner radii and glass tints are named design tokens, checked by a
+  script** (new `SpectraLayout.swift`, `scripts/check-design-tokens.sh`,
+  `make check-ui`): seven named radii and two glass tints; the script fails a
+  view that writes a numeric radius or white glass tint.
+- **Copy notices use `SpectraTransientNotice`** (new
+  `SpectraTransientNotice.swift`).
+- **Shimmer and step transitions respect Reduce Motion**
+  (`ViewExtensions.swift`, `SendFlowViews.swift`).
+- **Haptic generators are reused and prepared** (`ViewExtensions.swift`).
+- Tests: 14 new
+  - Token preferences 4: a contract judged by the wrong chain family; an
+    impossible precision clamped instead of refused; a built-in token removed;
+    untracking deleting the row.
+  - Setup page copy 5: a page with a blank title or subtitle in some mode; the
+    secret page naming the wrong secret; editing falling through to the
+    chain-picker title.
+  - Send destination 3: an invalid TON checksum or test-only flag accepted;
+    unopened storage polled as no pending transactions; a changed destination
+    sent without a new review.
+  - Send amount 1: a fee-adjusted shortcut not floored, or an overflow amount
+    parsed.
+  - Address book 1: an older read resurrecting removed contacts.
+- Docs: `docs/iosUI.md` "Cards" tint steps and the radius table, now named
+  tokens, plus the check script.
+- Total: 55 .swift files changed (7 new, 2 deleted), +2514 −2096 lines; data and
+  config files: `Makefile`, `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/check-design-tokens.sh`; test functions 66 → 80.
+
 ## Beta 136: Resolve send destinations through core, ENS included
 
 - **Send destinations are resolved by core, ENS included**

@@ -13,17 +13,21 @@ IOS_SIM_DEST ?= generic/platform=iOS Simulator
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: help ios iosr ios-artifacts ios-artifacts-release bindgen-ios clean clean-generated
+.PHONY: help check-ui ios iosr ios-artifacts ios-artifacts-release bindgen-ios clean clean-generated
 
 help:
 	@printf "Spectra build targets\n"
 	@printf "\n"
+	@printf "  make check-ui              Check Swift views against the design tokens\n"
 	@printf "  make ios                   Build the iOS app through Xcode (Debug simulator)\n"
 	@printf "  make iosr                  Build the iOS app through Xcode (Release simulator)\n"
 	@printf "  make ios-artifacts         Build standalone iOS Rust libs + Swift bindings\n"
 	@printf "  make ios-artifacts-release Build standalone release iOS Rust libs + Swift bindings\n"
 	@printf "  make bindgen-ios           Regenerate Swift bindings only\n"
 	@printf "  make clean                 Remove build and generated artifacts\n"
+
+check-ui:
+	scripts/check-design-tokens.sh
 
 ios:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Debug -destination "$(IOS_SIM_DEST)" build

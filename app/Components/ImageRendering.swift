@@ -98,30 +98,6 @@ struct SpectraBackdrop: View {
         ]
     }
 }
-enum SpectraLayout {
-    static let screenHorizontal: CGFloat = 14
-    static let screenTop: CGFloat = 6
-    static let screenBottom: CGFloat = 20
-    static let sectionSpacing: CGFloat = 14
-    static let cardPadding: CGFloat = 16
-    static let cardHeaderVertical: CGFloat = 12
-    static let rowHorizontal: CGFloat = 16
-    static let rowVertical: CGFloat = 9
-    static let cardCornerRadius: CGFloat = 28
-}
-extension View {
-    func spectraNumericTextLayout(minimumScaleFactor: CGFloat = 0.62) -> some View {
-        lineLimit(1).minimumScaleFactor(minimumScaleFactor).allowsTightening(true)
-    }
-    /// iOS 26 Liquid Glass card fill. Routes all legacy `spectraCardFill`
-    /// usages through a proper `.glassEffect` so every card in the app
-    /// participates in the Liquid Glass design language — not a flat tinted
-    /// rectangle. The subtle white tint gives the glass a visible edge
-    /// without competing with the card's own content.
-    func spectraCardFill(cornerRadius: CGFloat = 24) -> some View {
-        glassEffect(.regular.tint(.white.opacity(0.03)), in: .rect(cornerRadius: cornerRadius))
-    }
-}
 /// The app icon's five bars in a square of side `size`. Widths and gaps both
 /// shrink by the golden ratio; the geometry and the palette are those of
 /// `icons/appicon/`, and change with it.
