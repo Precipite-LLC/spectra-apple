@@ -1,5 +1,55 @@
 # Changelog
 
+## Beta 136: Resolve send destinations through core, ENS included
+
+- **Send destinations are resolved by core, ENS included**
+  (`AppState+SendFlow.swift` `resolveSendDestination`;
+  `WalletServiceBridge.resolveSendDestination`;
+  `AppState.cachedResolvedENSAddresses`, `isENSNameCandidate`,
+  `resolveEVMRecipientAddress` removed)
+  - Which chains resolve a name is core's `Chain::resolves_ens_names`, and the
+    resolved-name cache is core's (before: `chainName == "Ethereum"` in three
+    Swift call sites and a Swift cache).
+  - The preview, the submit path and the destination probe all go through the
+    one call; input core refuses clears the probe.
+- **The destination risk probe names the wallet and holding; core identifies the
+  asset** (`sendDestinationRisk(walletID:holdingKey:destination:)`): an asset
+  core cannot identify is an error (before: the composer passed a token
+  descriptor and showed nothing when it could not build one).
+- **EVM send preview assembles the typed amount string**
+  (`AppState+SendPreview.swift`; before: a `Double` was passed, so 1.1 assembled
+  1100000000000000089 wei while the send signed 1100000000000000000).
+- **NEAR token sends check core's gas reserve** (`AppState+SendExecution.swift`,
+  `preflight.tokenSendGasReserve`; before: `0.001` NEAR hardcoded); Tron, Solana
+  and NEAR gas balances are read by the chain's gas symbol from the catalog.
+- **Receive address source is core's three-way rule**
+  (`CachedCoreHelpers.receiveAddressSource`, replacing the 25-variant
+  `receiveAddressResolver`): Bitcoin reads its stored account address, Dogecoin
+  resolves none of its own, every other chain reads its stored address; the
+  watch-address flag now reads the shown chain's address (before: always
+  Dogecoin's). `dogecoinAddress` removed.
+- **Token registry settings filter offers every hosting chain**
+  (`TokenRegistrySettingsView.swift`): the filter is `TokenHostingChain?`
+  (before: a Swift enum of 18 of the 28 chains).
+- **Custom token contract validation accepts any EVM chain the registry marks**
+  (`AppState.swift`, `addressValidationKind == "evm"`; before: twelve EVM chains
+  hand-listed).
+- **Dashboard default pinned assets come from core** (`DashboardStore.swift`,
+  `dashboardDefaultPinnedAssets()`; before: `["BTC", "ETH", "USDT", "USDC"]` in
+  Swift).
+- **Price requests no longer carry a symbol** (`AppState+PricingFiat.swift`,
+  `PriceRequestCoin(holdingKey:coinGeckoId:)`).
+- **Icons `usat`, `usdt0`, `xaut0` added**
+  (`app/Assets.xcassets/crypto/`).
+- Tests: 5 new
+  - Send destination 5: a typed address not normalized; an ENS name accepted off
+    Ethereum; an empty field resolved to nothing; a risk probe for an unknown
+    holding probing something else; an address from another family accepted.
+  - The artwork test now fails a token or chain whose named mark does not load
+    (before: tokens without artwork failed or passed alike).
+- Total: 14 .swift files changed (1 new), +230 −179 lines; data and config
+  files: `app/Assets.xcassets/` (6); test functions 61 → 66.
+
 ## Beta 135: Check seed phrases via core
 
 - **Seed-phrase checking moved into core** (`WalletImportDraft.swift`
