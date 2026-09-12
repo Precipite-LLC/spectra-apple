@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 139: Delegate pending-transaction maintenance to core
+
+- **Pending-transaction maintenance is one core call**
+  (`AppState+ReceiveFlow.swift`;
+  `WalletServiceBridge.refreshPendingTransactions`, replacing
+  `pendingMaintenanceChains`): core returns the chains with work, the status
+  changes and per-chain failures, which are logged; core also prunes status
+  trackers on its sweep (`pruneStatusTrackers` removed from reset).
+- **A manual status recheck is done by core** (`AppState+SendFlow.swift`
+  `retryUTXOTransactionStatus`; `recheckTransactionStatus(id:)`, replacing
+  `resetStatusTracker`): core validates the transaction, rechecks it and commits
+  the result; a missing transaction reports "Transaction not found" (before:
+  Swift reset the tracker and re-polled the chain).
+- **Chain refresh descriptors lose their pending-only hook**
+  (`ChainRefreshDescriptors.swift` `executePendingOnly` removed): pending
+  refresh goes through the core call.
+- **Bitcoin account xpub derivation calls core's free function**
+  (`deriveBitcoinAccountXpubTyped`), without a service.
+- Tests: 2 new
+  - Pending maintenance 2: the owned maintenance call failing across the async
+    bridge; a recheck of a missing transaction reported as success.
+- Total: 7 .swift files changed, +69 −76 lines; data and config files: none;
+  test functions 81 → 83.
+
 ## Beta 138: Adopt core projections for wallets, balances and prices
 
 - **Wallet changes are core commands; the app adopts the committed projection**
