@@ -1,5 +1,68 @@
 # Changelog
 
+## Beta 138: Adopt core projections for wallets, balances and prices
+
+- **Wallet changes are core commands; the app adopts the committed projection**
+  (`AppState+CoreStateStore.swift` `changeWallet`, `removeWallet`;
+  `AppState+ReceiveFlow.swift` `renameWallet`)
+  - Rename, remove and portfolio inclusion send `StateCommand`s in order and
+    re-read the stored wallets (before: the app wrote whole wallet records back,
+    `updateWalletDetached`, `updateWalletsIfPresent`).
+  - Deleting a wallet is the one `removeWallet` command (before: the app also
+    deleted its secrets, relational data, transactions and keypool itself); when
+    core refuses, the error is shown and the app's local cleanup does not run.
+  - Import stores the seed or private key through core's registered secret store
+    before the wallet is returned (`storeWalletSeedPhrase`,
+    `storeWalletPrivateKey` and the per-wallet keypool and relational-data
+    deletes removed from the bridge).
+- **Balance refresh only reads back what core committed**
+  (`AppState+BalanceRefresh.swift`): the Swift batch that applied balance
+  summaries to holdings and `refreshKnownTokenBalances` are deleted; a read that
+  overlaps a user change is discarded.
+- **Prices and fiat rates are refreshed, stored and timestamped by core**
+  (`AppState+PricingFiat.swift` `applyQuoteProjection`; `refreshOwnedPrices`,
+  `refreshOwnedFiatRates`)
+  - Core chooses which coins to price; a response older than the projected one
+    is ignored, and fetch errors are shown (`quoteRefreshError`,
+    `fiatRatesRefreshError`).
+  - Removed: the `pricing.livePrices.v1` store, the six-hour fiat interval and
+    60-second backoff in Swift, and `priceRequestCoins`.
+- **Diagnostics state and operational logs moved into core**
+  (`WalletDiagnosticsState.swift`; `diagnosticState`, `applyDiagnosticCommand`)
+  - Degraded chains, last good sync and the log are core's `DiagnosticState`,
+    changed through queued `DiagnosticCommand`s (append, healthy, synced,
+    degraded, clear, reset); a write failure is kept in `persistenceError`.
+  - Removed: the `chain.sync.state.v1` and `operational.logs.v1` keys and their
+    debounced persistence.
+- **Endpoint probes for every chain run in core** (`probeChainEndpoints`):
+  Bitcoin and Monero use the catalog path too; the Swift HTTP and JSON-RPC
+  probes are removed.
+- **Funds Finder scans through core in batches** (`AppState+FundsFinder.swift`,
+  `beginFundsScan`): progress, hits and errors come from `FundsScan.nextBatch`
+  (before: Swift checked each candidate).
+- **EVM send preview is built by core from the wallet and holding**
+  (`previewOwnedEvmSend`, replacing `fetchEvmSendPreviewTyped`); a stale
+  response for changed input is dropped.
+- **Rebroadcast and pending-send records are core's**
+  (`rebroadcastTransaction(id:)`; `rebroadcastSignedTransaction`,
+  `recordPendingSentTransaction`, `decoratePendingSendTransaction` removed):
+  after a send the app re-reads the projection to find the new record.
+- **Pending-maintenance chains come from core** (`pendingMaintenanceChains`).
+- **Built-in token list removed from Swift** (`StaticContentCatalog.swift`
+  `TokenPreferenceEntry.builtIn`).
+- **Wiki pages drop the rotating 3D coin** (`WikiCoinViews.swift`
+  `WikiRotatingCoin`; chain and coin pages show a 52 pt badge instead of 38 pt
+  beside a rotating coin).
+- **Run action in the shared scheme builds Release** (`Spectra.xcscheme`
+  LaunchAction `Debug` → `Release`).
+- Tests: 1 new
+  - Import 1: an imported wallet returned before its secret was stored, or its
+    secret kept after removal.
+  - The EVM preview test now guards a preview built for a missing wallet.
+- Total: 26 .swift files changed, +296 −1313 lines; data and config files:
+  `Spectra.xcodeproj/xcshareddata/xcschemes/Spectra.xcscheme`; test
+  functions 80 → 81.
+
 ## Beta 137: Make send flow four steps, add design tokens
 
 - **Send flow is four steps with inline checks** (`SendFlowViews.swift`; new
