@@ -1,5 +1,62 @@
 # Changelog
 
+## Beta 140: Key holdings by deployment id, unify history refresh
+
+- **History refresh is one core call over a scope** (new
+  `AppState+History.swift`;
+  `WalletServiceBridge.refreshHistory(scope:loadMore:interval:)`;
+  `StoreHistoryRefresh.swift` and `ChainRefreshDescriptors.swift` deleted)
+  - Scheduled, per-chain, per-wallet "Load more" and diagnostics refreshes all
+    pass a `HistoryRefreshScope`; core decides which chains are due and returns
+    per-chain outcomes, and the app marks chains degraded or healthy and records
+    diagnostics rows.
+  - Removed: the per-family refresh functions (`refreshBitcoinTransactions`,
+    `refreshMultiAddressUTXOTransactions`, `refreshEVMTokenTransactions`,
+    `refreshNormalizedChainTransactions`), the per-chain descriptor table, and
+    the bridge's history plan and cursor calls.
+- **Reset is one core call** (`StoreLifecycleReset.swift`;
+  `resetData(scopes:)`): the app waits for queued wallet and contact writes,
+  then adopts the state and plan core returns (before: a sequence of
+  Swift-driven cleanup steps).
+- **Receive and owned addresses come from core for every chain**
+  (`receiveAddress(walletID:chainId:reserve:)`, replacing `utxoReceiveAddress`;
+  `discoverChainAddresses(chainId:)` per chain with per-wallet errors): receive
+  and change index reservation, owned-address registration, live
+  receive-address activation and `syncChainOwnedAddressManagementState` are
+  removed from Swift.
+- **Holdings, prices and dashboard pins are keyed by deployment id, not symbol**
+  (`CoreModels.swift` `holdingKey` is the holding's id, e.g.
+  `bitcoin-testnet-4:native`; `TransactionRecord.deploymentID`;
+  `DashboardStore.swift`)
+  - Pinned dashboard assets are core's `pinnedDashboardTokenIds` setting; asset
+    groups and pin options are computed by core without the app passing prices.
+  - Amount precision is looked up by deployment id
+    (`formattedAssetAmount(_:symbol:deploymentID:)`); wiki entries are keyed by
+    token id.
+  - Chain icons use `network:<id>` identifiers; `WalletChainID` resolves through
+    core and a ticker such as "ETH" no longer selects a network.
+- **Testnets are never priced** (`coreUnpricedChainNames()`).
+- **Price alerts are evaluated by core against its stored quotes**
+  (`evaluatePriceAlerts()` with no arguments).
+- **Endpoints come from core's catalog** (`WalletService.newCatalog()`): the
+  bridge's endpoint payload builders and the Etherscan API key hand-off are
+  removed.
+- **Send affordability says when the fee cannot be estimated**
+  (`sendAffordabilityMessage` `.unavailable` → "Unable to estimate network
+  fee.").
+- **Legacy storage names and Swift reset helpers removed**: Keychain account
+  names `wallets.snapshot` and `wallets.core.snapshot.v1`, defaults keys for
+  logs, keypool, owned-address map and sync state, `deleteWalletSecrets` and
+  `clearAllWalletsDetached`.
+- Tests: 1 new
+  - Core-owned operations 1: history refresh, price alerts, address discovery,
+    receive address for a missing wallet and reset failing across the async
+    binding.
+  - Existing tests updated to the deployment-id keys; `WalletChainID("ETH")`
+    must not resolve.
+- Total: 40 .swift files changed (1 new, 2 deleted), +306 −1384 lines; data and
+  config files: none; test functions 83 → 84.
+
 ## Beta 139: Delegate pending-transaction maintenance to core
 
 - **Pending-transaction maintenance is one core call**
