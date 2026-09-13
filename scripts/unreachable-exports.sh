@@ -21,19 +21,27 @@ def camel(s):
 names = []
 for f in sorted((CORE / 'core/src').rglob('*.rs')):
     t = f.read_text()
-    for m in re.finditer(r'#\[uniffi::export[^\]]*\]\s*\npub (?:async )?fn (\w+)', t):
+    for m in re.finditer(r'#\[uniffi::export[^\]]*\]\s*\npub(?:\([^)]*\))? (?:async )?fn (\w+)', t):
         names.append((m.group(1), str(f.relative_to(CORE / 'core/src'))))
     for m in re.finditer(r'#\[uniffi::export[^\]]*\]\s*\nimpl ([^\{]*)\{', t):
         i, depth = m.end(), 1
         while depth and i < len(t):
             depth += (t[i] == '{') - (t[i] == '}')
             i += 1
-        for n in re.findall(r'\n    pub (?:async )?fn (\w+)', t[m.end():i]):
+        for n in re.findall(r'\n    pub(?:\([^)]*\))? (?:async )?fn (\w+)', t[m.end():i]):
             names.append((n, str(f.relative_to(CORE / 'core/src'))))
 
-swift = ''.join(f.read_text() for f in (q for r in ('app', 'extensions', 'tests') for q in pathlib.Path(r).rglob('*.swift'))
-                if 'generated' not in f.parts)
-cli = ''.join(f.read_text() for f in (CORE / 'cli/src').rglob('*.rs'))
+def calls_only(source, language):
+    # Declarations and comments are not evidence of calls. In particular a Swift
+    # helper may have the same camelCase name as an unused Rust export.
+    source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
+    source = re.sub(r'(?m)^\s*//.*$', '', source)
+    keyword = 'func' if language == 'swift' else 'fn'
+    return re.sub(r'\b' + keyword + r'\s+\w+', keyword + ' __declaration__', source)
+
+swift = calls_only('\n'.join(f.read_text() for f in (q for r in ('app', 'extensions', 'tests') for q in pathlib.Path(r).rglob('*.swift'))
+                if 'generated' not in f.parts), 'swift')
+cli = calls_only('\n'.join(f.read_text() for f in (CORE / 'cli/src').rglob('*.rs')), 'rust')
 
 # Known-reachable by another route: the CLI drives these by their Rust name,
 # and `new` is a constructor UniFFI needs.
@@ -41,8 +49,8 @@ ALLOWED = {'new'}
 
 dead = [(n, f) for n, f in names
         if n not in ALLOWED
-        and not re.search(rf'\b{re.escape(camel(n))}\b', swift)
-        and not re.search(rf'\b{re.escape(n)}\b', cli)]
+        and not re.search(rf'\b{re.escape(camel(n))}\s*\(', swift)
+        and not re.search(rf'\b{re.escape(n)}\s*\(', cli)]
 
 for n, f in sorted(dead):
     print(f"  {n:<46} {f}")

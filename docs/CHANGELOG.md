@@ -1,5 +1,73 @@
 # Changelog
 
+## Beta 141: Preview and execute sends through core
+
+- **Sends are previewed and executed by core from the wallet and holding**
+  (`AppState+SendExecution.swift`, `AppState+SendPreview.swift`;
+  `WalletServiceBridge.previewOwnedSend`, `executeOwnedSend`;
+  `AppState+SendRouting.swift` deleted)
+  - One preview call per selection replaces the per-family previews (EVM,
+    Bitcoin HD, UTXO, Dogecoin, Tron and simple chains); stale responses for
+    changed input, nonce or fees are dropped and a failure clears the preview
+    and shows the error.
+  - One submit call replaces the per-chain submit branches, broadcast and
+    record-keeping in Swift; EVM nonce and fee overrides are passed through, and
+    the app re-reads the projection to find the sent record.
+  - Removed: Tron error mapping, `isValidAddressForPolicy`, `mapEvmSendError`
+    and the preview types in `SendPreviewTypes.swift`.
+- **Speed Up and Cancel drafts come from core**
+  (`replacementDraft(transactionID:cancel:)`): wallet, holding, destination,
+  amount, nonce and bumped fees arrive filled (before: the app fetched the nonce
+  and bumped fees itself).
+- **Self-send confirmation is core's plan** (`selfSendConfirmation`), replacing
+  the Swift plan builder.
+- **Price alerts are core commands** (`AppState.editPriceAlert`;
+  `PriceAlertsView.swift`): add, toggle and remove send `StateCommand`s; core
+  rejects duplicates and keeps sub-cent targets, and the rejection is shown on
+  the form (before: Swift checked duplicates and wrote the list).
+- **Large-movement notifications are evaluated by core**
+  (`MaintenanceStore.swift` `notifyPortfolioMovement`,
+  `evaluatePortfolioMovement(appIsActive:)`; before: Swift compared portfolio
+  totals and kept a baseline).
+- **Staking is informational only** (`StakingView.swift`,
+  `StakingViewModel.swift`; `StakingBridge.swift`, `StakingTypes.swift`
+  deleted): the Actions section and the delegate, manage and claim flows are
+  removed; validators load through `WalletServiceBridge.fetchStakingValidators`,
+  and the page says it does not sign or submit staking transactions.
+- **Every bridge call waits for core storage to open**
+  (`WalletServiceBridge.readyService`): an open failure refuses the call and can
+  be retried, instead of writing to an in-memory store; the bridge registers the
+  Keychain secret store when it creates the service.
+- **Receive address errors are shown** (`AppState+ReceiveFlow.swift`
+  `receiveAddressError`): no address, or a failed request, is reported instead
+  of an empty field; a superseded request is ignored.
+- **Transaction rows name the network they happened on**
+  (`displayChainTitle(for:)` uses the record's chain, not the wallet's current
+  network).
+- **Transaction artwork is drawn by deployment id**
+  (`TransactionRecord.artworkName`, `coreDeploymentIconAssetName`).
+- **Removed Swift writes to core's stores**: `recordWallets`, `clearAllWallets`,
+  `recordTransactions`, `removeTransactions`, `clearAllTransactions`,
+  `mergeAdoptedProjection`; launch reload adopts what core stored.
+- **`scripts/unreachable-exports.sh` counts only calls**: declarations and
+  comments are stripped before searching Swift and CLI sources for each export.
+- **Unused import-flow titles and address-format strings removed**
+  (`ImportFlowContent`, `CommonContent`).
+- Tests: 8 new, 5 removed
+  - Storage 2: a failed open writing in memory or not retryable; a cold bridge
+    returning an imported wallet before it is persisted with its secret.
+  - Core-owned flows 3: a preview for a missing wallet; portfolio movement,
+    unsupported staking and a missing wallet's receive address not refused;
+    price alerts losing sub-cent targets or accepting duplicates.
+  - History title 1: a record's network title following the current network
+    selection.
+  - Artwork 2: catalog token identities and held deployments not loading their
+    own artwork (replacing two symbol-based artwork tests).
+  - Removed with the code they covered: projection adoption, the EVM-only
+    preview test and the secret-callback import test.
+- Total: 54 .swift files changed (3 deleted), +519 −2279 lines; data and config
+  files: `resources/strings/` (11), `scripts/` (1); test functions 84 → 87.
+
 ## Beta 140: Key holdings by deployment id, unify history refresh
 
 - **History refresh is one core call over a scope** (new
