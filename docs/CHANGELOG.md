@@ -1,5 +1,65 @@
 # Changelog
 
+## Beta 142: Route sends through core review and adopt WalletView
+
+- **Every send goes through a core-issued review**
+  (`AppState+SendExecution.swift` `submitSend`, `submitReviewedSend`;
+  `WalletServiceBridge.reviewOwnedSend`, `executeOwnedSend(reviewID:input:)`;
+  `AppState.pendingSendReview`)
+  - Tapping Send asks core for a review: amount, destination and network, the
+    estimated fee, and core's warnings (high-risk reasons, EVM recipient checks,
+    self-send), shown in the confirmation sheet; confirming executes that
+    review.
+  - Execution is refused when the inputs changed since the review ("Send inputs
+    changed. Review the transaction again.") or when no review exists.
+  - Warnings arrive as codes and the app supplies the words
+    (`highRiskSendMessages`, `evmRecipientMessages` in
+    `Store+Formatting.swift`); the Swift self-send bookkeeping and
+    `highRiskSendReasons`/`evmRecipientPreflight` bridge calls are removed.
+- **Refresh scheduling is one core call per intent** (`MaintenanceStore.swift`
+  `performCoreRefresh(_:)`;
+  `WalletServiceBridge.refreshApp(intent:conditions:)`)
+  - User, foreground, scheduled, after-send, balances-updated, per-chain and
+    deep-rescan refreshes pass an `AppRefreshIntent` and the device conditions;
+    core returns the next poll interval, pending-status changes and failures,
+    which are logged.
+  - Removed: the background maintenance tick, foreground staleness rule, Swift
+    history and pending refresh scheduling, `refreshChainBalances` and UTXO
+    discovery and reservation refreshes.
+  - The balance refresh engine is configured for the device state
+    (`configureBalanceRefresh(appIsActive:)`) and restarted after the
+    refresh-frequency setting is committed.
+- **UTXO rescan is a core deep rescan** (`runUTXORescan`), logged as started,
+  completed or partial.
+- **Advanced UTXO send controls removed** (`SendNetworkStep.swift`;
+  `sendAdvancedMode`, `sendUTXOMaxInputCount`, `sendEnableRBF`,
+  `sendEnableCPFP`, `LitecoinChangeStrategy`): max-input cap, RBF/CPFP intent
+  toggles and the Litecoin change strategy picker are gone from the composer.
+- **Advanced derivation overrides reduced to passphrase and HMAC key**
+  (`WalletImportDraft.swift`, `WalletSetupViews.swift`;
+  `coreParseWalletDerivationInput`): the wordlist, PBKDF2 iteration count, salt
+  prefix, curve, derivation and address algorithm, public-key format and
+  script-type fields are removed; secret text is used exactly as entered, and
+  core refuses unsupported overrides.
+- **Wallets are core's `WalletView`** (`ImportedWallet` / `CoreImportedWallet` →
+  `WalletView`, `WalletSummary` → `WalletState`): `wallets` is a read-only
+  projection; asset names are `assetDisplayName` and artwork names come from
+  core's `*ArtworkName` helpers.
+- **Swift persistence shapes removed** (`PersistenceStore.swift`
+  `PersistedCoin`, `Codable` conformances for derivation overrides and paths).
+- Tests: 3 new, 4 removed
+  - Core refresh 1: a refresh intent failing across the binding, or a send
+    executed without a core-issued review.
+  - Derivation input 1: whitespace in a passphrase being trimmed.
+  - Network wiki faces 1: a network's wiki face drawing a letter instead of
+    its mark (replacing the all-faces artwork test).
+  - Removed: the diagnostics bundle-list table test and two setup-copy tests
+    made redundant by the simplified switch.
+- Total: 55 .swift files changed (1 deleted), +421 −1087 lines; data and
+  config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 87 → 86.
+
 ## Beta 141: Preview and execute sends through core
 
 - **Sends are previewed and executed by core from the wallet and holding**
