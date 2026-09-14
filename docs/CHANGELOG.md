@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 144: Start send Live Activity on broadcast
+
+- **The send Live Activity now runs** (new `AppState+SendLiveActivity.swift`;
+  `SendTransactionLiveActivityAttributes.transactionID`)
+  - An activity starts when a broadcast is accepted, ends as Sent or Send failed
+    when core reports a terminal status, and lingers five minutes; one that gets
+    no update reads as stale after an hour (before: the widget extension shipped
+    but nothing requested an activity).
+  - Activities whose transaction finished or disappeared while the app was not
+    running are ended at the next pending refresh.
+  - Addresses and hashes are middle-truncated; the amount is formatted without
+    its symbol (`formattedAssetAmountValue`).
+- **Popular chains in the setup picker come from the catalog's `popular_rank`**
+  (`WalletSetupViews.swift`; before: eight ids hardcoded).
+- **Derivation path resolution returns only the path** (`Chain.resolve(path:)`;
+  `SeedDerivationResolution`, `SeedDerivationFlavor`,
+  `derivationResolution(for:chain:)` removed).
+- **Unused state removed**: wallet-secret index caches, Tron last-send-error
+  fields and diagnostic title, performance samples, `walletByIDString`, the
+  duplicate `gasTokenSymbol` on setup chain rows.
+- **`swift-collections` dropped** (`DequeModule` and `OrderedCollections`
+  products removed from the project).
+- Tests: 6 new
+  - Send Live Activity content 6: a phase not naming itself and the chain; a
+    generic line shown over a failure reason; the symbol inside the amount text;
+    long identifiers losing an end; a hash shown before there is one; the timer
+    not starting at the transaction's own time.
+- Total: 26 .swift files changed (2 new), +366 −193 lines; data and config
+  files: `resources/strings/` (7), `Spectra.xcodeproj/` (2);
+  dependencies: removed swift-collections 1.4.1 (`Package.resolved`); test
+  functions 86 → 92.
+
 ## Beta 143: Move record conversions into test support
 
 - **Generated bindings are no longer patched** (`scripts/bindgen-ios.sh`):

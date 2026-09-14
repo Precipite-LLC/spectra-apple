@@ -8,8 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		9059229D2F5D2C49003ACDA5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 9059229C2F5D2C49003ACDA5 /* KeychainAccess */; };
-		90CC0EE12FA6EC91000FD44B /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = 90CC0EE02FA6EC91000FD44B /* DequeModule */; };
-		90CC0EE32FA6EC91000FD44B /* OrderedCollections in Frameworks */ = {isa = PBXBuildFile; productRef = 90CC0EE22FA6EC91000FD44B /* OrderedCollections */; };
 		91C100012F70000100AAA001 /* SpectraLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 91C100032F70000100AAA001 /* SpectraLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -108,8 +106,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				9059229D2F5D2C49003ACDA5 /* KeychainAccess in Frameworks */,
-				90CC0EE12FA6EC91000FD44B /* DequeModule in Frameworks */,
-				90CC0EE32FA6EC91000FD44B /* OrderedCollections in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -178,8 +174,6 @@
 			name = Spectra;
 			packageProductDependencies = (
 				9059229C2F5D2C49003ACDA5 /* KeychainAccess */,
-				90CC0EE02FA6EC91000FD44B /* DequeModule */,
-				90CC0EE22FA6EC91000FD44B /* OrderedCollections */,
 			);
 			productName = Spectra;
 			productReference = 907491632F56D1E500D098D2 /* Spectra.app */;
@@ -263,7 +257,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				9059229B2F5D2C49003ACDA5 /* XCRemoteSwiftPackageReference "KeychainAccess" */,
-				90CC0EDF2FA6EC91000FD44B /* XCRemoteSwiftPackageReference "swift-collections" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 907491642F56D1E500D098D2 /* Products */;
@@ -767,14 +760,6 @@
 				minimumVersion = 4.2.2;
 			};
 		};
-		90CC0EDF2FA6EC91000FD44B /* XCRemoteSwiftPackageReference "swift-collections" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-collections.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.4.1;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -782,16 +767,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 9059229B2F5D2C49003ACDA5 /* XCRemoteSwiftPackageReference "KeychainAccess" */;
 			productName = KeychainAccess;
-		};
-		90CC0EE02FA6EC91000FD44B /* DequeModule */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 90CC0EDF2FA6EC91000FD44B /* XCRemoteSwiftPackageReference "swift-collections" */;
-			productName = DequeModule;
-		};
-		90CC0EE22FA6EC91000FD44B /* OrderedCollections */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 90CC0EDF2FA6EC91000FD44B /* XCRemoteSwiftPackageReference "swift-collections" */;
-			productName = OrderedCollections;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
