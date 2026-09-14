@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 143: Move record conversions into test support
+
+- **Generated bindings are no longer patched** (`scripts/bindgen-ios.sh`):
+  UniFFI 0.31.2 emits `nonisolated(unsafe)` on the callback `vtablePtr` statics
+  itself, so the `sed` patch is removed and 0.31.2 is the stated floor; the
+  bindgen tool is always built `--release` (2.4 s against 3.1 s per Xcode build,
+  output byte-identical).
+- **View-model-to-record conversions moved into the test target** (new
+  `tests/CoreModelsTestSupport.swift`; `WalletView.walletState`,
+  `TransactionRecord.persistedSnapshot` removed from `CoreModels.swift`): only
+  tests convert in that direction.
+- **Unused helpers removed**: `WalletView.bitcoinAddress`,
+  `AppEndpointDirectory.bitcoinWalletStoreDefaultBaseURLs` and
+  `AppEndpointExplorerEntry`.
+- Total: 6 .swift files changed (1 new), +61 −64 lines; data and config files:
+  `scripts/bindgen-ios.sh`; test functions unchanged at 86.
+
 ## Beta 142: Route sends through core review and adopt WalletView
 
 - **Every send goes through a core-issued review**
