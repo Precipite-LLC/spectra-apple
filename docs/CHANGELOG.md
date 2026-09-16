@@ -1,5 +1,82 @@
 # Changelog
 
+## Beta 147: Remove unused strings and hardcoded chain names
+
+- **Unused shipped copy removed and gated** (`resources/strings/`; new
+  `scripts/unused-strings.sh`)
+  - `RuntimeStrings` go from 1389 to 833 keys per locale (575 removed, 19
+    added); unread `DiagnosticsContent` keys removed, and the Ethereum- and
+    Monero-specific endpoint notes replaced by generic ones (`customRPCNote`,
+    `backendNote`, `backendAPIKeyNote`).
+  - The script fails on a content key no `Decodable` field reads, a runtime key
+    whose text appears nowhere that could produce it, or key sets that differ
+    between locales.
+- **New gate for chain names and fixed precision in the app** (new
+  `scripts/swift-shell-literals.sh`): fails on a string literal that is exactly
+  a catalog chain name or id, or a fixed `%.Nf` amount format, outside tests.
+- **`scripts/unreachable-exports.sh` no longer counts tests as callers**, with
+  `register_owned_address` and `core_wallet_state` allowed as test fixtures.
+- **Network fees use core's amount precision for the chain's gas token**
+  (`Store+Formatting.swift` `formattedNetworkFee`,
+  `formattedNetworkFeeWithFiat`, `formattedGasPrice`): replaces `%.6f`, `%.8f`,
+  `%.2f gwei` and `"%.8f ETH"` for every EVM chain whatever its gas token; the
+  review sheet no longer prints fees like `2.1e-05 ETH`.
+- **Send fee card is driven by the registry and core's preview enum**
+  (`SendNetworkStep.swift`)
+  - One card for non-UTXO, non-EVM chains, its sentence from
+    `sendBroadcastMode` (before: twelve calls naming chains, with Bittensor
+    missing a card).
+  - Loading is shown for every UTXO chain (before: Dogecoin only).
+- **Chain settings follow what a chain has, not its name**
+  (`DiagnosticsViews.swift`, `EndpointsViews.swift`)
+  - Every EVM chain's diagnostics screen offers a custom RPC URL (before:
+    Ethereum only).
+  - Fee priority and custom Esplora bases appear for any chain with Esplora
+    bases; backend choice for any chain that sends through a backend, listed
+    from the catalog (before: three hardcoded Monero backends, read by index).
+  - Endpoint settings group per network for every multi-network family (before:
+    separate Bitcoin, Ethereum and Dogecoin copies).
+  - Diagnostics export records the selected network for any family with more
+    than one (before: Bitcoin only).
+- **Fee priority is core's `FeePriority` enum** (`ChainFeePriorityOption`
+  removed); a pick is recorded as made, the default included.
+- **Platform preferences live in `UserDefaults`** (`AppUserPreferences.swift`):
+  hide balances, appearance, Face ID, auto-lock and biometrics for sends are
+  read synchronously at launch (before: a JSON blob stored in core through
+  `save_state`, so hidden balances showed until it loaded);
+  `loadState`/`saveState` and the fresh-install marker removed.
+- **Transaction ids are core's strings verbatim** (`TransactionRecord.id:
+  String`; before: parsed as `UUID`, and a row that did not parse was
+  dropped).
+- **Send previews are stored per mainnet id**
+  (`SendPreviewStore.slot(forChainNamed:)`), replacing nine per-chain typed
+  accessors and `EVMChainContext`.
+- **Seed phrase lengths and their entropy come from core**
+  (`CachedCoreHelpers.standardSeedPhraseLengths`); mnemonic generation returns
+  nothing for a length BIP-39 does not define (before: core substituted twelve
+  words).
+- **QR payloads are parsed by core** against the wallet's network
+  (`SendFlowViews.swift`; the Swift candidate extraction and validation
+  removed).
+- **The seed envelope master key is minted by core** (`SecureStores.swift`,
+  `newSeedEnvelopeMasterKey`); a generator failure throws instead of falling
+  back, and a stored key of the wrong shape is kept and refused rather than
+  replaced.
+- **An unreadable endpoint catalog is reported, not fatal**
+  (`AppEndpointDirectory.swift` `loadError`; before:
+  `preconditionFailure`).
+- **Catalog colours are typed** (`CatalogColor.color`, replacing
+  `RegistryColorLookup.color(named:)` whose default drew the accent colour for
+  unknown names).
+- **Default derivation paths resolve through core, including testnets**
+  (`Chain+Registry.swift` `defaultDerivationPath`; before: empty for every
+  testnet).
+- Docs: `docs/iosUI.md` renamed `docs/IOS-UI.md` (no iOS version named; "Glass
+  variant" always `.regular`; the radius scale is fixed, not concentric);
+  links updated in `AGENTS.md` and `README.md`.
+- Total: 45 .swift files changed, +721 −967 lines; data and config files:
+  `resources/strings/` (9), `scripts/` (4); test functions unchanged at 93.
+
 ## Beta 146: Add six crypto icons
 
 - **Crypto icons `aerodrome`, `layerzero`, `lido`, `steth`, `worldcoin` and

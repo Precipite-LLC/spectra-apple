@@ -45,7 +45,7 @@ including `testEthereumTestNetworksExposeExpectedContextsAndEndpoints`.
   before changing FFI or Swift code. See core's `docs/FFI-BOUNDARY.md`.
 - Never hand-edit `app/generated/`. Change the Rust API or generator patch
   and regenerate the bindings.
-- [docs/iosUI.md](docs/iosUI.md) is the authority for iOS 26 Liquid Glass,
+- [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
 
 ## Swift conventions

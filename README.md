@@ -32,7 +32,7 @@ underway to finish moving domain state and decisions into Rust.
 - Core's `docs/BEHAVIOUR-CHANGES.md`: what changed on purpose, and why.
 - Core's `docs/ARCHITECTURE.md`: design decisions and ownership boundaries.
 - Core's `docs/FFI-BOUNDARY.md`: UniFFI 0.31 and Swift 6 integration.
-- [iOS UI](docs/iosUI.md): layout, typography and Liquid Glass rules.
+- [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules.
 
 The app builds core from a spectra-core checkout: set `SPECTRA` to its path. Core
 builds with the current stable Rust; `rustup update` keeps it current.
