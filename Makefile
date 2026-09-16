@@ -1,10 +1,9 @@
 SHELL := /bin/bash
 
-.DEFAULT_GOAL := help
-
 XCODE_PROJECT := Spectra.xcodeproj
 XCODE_SCHEME ?= Spectra
 IOS_SIM_DEST ?= generic/platform=iOS Simulator
+IOS_TEST_DEST ?= platform=iOS Simulator,name=iPhone 17 Pro
 
 # SPECTRA is the core checkout, absolute or relative to this repository's
 # root: pass it to make or set it in the environment. The app's build takes
@@ -13,22 +12,21 @@ IOS_SIM_DEST ?= generic/platform=iOS Simulator
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: help check-ui ios iosr ios-artifacts ios-artifacts-release bindgen-ios clean clean-generated
+.PHONY: verify check-ui test-ios ios iosr ios-artifacts ios-artifacts-release bindgen-ios clean clean-generated
 
-help:
-	@printf "Spectra build targets\n"
-	@printf "\n"
-	@printf "  make check-ui              Check Swift views against the design tokens\n"
-	@printf "  make ios                   Build the iOS app through Xcode (Debug simulator)\n"
-	@printf "  make iosr                  Build the iOS app through Xcode (Release simulator)\n"
-	@printf "  make ios-artifacts         Build standalone iOS Rust libs + Swift bindings\n"
-	@printf "  make ios-artifacts-release Build standalone release iOS Rust libs + Swift bindings\n"
-	@printf "  make bindgen-ios           Regenerate Swift bindings only\n"
-	@printf "  make clean                 Remove build and generated artifacts\n"
+# ── Verification ────────────────────────────────────────────────────
+# `verify` is the gate AGENTS.md describes: it must pass before a change
+# is done. `test-ios` needs Xcode and a simulator, so it stays local.
+verify: test-ios
 
 check-ui:
 	scripts/check-design-tokens.sh
 
+test-ios:
+	xcodebuild test -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" \
+		-destination "$(IOS_TEST_DEST)"
+
+# ── Builds ──────────────────────────────────────────────────────────
 ios:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Debug -destination "$(IOS_SIM_DEST)" build
 

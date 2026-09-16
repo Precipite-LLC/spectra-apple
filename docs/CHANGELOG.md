@@ -1,5 +1,37 @@
 # Changelog
 
+## Beta 145: Add verification targets and iOS 26.0 minimum
+
+- **Verification targets** (`Makefile`)
+  - New targets: `verify` and `test-ios` (`xcodebuild test` on an iOS
+    simulator); the `help` default goal is removed.
+- **The contributor guide is rewritten** (`AGENTS.md`: Git, Architecture,
+  Verification, Platform constraints, Swift conventions, Resources, Icons).
+- **iOS minimum is 26.0 and the Rust C sources are built for it**
+  (`project.pbxproj` `IPHONEOS_DEPLOYMENT_TARGET` 26.2 → 26.0, one value across
+  targets; new `scripts/ios-rust-build-env.sh` sourced by `build-ios.sh`): the
+  deployment target is read from the project and the iOS target caches are
+  cleared when it changes, fixing "built for newer iOS version" link warnings.
+- **Unsuffixed copies of localized content files removed**
+  (`resources/strings/CommonContent.json`, `DiagnosticsContent.json`,
+  `DonationsContent.json`, `EndpointsContent.json`, `ImportFlowContent.json`,
+  `SettingsContent.json`): they shadowed the `.en` files and were never read.
+- **Dashboard toolbar shows a Pin Assets button only on the Assets page**
+  (`DashboardViews.swift`; before: a menu that was empty on the Wallets page).
+- **History summary card removed** (`HistoryView.swift`: the Activity header
+  with visible, pending and send counts).
+- **Glossary adds "non-custodial", "recovery phrase" and "mnemonic"**
+  (`docs/LocalizationGlossary.json`).
+- Tests: 2 new, 1 removed
+  - Localized content 2: a content file failing to decode in a locale the
+    manifest declares (replacing a fixed locale list); an unsuffixed copy
+    shadowing its `.en` file, or `AppLinks`/`BuyProviders` missing.
+- Docs: `README.md` "Development" (AGENTS.md, iOS app bootstrap with `make
+  ios-artifacts`, Verification table); `AGENTS.md` rewritten.
+- Total: 6 .swift files changed, +66 −75 lines; data and config files:
+  `resources/strings/` (12), `scripts/` (2), `Spectra.xcodeproj/` (2),
+  `Makefile`, `docs/` (1); test functions 92 → 93.
+
 ## Beta 144: Start send Live Activity on broadcast
 
 - **The send Live Activity now runs** (new `AppState+SendLiveActivity.swift`;
