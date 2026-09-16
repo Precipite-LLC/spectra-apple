@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 146: Add six crypto icons
+
+- **Crypto icons `aerodrome`, `layerzero`, `lido`, `steth`, `worldcoin` and
+  `wsteth` added** (`app/Assets.xcassets/crypto/`).
+- Total: no .swift files changed; data and config files:
+  `app/Assets.xcassets/` (12); test functions unchanged at 93.
+
 ## Beta 145: Add verification targets and iOS 26.0 minimum
 
 - **Verification targets** (`Makefile`)
