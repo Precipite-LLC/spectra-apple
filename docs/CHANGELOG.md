@@ -1,5 +1,99 @@
 # Changelog
 
+## Beta 148: Seal private keys and split AppState by domain
+
+- **Private keys are sealed under the device master key like seeds**
+  (`SecureStores.swift` `SigningMaterialEnvelope`, formerly
+  `SeedMaterialEnvelope`): before, a private key reached the Keychain as core
+  handed it over, base64 of the key when the wallet had no password.
+- **Keychain read failures are errors, not absence** (`SecureStores.swift`,
+  `SpectraSecretStoreAdapter`)
+  - An envelope that will not open, a missing master key or a failed Keychain
+    read throws (`openFailed`, `masterKeyUnavailable`), and core refuses rather
+    than treating the wallet as watch-only; only an empty slot is `NotFound`.
+  - The bucket holding a sealed wallet's salt and password verifier reads and
+    writes with errors, so a read failure cannot tell core a sealed wallet is
+    unsealed.
+  - Revealing a sealed wallet's phrase is one core call that decrypts with the
+    password (`AppState+Wallets.swift`).
+- **Core settings are one `appSettings` value changed through commands**
+  (`AppState.swift` `appSettings`, `updateSetting`, `settingBinding`;
+  `Store+Settings.swift` deleted; new `app/Views/SettingTextField.swift`)
+  - Replaces eighteen mirrored properties, each with a debounced commit and
+    hand-written diff and adoption; an edit is shown at once by core's own
+    applying rule, and core's committed settings replace it when the last edit
+    in flight lands or fails.
+  - String settings (custom RPC, proxy, backend URLs) edit a draft that is sent
+    when typing pauses or focus leaves, so core's trimming and validation no
+    longer rewrite text under the cursor.
+  - Network switching and custom RPCs are single commands; core resets the
+    family's derivation state and history feed with the switch and stores a
+    custom RPC only once it is a valid URL.
+- **Amounts and fees are priced by deployment, not symbol**
+  (`Store+Formatting.swift`): USDC on Base no longer takes Ethereum USDC's
+  quote, and a fee's fiat value uses its network's native deployment (before:
+  the first `ETH` holding in the portfolio, possibly a mainnet price for a
+  testnet fee).
+- **Notifications and core reasons are fully localized**
+  (`Store+Notifications.swift`, `AppState+Maintenance.swift`,
+  `AppState+OperationalTelemetry.swift`, `StakingView.swift`)
+  - Price alerts use one sentence per condition (before: the raw condition
+    word inside Chinese text).
+  - Large-movement notifications are worded per direction from the locale
+    files.
+  - Core's failure reasons are shown in the app's words.
+  - Staking descriptions moved into the locale files.
+- **Send warnings are exhaustive** (`highRiskSendMessages`,
+  `evmRecipientMessages`): a new warning code fails to compile until it has
+  words (before: a `default` dropped it from the confirmation sheet).
+- **Refresh and maintenance follow core's plan** (`AppState+DerivedState.swift`,
+  `AppState+Maintenance.swift`; `reconcileBalanceRefresh`)
+  - The balance engine adopts the wallet list and refreshes only when what it
+    fetches changed (before: every sweep's end synced entries, triggered a sweep
+    and restarted the engine, so each sweep began the next).
+  - Each maintenance tick and its cadence come from core; the loop stops when no
+    wallets remain.
+  - Core records history diagnostics rows and chain health itself, on scheduled
+    refreshes too.
+- **After a send, the notice reflects core's stored record**
+  (`sendVerificationNotice`; before: every broadcast logged "Broadcast verified
+  by provider.").
+- **Transaction detail shows addresses as the record names them**
+  (`TransactionDetailView.swift`)
+  - An address end the record does not name is left out (before: the wallet's
+    first known address was shown).
+  - Addresses are normalized with core's rule (e.g. Sui's `0x`).
+- **Balance updates are no longer printed to the device log**
+  (`WalletBalanceObserver.swift`).
+- **One operational-log record type** (`DiagnosticLog`, replacing two Swift
+  copies that dropped rows failing a UUID parse).
+- **The logs screen filters by core's levels** (`LogsView.swift`).
+- **Funds Finder scan state moved into its screen** (`FundsFinderView.swift`;
+  `AppState+FundsFinder.swift` deleted): leaving the screen cancels the scan.
+- **`AppState` split into one `AppState+<Domain>.swift` file per domain** (new
+  `AppState+AddressBook`, `+AppLock`, `+ChainActions`, `+Lifecycle`,
+  `+Networks`, `+TransactionActions`, `+Wallets`; `DashboardStore` →
+  `AppState+Dashboard`, `MaintenanceStore` → `AppState+Maintenance`,
+  `PersistenceStore` → `AppState+Persistence`, `StoreLifecycleReset` →
+  `AppState+Reset`, `StorePersistenceNormalization` → `AppState+DerivedState`
+  and others; `ContentView.swift` and `SpectraApp.swift` under `app/`).
+- **The address validation memo is removed**
+  (`AppState+AddressResolution.swift` `AddressValidationCache`).
+- **`scripts/unreachable-exports.sh` counts a bridge wrapper as a caller only
+  while something calls it**, and a method export only through a receiver
+  (before: an uncalled wrapper kept `wallet_private_key` reachable).
+- Tests: 2 new, 2 removed
+  - Private-key storage 2: a private key persisted as plaintext; a missing key
+    reported as anything but missing.
+  - Removed: the EVM pending-refresh recursion test and the `WalletChainID`
+    display-name-and-symbol test, with the code they covered; degraded and
+    healthy chain tests rewritten to assert core-recorded state.
+- Total: 86 .swift files changed (10 new, 2 deleted), +1875 −3385 lines; data
+  and config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unreachable-exports.sh`; test functions unchanged at 93.
+
 ## Beta 147: Remove unused strings and hardcoded chain names
 
 - **Unused shipped copy removed and gated** (`resources/strings/`; new
