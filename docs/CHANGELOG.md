@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 149: Rework address book and receive wallet selection
+
+- **Address book is a list with separate add and contact pages**
+  (`AddressBookView.swift`; new `AddressBookContactViews.swift`
+  `NewAddressBookContactView`, `AddressBookContactView`)
+  - The book opens on the saved contacts, with adding behind the toolbar `+`
+    (before: a `Form` whose first section was a five-field new-contact form,
+    pushing the contacts below the fold).
+  - The new-contact page picks the chain from every mainnet through the shared
+    chain picker, shows the chain's address hint as the placeholder, and judges
+    the address only once something is typed.
+  - Each contact opens a page to rename, copy or delete it (before: rename and
+    delete were swipe actions only); core's refusal of a save is shown
+    (`addressBookError`).
+  - Rows elide the address in the middle on one line; "Copied" clears after a
+    moment instead of staying for the screen's life.
+- **Receive flow starts with no wallet chosen unless there is only one**
+  (`AppState+ReceiveFlow.swift`; before: the first wallet was silently
+  preselected without showing as selected).
+- **Tapping a receive wallet row selects it** (`ReceiveFlowViews.swift`): the
+  row shows as selected and Continue moves on (before: a tap went straight to
+  the address step).
+- **Receive wallet rows no longer show an address** (`ReceiveFlowViews.swift`):
+  the stored address and copy button on each row are removed, since the address
+  the next screen hands out is core's reserved receive address.
+- **One bottom action bar for setup, send and receive** (new
+  `SpectraBottomActionBar.swift`): glass that reaches the bottom edge (before:
+  send and receive used an opaque material, setup's glass stopped short of the
+  tab bar).
+- **The single-select chain picker drops the selection count and "Clear all"**
+  (`AllChainsSelectionView.swift`).
+- Total: 8 .swift files changed (2 new), +683 −307 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  93.
+
 ## Beta 148: Seal private keys and split AppState by domain
 
 - **Private keys are sealed under the device master key like seeds**
