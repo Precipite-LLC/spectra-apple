@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 150: Take dashboard asset identity from core
+
+- **Dashboard asset rows take their identity from core**
+  (`DashboardViews.swift`, `DashboardAssetGroup.identity`)
+  - Name, colour and price come from where most of the asset is held, or the
+    catalog entry for a pinned asset held nowhere (before:
+    `holdings.first?.coin`, with core synthesizing a holding that read as a
+    place the user held it).
+  - An asset held nowhere shows "No balance on any chain." instead of a
+    breakdown.
+- **Dashboard asset rows drop the chain summary line**
+  (`DashboardAssetRowView`; "On Ethereum +2 more").
+- **The per-chain breakdown draws each chain's badge** (before: the asset's mark
+  on every row, so USDC on Ethereum and on Solana looked identical).
+- **Transaction detail copy buttons report only their own copy**
+  (`TransactionDetailView.swift`): copying From no longer marks To as copied,
+  and the label clears after a moment.
+- **About and transaction detail show the backdrop under a hidden navigation
+  bar** (`AboutView.swift`, `TransactionDetailView.swift`).
+- **Crypto icons added**: `cake`, `cbbtc`, `crv`, `ens`, `ethfi`, `gho`,
+  `morpho`, `ondo`, `pendle`, `susde`, `susds`
+  (`app/Assets.xcassets/crypto/`).
+- Total: 4 .swift files changed, +121 −80 lines; data and config files:
+  `app/Assets.xcassets/` (22), `resources/strings/` (3); test functions
+  unchanged at 93.
+
 ## Beta 149: Rework address book and receive wallet selection
 
 - **Address book is a list with separate add and contact pages**
