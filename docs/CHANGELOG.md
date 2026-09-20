@@ -1,5 +1,75 @@
 # Changelog
 
+## Beta 151: Ask wallet password on send and page history
+
+- **Sends from a password-protected wallet ask for the password at
+  confirmation** (`SendFlowViews.swift`; `submitReviewedSend(_:password:)`,
+  `executeOwnedSend(reviewID:input:password:)`): when core's review says
+  `requiresWalletPassword`, the confirmation sheet shows a password field and
+  Send stays disabled until it is filled; the password is cleared when the sheet
+  closes.
+- **Portfolio values come from one core snapshot**
+  (`AppState+DerivedState.swift` `applyPortfolioSnapshot`;
+  `WalletServiceBridge.portfolioSnapshot`)
+  - Wallets, quotes, dashboard groups and valuation are adopted together, and an
+    older snapshot cannot overwrite a newer state command.
+  - A missing quote or fiat rate shows "—" instead of zero, and partial totals
+    show how many holdings lack a price (`formattedFiatAmountOrUnavailable`,
+    `formattedQuotedTotal`, `formattedWalletTotal`); Swift's `quotedTotal`,
+    `currentPrice … ?? 0` and USD-fallback fiat rate are removed.
+- **History is paged by core** (`HistoryView.swift` `loadPage`;
+  `historyPage(HistoryQuery)`): wallet, filter, search and sort go to core 20
+  records at a time (before: the app filtered and sorted its whole projection);
+  the app keeps a bounded recent and pending projection (`transactionSnapshot`,
+  `transaction(id:)`).
+- **Send previews are tied to the exact form input**
+  (`AppState+SendPreview.swift` `SendPreviewInputSnapshot`,
+  `adoptSendPreviewResult`): a success or failure for an earlier edit, including
+  invalid text that parses the same, is discarded.
+- **Refresh reports partial failure** (`AdvancedSettingsView.swift`
+  `refreshOutcomeMessage`; `performUserInitiatedRefresh` returns success):
+  "Refresh failed or completed partially. See refresh errors." instead of always
+  "completed".
+- **Tor and other runtime effects follow committed settings**
+  (`AppState+TorLifecycle.swift` `committedAppSettings`): an uncommitted toggle
+  no longer starts or stops Tor, and a failed write restores the committed
+  projection.
+- **Chain self-tests run in core against the configured network and RPC**
+  (`runConfiguredSelfTests(chainID:)`), replacing the Swift EVM RPC probe.
+- **Wallet password checks return reasons the app words**
+  (`WalletImportDraft.swift`; too short, confirmation mismatch), not English
+  text from core.
+- **Unpinning all dashboard assets is a reset command**
+  (`.resetPinnedDashboardAssets`).
+- **Transaction subtitles name the chain only when it is not the asset**
+  (`CoreModels.swift`; "Solana • Main Wallet" instead of "Solana on Solana •
+  Main Wallet"); `priceAlertTitleFormat` renamed `assetOnChainFormat`.
+- **Import completion keeps a partial-success notice**
+  (`finishWalletImportFlow(notice:)`).
+- Tests: 13 new, 1 removed
+  - Portfolio and settings 5: unpinning all assets not persisting; a missing
+    fiat rate read as zero or a partial total unlabelled; Tor reacting to an
+    uncommitted toggle; runtime using uncommitted settings; an older snapshot
+    overwriting a newer command.
+  - History and refresh 4: bounded history reads failing across the binding; a
+    delayed older portfolio snapshot adopted; a partial import notice lost; a
+    failed refresh claiming completion.
+  - Send and diagnostics 3: a stale preview success or failure adopted after a
+    form edit; password verdicts crossing as English; configured diagnostics
+    failing across the async binding.
+  - Copy 1: a transaction subtitle repeating the chain for a native asset.
+  - Removed: the Swift unquoted-holdings total test, with the Swift total.
+- Docs: `IOS-UI.md` "Numeric presentation boundary" (six significant digits
+  capped at the asset's precision and eight places; unavailable values shown as
+  "—", never zero).
+- Total: 36 .swift files changed, +594 −590 lines; data and config files:
+  `resources/strings/CommonContent.en.json`,
+  `resources/strings/CommonContent.zh-Hans.json`,
+  `resources/strings/CommonContent.zh-Hant.json`,
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 93 → 105.
+
 ## Beta 150: Take dashboard asset identity from core
 
 - **Dashboard asset rows take their identity from core**
