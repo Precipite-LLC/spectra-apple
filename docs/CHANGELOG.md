@@ -1,5 +1,32 @@
 # Changelog
 
+## Beta 152: Remove Refresh Frequency setting and press effect
+
+- **The Refresh Frequency setting is removed; core owns the automatic refresh
+  cadence** (`BackgroundSyncSettingsView.swift` deleted;
+  `SettingsViews.swift`; `AppState+BalanceRefresh.swift`)
+  - The "Sync & Automation" settings section and its Refresh Frequency page
+    are removed.
+  - The app only forwards whether it is active, and no longer restarts the
+    engine on a cadence change.
+  - The network status line drops "Auto refresh: N min".
+- **The press-scale effect on buttons and cards is removed**
+  (`ViewExtensions.swift` `spectraPressable` and its modifier, and every use).
+- **Wallet detail drops its stats card** (`WalletFlowViews.swift`): mode and
+  asset count are gone, and First Activity moves into the wallet info form
+  beside the wallet id and derivation paths.
+- **History rows show the wallet name on one line as the subtitle**
+  (`HistoryView.swift`).
+- **Token settings rows show the chain's display name** instead of its id
+  (`SettingsTokenComponents.swift`).
+- Docs: new `scripts/README.md` describing every script: build
+  and bindgen scripts, source and resource checks.
+- Total: 19 .swift files changed (1 deleted), +19 −158 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  105.
+
 ## Beta 151: Ask wallet password on send and page history
 
 - **Sends from a password-protected wallet ask for the password at
