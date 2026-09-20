@@ -1,5 +1,46 @@
 # Changelog
 
+## Beta 153: Run iOS tests against an isolated store
+
+- **iOS tests run against an isolated store** (new
+  `tests/IsolatedAppStateTestCase.swift`,
+  `tests/StorageBridgeTests.swift`)
+  - Each test case gets its own temporary database, bridge and test secret
+    store.
+  - `AppState` can be built on an injected bridge without starting services
+    (`AppState.init(bridge:startServices:)`,
+    `WalletServiceBridge(databasePath:service:)`).
+  - Storage and binding tests moved out of `SendAmountBridgeTests` and
+    `ReplaceableSendBridgeTests`.
+- **Endpoint capability labels split** (`RuntimeStrings`): "History" becomes
+  native history, token transfers, token discovery and token balance
+  (`endpointCapability.*`); `scripts/unused-strings.sh` accepts hyphenated
+  catalog ids.
+- **Secret-store registration is synchronous on a given bridge**
+  (`SpectraSecretStoreAdapter.registerWithBridge(_:)`).
+- **Unused helpers removed** (`refreshBalances`, `dashboardAssetGroups`).
+- **History cursors read the bridge's own service** (`historyCursor`; the
+  static sync service removed).
+- **Endpoint lookups are keyed by network id**
+  (`AppEndpointDirectory.swift`; the by-chain-name index removed).
+- **Code comments shortened to state current behaviour** across
+  `AppState+*.swift`, models and views; behaviour unchanged.
+- **`make test-ios` takes an optional `IOS_TEST_DERIVED_DATA`** to isolate the
+  derived-data path (`Makefile`).
+- Tests: 4 new, 8 removed
+  - Binding 3: a replacement's fields not crossing the async bridge; an offline
+    refresh or rescan failing across the binding; a send executed without a core
+    review (split from one test).
+  - Copy 1: an endpoint token capability without a localized label.
+  - Removed: the EVM-mainnet address test, three replaceable-send filter tests,
+    three send-destination refusal tests (ENS off Ethereum, wrong family, TON
+    checksum) and the combined refresh-and-confirmation test.
+- Total: 60 .swift files changed (2 new), +710 −1173 lines; data and config
+  files: `Makefile`, `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unused-strings.sh`; test functions 105 → 101.
+
 ## Beta 152: Remove Refresh Frequency setting and press effect
 
 - **The Refresh Frequency setting is removed; core owns the automatic refresh
