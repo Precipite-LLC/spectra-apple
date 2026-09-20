@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 155: Unify Id suffix and core helper naming
+
+- **Naming made uniform across the app; behaviour unchanged**: `ID` suffixes
+  become `Id` (`walletID` → `walletId`, `useFaceID` → `useFaceId`, `byChainID` →
+  `byChainId`), endpoint lookups take a chain id rather than a "network id",
+  and core helpers are called by their unprefixed names (`coreValidateAddress`
+  → `validateAddress`, `appCoreChainEndpoints` → `chainEndpoints`).
+  `scripts/swift-shell-literals.sh` reads the catalog's `chains` table (was
+  `networks`).
+- Total: 69 .swift files changed, +483 −481 lines; data and config files:
+  `scripts/swift-shell-literals.sh`; test functions unchanged at 102.
+
 ## Beta 154: Store derivation paths per network
 
 - **Derivation paths are stored per network, not per family**

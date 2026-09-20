@@ -24,8 +24,8 @@ import os, pathlib, re, sys, tomllib
 
 CORE = pathlib.Path(os.environ['CORE_ROOT'])
 
-networks = tomllib.loads((CORE / 'core/data/chains.toml').read_text())['networks']
-chain_words = {n['name'] for n in networks} | {n['id'] for n in networks}
+chains = tomllib.loads((CORE / 'core/data/chains.toml').read_text())['chains']
+chain_words = {n['name'] for n in chains} | {n['id'] for n in chains}
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
