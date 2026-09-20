@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 154: Store derivation paths per network
+
+- **Derivation paths are stored per network, not per family**
+  (`Chain+Registry.swift` `seedDerivationPathKey` is the chain's own id, not its
+  mainnet's): a Bitcoin Testnet4 wallet keeps `m/84'/1'/0'/0/0` beside mainnet's
+  `m/84'/0'/0'/0/0`.
+- **Wallet detail and the setup derivation page show the wallet's actual
+  network** (`WalletFlowViews.swift` reads `networkChainId`;
+  `WalletSetupViews.swift` lists the selected network of each family).
+- **Testnet symbols keep their lowercase `t` prefix**
+  (`AllChainsSelectionView.swift` no longer upper-cases the symbol: `tBTC`,
+  `tETH`).
+- Tests: 1 new
+  - Testnet symbols 1: a testnet's gas symbol not being `t` plus its mainnet's.
+  - The Bitcoin Testnet4 import test now also checks both networks' paths and
+    the `tBTC` holding.
+- Total: 7 .swift files changed, +26 −16 lines; data and config files: none;
+  test functions 101 → 102.
+
 ## Beta 153: Run iOS tests against an isolated store
 
 - **iOS tests run against an isolated store** (new
