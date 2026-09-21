@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 158: Remove API key settings and Cardano staking
+
+- **API key settings removed** (`DiagnosticsViews.swift`): the Etherscan API key
+  section and the backend API key field are gone, with their notes
+  (`etherscanNote`, `backendAPIKeyNote`); the reset warning and quote-provider
+  note no longer mention API keys.
+- **Cardano removed from the staking page** (`StakingView.swift`, with its
+  strings).
+- **EVM diagnostics list only the chain's RPC endpoints**
+  (`AppEndpointDirectory.evmRPCEndpoints`; explorer supplemental endpoints and
+  `evmEndpointsWithSupplemental` removed).
+- **Test-only helpers moved into the test target**
+  (`CoreModelsTestSupport.swift`: `AssetHolding.makeCustom`,
+  `awaitPendingCoreStateWrites`, `flushPendingPersistence`).
+- **Unused `TokenHostingChain.forChainName` and the endpoints read-only
+  footnote string removed** (`RegistryModels.swift`, `EndpointsContent`).
+- Total: 12 .swift files changed, +41 −96 lines; data and config files:
+  `resources/strings/` (12); test functions unchanged at 106.
+
 ## Beta 157: Decide device authentication per action
 
 - **Device authentication is decided per action** (`AppState+AppLock.swift`
