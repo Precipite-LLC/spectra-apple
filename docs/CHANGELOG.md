@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 160: Condense icon rules in AGENTS.md
+
+- **Icon rules in `AGENTS.md` condensed** to two bullets (aligned source and
+  asset-group names, the app icon's sources and their destination); the source
+  table removed.
+- **Links point to core's `docs/PLAN.md`** (before: its repository root) in
+  `AGENTS.md` and `README.md`.
+- Docs: `AGENTS.md` "Architecture" and "Icons"; `README.md` "Development".
+- Total: No code changed.
+
 ## Beta 158: Remove API key settings and Cardano staking
 
 - **API key settings removed** (`DiagnosticsViews.swift`): the Etherscan API key

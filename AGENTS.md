@@ -8,12 +8,12 @@ say when to commit.
 
 ## Architecture
 
-Read `PLAN.md` in spectra-core, the core's repository, starting with **Rule 0**,
-which outranks the rules below: rewrite for simplicity and correctness rather
-than reproduce existing behaviour. Record each behaviour change in core's
-`docs/BEHAVIOUR-CHANGES.md` with before/after and rationale. For funds, keys
-and addresses, refuse early, validate before storing and derive rather than
-trust caller input.
+Read `docs/PLAN.md` in spectra-core, the core's repository, starting with
+**Rule 0**, which outranks the rules below: rewrite for simplicity and
+correctness rather than reproduce existing behaviour. Record each behaviour
+change in core's `docs/BEHAVIOUR-CHANGES.md` with before/after and rationale.
+For funds, keys and addresses, refuse early, validate before storing and derive
+rather than trust caller input.
 
 Spectra is prelaunch with no existing users. Change storage formats, schemas,
 keychain keys and serialized structures directly; do not add migration or
@@ -94,25 +94,20 @@ Two rules follow, and both have already been broken once:
 
 ## Icons
 
-Edit the SVG sources, then run `scripts/export-swift-icons.sh`. Never edit
-`app/Assets.xcassets/` by hand.
+Edit SVG sources, never `app/Assets.xcassets/` by hand. Keep
+sources out of `resources/`; iOS renders the generated asset catalog.
 
-Icon sources live outside `resources/` for the reason above, sharpened by one
-platform fact: iOS has no runtime SVG decoder — `UIImage(contentsOfFile:)`
-returns nil and ImageIO registers no SVG UTI — so a bundled `.svg` is pure dead
-weight. Only `Assets.car`, which `actool` builds from the catalog, renders.
+After adding or editing icons, export:
 
-| Source | Generated destination | Format |
-|---|---|---|
-| `icons/appicon/` | `AppIcon.appiconset/` | 1024×1024 PNG |
-| Core's `icons/crypto/` | `crypto/` | SVG imageset, no namespace |
+```sh
+scripts/export-swift-icons.sh
+```
 
-`crypto/` maps onto its catalog group by identity, so renaming it is a
-`git mv` at each end. `appicon/` keeps the suffix rather than shortening to
-`app/`: its destination is not free — `ASSETCATALOG_COMPILER_APPICON_NAME =
-AppIcon` fixes `AppIcon.appiconset` — and the name mirroring that destination is
-what marks it as the odd one out, a PNG source rather than a member of core's
-icon library.
+- `crypto/` is core's icon library, in `icons/` of the core checkout, where
+  its style rules are. It exports to the matching `crypto` asset
+  group, without a namespace. Keep source and asset group names aligned.
+- `icons/appicon/` holds the app icon. Its 1024-point sources export as
+  1024×1024 PNGs to `AppIcon.appiconset`; keep that destination name.
 
 ## CHANGELOG
 
