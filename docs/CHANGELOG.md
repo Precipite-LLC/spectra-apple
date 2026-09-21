@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 156: List endpoint groups as core supplies them
+
+- **The endpoints screen lists the catalog's groups as core supplies them**
+  (`EndpointsViews.swift`)
+  - The Swift per-network assembly of Esplora and EVM lists and the read-only
+    footnote are removed.
+  - Custom Esplora and backend URLs are shown as their own rows.
+- **Diagnostics read a chain's service endpoints and backends from their own
+  catalog fields** (`DiagnosticsViews.swift`;
+  `AppEndpointDirectory.serviceEndpoints`, `backends`; before: the settings
+  endpoint list).
+- **A wallet's family and network are separate fields; behaviour unchanged**
+  (`WalletView.familyName`, formerly `selectedChain`, and `networkTitle`;
+  `selectedNetworkTitle(forFamilyName:)` and the record's `chainName` replace
+  the three `displayChainTitle` overloads).
+- **Network switching is one command method** (`AppState+Networks.swift`
+  `selectChainForFamily`; `commitSelectedChain` removed).
+- **`CachedCoreHelpers.swift` renamed `CoreReferenceTables.swift`**.
+- **The unused `endpointCapability.read` string removed** (`RuntimeStrings`).
+- Total: 22 .swift files changed, +104 −175 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  102.
+
 ## Beta 155: Unify Id suffix and core helper naming
 
 - **Naming made uniform across the app; behaviour unchanged**: `ID` suffixes
