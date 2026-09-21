@@ -1,5 +1,46 @@
 # Changelog
 
+## Beta 157: Decide device authentication per action
+
+- **Device authentication is decided per action** (`AppState+AppLock.swift`
+  `DeviceAuthenticationAction`)
+  - Unlock, wallet deletion and data reset require Face ID whenever it is on;
+    sends and rebroadcasts also need "require for sends" (before: every action
+    needed both toggles, so turning off send authentication also turned off
+    unlock, delete and reset).
+  - Deleting a wallet or resetting data no longer proceeds when authentication
+    is unavailable.
+- **Tor runs in core; the app only shows its status**
+  (`AppState+TorLifecycle.swift` `observeTorStatus`, `reconnectTor`;
+  `configureNetworkRuntime(cacheDir:)`): stored transport settings take effect
+  in core, and the Swift start, stop and status-polling lifecycle is removed.
+- **A send quote is bound to its wallet, holding and network**
+  (`SendPreviewTypes.swift` `OwnedSendPreview`,
+  `ownedQuote(walletId:holdingKey:)`): amount shortcuts and preview details are
+  read only for the matching wallet and holding, and a mainnet and its testnets
+  no longer share a preview slot.
+- **Destination activity is a typed verdict**
+  (`chainRiskProbeMessages(…activity:)`: unused, empty but previously used,
+  funded).
+- **Import form completeness is checked in the draft**
+  (`WalletImportDraft.swift` `canImportWallet`): the backup quiz is required
+  only when creating a wallet; core still validates on import.
+- **Endpoint rows show the API and localized capabilities** ("evm-json-rpc ·
+  Balance · Fees · Broadcast", `AppEndpointDirectory.swift`).
+- Tests: 4 new
+  - Device authentication 1: disabling send authentication disabling unlock,
+    delete or reset protection.
+  - Transport 1: stored Tor settings not taking effect, or a reset not stopping
+    Tor, without Swift lifecycle calls.
+  - Send quote 1: a quote reused for another wallet, holding or network.
+  - Wallet setup 1: the backup quiz required outside wallet creation, or skipped
+    when creating.
+- Total: 20 .swift files changed (2 new), +163 −170 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unused-strings.sh`; test functions 102 → 106.
+
 ## Beta 156: List endpoint groups as core supplies them
 
 - **The endpoints screen lists the catalog's groups as core supplies them**
