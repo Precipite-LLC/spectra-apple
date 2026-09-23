@@ -1,5 +1,49 @@
 # Changelog
 
+## Beta 165: Move send, receive and import state from AppState
+
+- **Send, receive and import flow state moved out of `AppState`** (new
+  `SendFlowState.swift`, `ReceiveFlowState.swift`, `WalletImportSession.swift`;
+  `AmountPresentation.swift` and `AssetPresentationCatalog.swift` take amount
+  formatting and asset metadata out of `Store+Formatting.swift`).
+- **A broadcast finishes even if the composer closed**
+  (`AppState+SendExecution.swift`): the completed operation is resolved by its
+  own id, so the app still refreshes and records the result without reopening
+  the artifact (before: a broadcast completing after close was dropped).
+- **Live Activities are reconciled by their stored transaction ids**
+  (`AppState+SendLiveActivity.swift`): old records outside the recent window are
+  found, a read failure keeps the activity for a retry, and a missing record
+  ends it without a status.
+- **Import submissions are tied to the form that sent them**
+  (`WalletImportSession.submit`): an earlier success cannot close or clear a
+  newer form, an earlier failure cannot overwrite its error, a failure keeps the
+  form for retry, and dismissal clears entered secrets; inputs are snapshotted
+  before core commits.
+- **A refresh adopts each projection once** (`AppState+Maintenance.swift`):
+  domain changes complete first and price alerts are evaluated before the final
+  snapshot (before: alert adoption queued an extra portfolio read).
+- **Asset identity and artwork are cached per deployment**
+  (`AssetPresentationCatalog`): balance and ticker changes do not change them,
+  the network does.
+- Tests: 12 new, 1 removed
+  - Presentation 4: unavailable metadata inventing an amount or exchange rate;
+    compact and detailed amounts converging without an `AppState`; a stale
+    precision snapshot adopted; cached identity or artwork changing with balance
+    or ticker, or ignoring the network.
+  - Send completion 3: a broadcast after close not returning its committed
+    result (rewriting the earlier reopen test); a broadcast not refreshing the
+    app after the composer is replaced; Live Activity reconciliation missing old
+    records or dropping read failures.
+  - Import session 3: an old success closing or clearing a new form; an old
+    failure overwriting a new error; a failure losing the form or dismissal
+    keeping secrets.
+  - Refresh and history 2: a refresh adopting a projection twice; the history
+    cursor not continuing across the binding and a reopen.
+- Total: 57 .swift files changed (9 new), +1327 −994 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 122 → 133.
+
 ## Beta 164: Let custom endpoints declare their capabilities
 
 - **A custom endpoint declares which operations it serves**
