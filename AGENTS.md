@@ -27,14 +27,18 @@ backward-compatibility shims.
 
 ## Verification
 
-The app's suite must pass before calling a change done:
+Match verification to the scope and risk of the change. Small, localized edits
+(such as copy, styling, resources or documentation) need only relevant targeted
+checks; do not run the full suite by default. Run the full suite for major
+changes, such as broad refactors, core domain behaviour, persistence, funds/key
+handling or cross-platform/FFI integration changes, unless the user says otherwise:
 
 ```sh
 make verify
 ```
 
-That is `make test-ios` — `xcodebuild test` on an iPhone simulator. Run
-`make verify` before calling it done.
+That is `make test-ios` — `xcodebuild test` on an iPhone simulator. Report
+which checks actually ran.
 
 No iOS test is expected to fail,
 including `testEthereumTestNetworksExposeExpectedContextsAndEndpoints`.

@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 163: Add typed custom endpoints screen
+
+- **Custom endpoints are typed entries in one directory**
+  (`EndpointsViews.swift`; new `AddCustomEndpointView.swift`;
+  `endpointDirectory()`, `.addCustomEndpoint(chainId:api:endpoint:)`)
+  - The endpoints screen lists core's directory per network, each row with its
+    API, capabilities and built-in or custom source, filterable by source.
+  - Adding an endpoint picks the network and API type from the directory and
+    enters a URL; core rejects an invalid one and the form says so.
+  - Removed: the per-chain custom RPC and backend fields on diagnostics pages,
+    the custom Esplora add and clear controls, and the backend picker.
+- **"Strict RPC Only (Disable Ledger Fallback)" toggle removed** from Advanced
+  Settings.
+- **Introductory notes removed** from the pricing and report-a-problem screens,
+  with unused strings.
+- **Verification guidance in `AGENTS.md` scales with the change**: targeted
+  checks for small edits, the full suite for broad, domain, persistence,
+  funds/key or FFI changes, and a report of which checks ran (before: every
+  change ran all three suites).
+- Tests: 2 new
+  - Endpoints 2: a typed endpoint losing its source or network across the
+    binding; the endpoint screens failing to render in a real window.
+- Docs: `AGENTS.md` "Verification".
+- Total: 14 .swift files changed (2 new), +213 −240 lines; data and config
+  files: `resources/strings/` (12); test functions 120 → 122.
+
 ## Beta 162: Add custom token editing and token detail form
 
 - **Custom tokens can be edited and carry a CoinPaprika price id**
