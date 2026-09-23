@@ -1,5 +1,62 @@
 # Changelog
 
+## Beta 161: Split sends into build, sign and broadcast stages
+
+- **Sends are built, signed and broadcast as separate stages of a durable
+  artifact core keeps** (new `SendSession.swift`, `app/Send/SendStagesView.swift`;
+  `AppState+SendExecution.swift` `submitSend`, `signPreparedSend`,
+  `broadcastPreparedSend`, `resumeSend`; bridge `buildOwnedSend`, `signSend`,
+  `broadcastSend`, `inspectSend`, `listSends`, `sendEndpoints`)
+  - Confirm builds the transaction and shows its amount, asset, network, sender,
+    recipient, prepared details, review digest and signing payload; Sign asks
+    for device authentication and, for a sealed wallet, the password; Broadcast
+    submits to the nodes the user ticks (before: one review then one execute
+    call).
+  - Each broadcast attempt is listed per node as accepted, rejected or
+    uncertain, and a signed transaction can be retried as the same transaction;
+    the on-chain status follows from the stored record.
+  - Saved sends can be resumed from the From step ("Resume a transaction").
+  - Session state is dropped when the composer closes, and a late build,
+    endpoint, authentication or broadcast result from a closed session is
+    ignored.
+- **Monero sends offer a local wallet sync** (new `app/Wallets/Tools/MoneroSyncView.swift`;
+  `moneroSyncStatus`, `syncMoneroWallet`): core scans on the device in persisted
+  batches with an optional restore height, behind device authentication and the
+  wallet password when sealed; cancelling keeps completed batches.
+- **Core state is adopted by revision** (`AppState.applyCoreState` checks
+  `CoreAppState.revision`; read epochs removed): a slower response with an older
+  revision cannot overwrite a newer one, whatever order requests complete in.
+- **History rows offer Recheck and Rebroadcast from core's per-transaction
+  actions** (`HistoryView.swift`, `transaction.actions.*UnavailableReason`;
+  Swift `supportsStatusRecheck` and `supportsSignedRebroadcast` removed).
+- **Transaction times are Unix seconds throughout**
+  (`TransactionRecord.createdDate` reads `createdAtUnix`; before: Swift
+  reference seconds in the persisted payload).
+- **Fiat currencies come from core's catalog** with their display rules
+  (`FiatCurrency.allCases`, `displayRules`).
+- **Watch-only entries are keyed by chain id**
+  (`ImportDraft.watchOnlyEntriesByChainId`, replacing address slots and
+  `addressSlotMap`).
+- **The maintenance loop no longer keeps `AppState` alive**
+  (`makeMaintenanceTask` holds a weak reference).
+- Tests: 11 new
+  - Send session 4: a late endpoint response mixing two resumed artifacts;
+    closing during authentication still calling the signer; a closed build
+    failure overwriting a new session's error; a broadcast after close reopening
+    the artifact.
+  - Send stages 3: stage storage and refusals failing across the async runtime;
+    a signed stage not rendering its payload and chosen destinations; Monero
+    sync status and authorization not crossing the bridge.
+  - State and storage 4: an older core version winning by completion order; the
+    fiat catalog lacking stable identity or display data; maintenance sleep
+    retaining `AppState`; transaction actions and Unix times lost across the
+    binding and a reopen.
+- Total: 32 .swift files changed (5 new), +847 −385 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.manifest.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 106 → 117.
+
 ## Beta 160: Condense icon rules in AGENTS.md
 
 - **Icon rules in `AGENTS.md` condensed** to two bullets (aligned source and
