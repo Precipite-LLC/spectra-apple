@@ -1,5 +1,41 @@
 # Changelog
 
+## Beta 162: Add custom token editing and token detail form
+
+- **Custom tokens can be edited and carry a CoinPaprika price id**
+  (`AddCustomTokenView.swift` with `editing:`; `.updateCustomToken` command;
+  `addCustomTokenPreference(…coinpaprikaId:…editing:)`)
+  - The token form is a Network section (picker and "Token Identifier" when
+    adding, read-only when editing), the token fields, and an optional "Price
+    Sources" section for CoinGecko and CoinPaprika ids; Save is a toolbar action
+    that closes the form on success and shows core's refusal otherwise (new
+    reason: a URL or name given as a price id).
+  - The separate decimals-only update (`updateCustomTokenPreferenceDecimals`) is
+    removed.
+- **Token detail page is a form** (`TokenRegistryDetailView.swift`): header with
+  built-in or custom, price sources, one card per network, Edit for custom
+  tokens, and Remove with a confirmation; the page closes when its token is
+  gone.
+- **One toggle per token turns discovery on or off on every network**
+  (`TokenRegistrySettingsView.swift`); the network and source filters move into
+  a toolbar menu; core's token error is shown on the list.
+- **Diagnostics actions moved off Advanced Settings**
+  (`AdvancedSettingsView.swift`, `DiagnosticsViews.swift`)
+  - "Run All Endpoint Checks" and the diagnostics bundle export, past exports,
+    share and import now sit on the diagnostics hub.
+  - Each chain's diagnostics page has "Refresh Balances and History" with its
+    outcome, and Rescan wherever the chain supports deep UTXO discovery (before:
+    a list of per-chain refresh buttons on Advanced Settings and UTXO-only
+    action titles).
+- Tests: 3 new
+  - Token management 3: a custom token edit losing a price source or its
+    identity; the token screens failing to render in a real window; one
+    deployment's toggle not applying to every network.
+- Total: 9 .swift files changed, +373 −307 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 117 → 120.
+
 ## Beta 161: Split sends into build, sign and broadcast stages
 
 - **Sends are built, signed and broadcast as separate stages of a durable
