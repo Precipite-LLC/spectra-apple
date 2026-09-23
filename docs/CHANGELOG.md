@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta 164: Let custom endpoints declare their capabilities
+
+- **A custom endpoint declares which operations it serves**
+  (`AddCustomEndpointView.swift`; `.addCustomEndpoint(capabilities:…)`): the
+  form lists the capabilities core allows for the chosen API, each with a
+  description, and Save needs at least one; only APIs with supported custom
+  operations are offered, and core rejects an empty set. The endpoints list
+  reloads when custom endpoints change.
+- **Large-movement minimum is typed as a number**
+  (`LargeMovementAlertsSettingsView.swift`: a decimal field with a keyboard Done
+  button instead of a stepper in steps of 5); explanatory paragraphs removed
+  here and on the price alerts screen.
+- Total: 6 .swift files changed, +65 −37 lines; data and config files:
+  `resources/strings/` (3); test functions
+  unchanged at 122.
+
 ## Beta 163: Add typed custom endpoints screen
 
 - **Custom endpoints are typed entries in one directory**
