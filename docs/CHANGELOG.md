@@ -1,5 +1,73 @@
 # Changelog
 
+## Beta 168: Wrap master key with Secure Enclave key
+
+- **The envelope master key is wrapped by a Secure Enclave key**
+  (`SecureStores.swift` `MasterKeyWrapping`): the Keychain holds the master key
+  only encrypted to a P-256 enclave key that cannot leave the device, so a
+  copied Keychain opens nothing (before: the master key sat in the Keychain
+  beside the material it sealed, under the same access class). No user presence
+  is required, so background work is unaffected; on the simulator the wrapping
+  key is a software key.
+  - An unreadable master key throws instead of reading as absent, so it is never
+    replaced while seeds are sealed under it; a wrapped key whose enclave key is
+    gone is unreadable, not absent.
+  - Seeds and private keys share one store type, told apart by Keychain service
+    (`SecureSeedStore`, `SecurePrivateKeyStore` merged).
+- **Revealing a seed phrase always requires device authentication**, whatever
+  the Face ID preferences (`DeviceAuthenticationAction.revealSeedPhrase`); an
+  authentication failure is returned to the flow that asked (unlock, send,
+  reset) rather than written into the send error.
+- **Core's refresh engine owns both refresh loops** (new
+  `WalletRefreshObserver.swift` replacing `WalletBalanceObserver.swift`;
+  `AppState+Maintenance.swift`, `AppState+BalanceRefresh.swift`,
+  `AppState+Lifecycle.swift`)
+  - The app reports device conditions and the visible tab; core starts the loops
+    in the foreground, stops them in the background, schedules its own ticks and
+    reports Tor status changes, and each completed sweep says what changed so
+    the app re-reads only those projections.
+  - Removed: the Swift maintenance loop and plan, battery and condition polling
+    helpers, the Tor status poll, and `DebouncedAction.swift`.
+- **Every state change goes through one ordered command queue**
+  (`AppState+CoreStateStore.swift` `enqueueStateCommand`); failures surface in
+  `commandError` or the flow's own refusal field (contacts, tokens, alerts).
+- **Reset is one core call that returns why it did not complete**
+  (`AppState+Reset.swift`), shown on the reset sheet; the per-scope Swift steps
+  are removed.
+- **All screen copy lives in the `RuntimeStrings` tables**
+  (`StaticContentCatalog.swift`)
+  - The `CommonContent`, `DiagnosticsContent`, `DonationsContent`,
+    `EndpointsContent`, `ImportFlowContent` and `SettingsContent` files are
+    deleted and their text moved into `RuntimeStrings.<locale>.json`; screens
+    read typed key names.
+  - Donation addresses move to a locale-independent
+    `resources/Donations.json`, titled by chain name.
+  - `scripts/unused-strings.sh` is updated for the single string table.
+- **Send destination checks run inside the preview request**
+  (`AppState+SendPreview.swift`): the separate risk probe is removed.
+- **`WalletServiceBridge` is reduced to the database binding, cache directory
+  and secret store**; callers use core's API through `bridge.ready()`, and
+  dozens of pass-through wrappers are removed.
+- Tests: 10 new, 9 removed
+  - Secrets 2: the master key stored unwrapped; a seed phrase revealed without
+    authentication.
+  - Strings and data 3: declared locales shipping different string tables;
+    locale-independent data shipped more than once; a donation address invalid
+    for its chain.
+  - Refresh 3: device conditions not reporting the device and visible tab;
+    core's refresh engine retaining `AppState`; a refresh re-reading projections
+    core did not report as changed.
+  - Binding 2: a contact refusal not reaching the form; an appended log losing
+    fields across the binding.
+  - Removed with the Swift code they covered: the maintenance plan,
+    unreachable-network tick and maintenance-sleep tests, the per-file copy
+    decoding tests, the log-trimming and contact-rejection tests now core's, the
+    Testnet4 mainnet-address import test and the queued-readback refresh test.
+- Docs: `AGENTS.md` "Resources" examples name `RuntimeStrings`.
+- Total: 76 .swift files changed (1 new, 2 deleted), +1016 −1590 lines; data and
+  config files: `resources/strings/` (21), `resources/` (1), `scripts/` (1);
+  test functions 132 → 133.
+
 ## Beta 166: Drop money arithmetic and name chains by id
 
 - **No money arithmetic in Swift: amounts are exact decimals and fiat figures
