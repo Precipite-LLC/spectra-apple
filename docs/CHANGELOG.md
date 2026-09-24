@@ -1,5 +1,57 @@
 # Changelog
 
+## Beta 166: Drop money arithmetic and name chains by id
+
+- **No money arithmetic in Swift: amounts are exact decimals and fiat figures
+  arrive valued from core** (`AmountPresentation.swift`; `AppState.livePrices`,
+  `fiatRatesFromUSD` and the USD conversion helpers removed)
+  - Holding values, unit prices, alert targets and fees are read from
+    `portfolioValuation` and core's quotes in the display currency, shown as "—"
+    when core has none.
+  - Compact amounts use core's places and cut rather than round up; detailed
+    amounts show every digit the record holds, with only the locale's decimal
+    separator applied.
+  - Price alert targets are sent to core as typed, with the locale's decimal
+    separator normalized; core parses the number.
+- **Records name their chain by id, not display name** (`CoreModels.swift`,
+  `Chain+Registry.swift`: `Chain(displayName:)` removed): holdings,
+  transactions, contacts, fee priorities and chain actions take a `Chain` or a
+  chain id; `chainName` is display text only.
+- **Transaction detail ends come from core** (`TransactionDetailView.swift`,
+  `TransactionEndpoints`): which From and To to show and whether each is the
+  wallet's own (before: Swift worked it out from owned addresses); "Raw
+  Transaction Hex" becomes "Raw Transaction".
+- **Address validation and duplicate checks are core's**
+  (`AppState+AddressBook.swift`; `AppState+AddressResolution.swift` deleted
+  with `AddressValidation`; `isDuplicateAddressBookAddress` removed): core
+  trims, validates, rejects duplicates and assigns the contact id.
+- **Asset colours are keyed by deployment identity, never by ticker**
+  (`AssetPresentationCatalog.swift`): a custom token calling itself `ETH` no
+  longer takes Ether's colour.
+- **Signing, revealing or scanning asks for a password when a wallet's secret
+  state is unknown** (`AppState+SendExecution.swift`, `AppState+Wallets.swift`);
+  the password goes to core as typed.
+- **Donation destinations name chains by id** (`DonationsContent.*.json`
+  `chainName` → `chainId`).
+- **Token-preference commands moved to `AppState+TokenPreferences.swift`**.
+- **Unused wrappers removed** (`refreshLivePrices`, `endpointHealth`, the
+  endpoint-directory lookups in `AppEndpointDirectory.swift` and others); two
+  degraded-provider strings removed.
+- Tests: 9 new, 10 removed (mostly renamed with tightened guards)
+  - Amounts 3: unavailable metadata inventing an amount or value; compact
+    amounts not cut or detailed ones losing digits; a compact amount rounding
+    up.
+  - Values and identity 4: unvalued figures shown as zero or partial totals
+    unlabelled; coin colours following the ticker instead of the deployment; a
+    catalog capability without a localized label; a bundled chain without a
+    distinct entry.
+  - Binding 2: staking or receive refusals not crossing the async binding; the
+    amount shortcut not floored exactly.
+  - Removed: the Bitcoin Testnet4 unpriced test and the cached-identity test,
+    with the code they covered.
+- Total: 79 .swift files changed (1 new, 1 deleted), +995 −1566 lines; data and
+  config files: `resources/strings/` (6); test functions 133 → 132.
+
 ## Beta 165: Move send, receive and import state from AppState
 
 - **Send, receive and import flow state moved out of `AppState`** (new
