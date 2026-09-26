@@ -22,9 +22,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export CORE_ROOT="${SPECTRA:?set SPECTRA to a spectra-core checkout}"
 python3 - <<'PY'
-import json, os, pathlib, re, sys
+import json, os, pathlib, re, subprocess, sys
 
 CORE = pathlib.Path(os.environ['CORE_ROOT'])
+
+def hand_written(root, suffix):
+    """Files under `root` a person wrote: tracked or new, never ignored.
+
+    Walking the directory reads the bindings too — `app/generated/`, ignored
+    and present once bindgen has run. Generated code calls every export and
+    quotes every doc comment, so it made each check pass on a machine that had
+    built for that platform.
+
+    Git lists from inside `root`, so a directory in the core checkout lists
+    that repository's files.
+    """
+    root = pathlib.Path(root)
+    listed = subprocess.run(
+        ['git', '-C', str(root), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+        check=True, capture_output=True, text=True).stdout.split('\0')
+    return [root / p for p in sorted(listed) if p.endswith(suffix) and (root / p).exists()]
 
 STRINGS = pathlib.Path('resources/strings')
 FORMAT = re.compile(r'%(?:@|%|lld|llu|ld|lu|d|u|f|s|\d*\.\d+f|\.\d+f)')
@@ -39,11 +56,11 @@ def corpus():
     string. Squeezing both means a wrapped literal still matches the one-line
     key it produces.
     """
-    paths = [p for pattern, roots in (
-                 ('*.swift', ('app', 'extensions', 'tests')), ('*.rs', (CORE / 'core', CORE / 'cli', CORE / 'ffi')),
-                 ('*.json', ('resources',)), ('*.toml', (CORE / 'core/data',)))
-             for root in roots for p in pathlib.Path(root).rglob(pattern)
-             if 'target' not in p.parts and not p.name.startswith('RuntimeStrings.')]
+    paths = [p for suffix, roots in (
+                 ('.swift', ('app', 'extensions', 'tests')), ('.rs', (CORE / 'core', CORE / 'cli', CORE / 'ffi')),
+                 ('.json', ('resources',)), ('.toml', (CORE / 'core/data',)))
+             for root in roots for p in hand_written(root, suffix)
+             if not p.name.startswith('RuntimeStrings.')]
     text = '\n'.join(p.read_text(errors='replace') for p in paths)
     return re.sub(r'\s+', ' ', re.sub(r'\\\s*\n\s*', '', text))
 
@@ -91,8 +108,7 @@ for base in bases:
 # The reverse: a dotted key spelled out in Swift must be in the source table,
 # or the screen shows the key itself.
 source_keys = set(json.loads((STRINGS / 'RuntimeStrings.en.json').read_text()))
-swift = '\n'.join(p.read_text() for p in (q for r in ('app', 'extensions', 'tests') for q in pathlib.Path(r).rglob('*.swift'))
-                  if 'generated' not in p.parts)
+swift = '\n'.join(p.read_text() for p in (q for r in ('app', 'extensions', 'tests') for q in hand_written(r, '.swift')))
 for key in sorted(set(re.findall(r'AppLocalization\.(?:string|format)\("([A-Za-z_]+\.[A-Za-z0-9_.-]+)"', swift))):
     if key not in source_keys:
         failures.append(f"  {'RuntimeStrings.en.json':<36} Swift names a missing key {key!r}")

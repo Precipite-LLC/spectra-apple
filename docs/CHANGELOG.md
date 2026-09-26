@@ -1,5 +1,28 @@
 # Changelog
 
+## Beta 169: Move derivation options into a sheet
+
+- **Derivation options are a sheet on the secret step, not a page of the setup
+  flow** (new `app/Wallets/WalletDerivationOptionsView.swift`;
+  `WalletSecretStep.swift`, `WalletSetupViews.swift`; `WalletSetupPage.advanced`
+  removed)
+  - The sheet holds the per-chain derivation paths and the passphrase and HMAC
+    overrides; its entry on the secret step names any option moved off its
+    default.
+  - The Simple/Advanced setup mode choice is removed from Add Wallet
+    (`SetupModeChoice`, `setupModePicker`; `beginWalletImport` and
+    `beginWalletCreation` take no mode).
+- **Unused views removed** (`SettingTextField.swift` deleted;
+  `SpectraLoadingCard`).
+- **`scripts/unused-strings.sh` reads only files a person wrote** (tracked or
+  new, never ignored), so generated Swift bindings no longer make every check
+  pass.
+- Total: 13 .swift files changed (1 new, 1 deleted), +187 −299 lines; data and
+  config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`, `scripts/unused-strings.sh`;
+  test functions unchanged at 133.
+
 ## Beta 168: Wrap master key with Secure Enclave key
 
 - **The envelope master key is wrapped by a Secure Enclave key**
