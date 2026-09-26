@@ -39,17 +39,11 @@ builds with the current stable Rust; `rustup update` keeps it current.
 
 ### The iOS app
 
-The Swift bindings are generated from the Rust core and are **not** checked in,
-so a fresh clone has to build them before the Xcode project will compile:
-
-```sh
-make ios-artifacts SPECTRA=<spectra-core checkout>
-```
-
-That compiles core's `ffi` crate for the iOS targets, lipo-merges the simulator
-static libraries into `build/apple/`, and regenerates `app/generated/`. Then
-open `Spectra.xcodeproj`. Never hand-edit `app/generated/` — change the
-Rust API and regenerate.
+Open `Spectra.xcodeproj` and build. The Xcode “Build Rust Core” phase
+runs `scripts/build-ios.sh`, which compiles the Rust core for the device or the
+arm64 simulator and generates `app/generated/` from it, so the app needs
+no separate step. Simulators are arm64 only. The Swift bindings are **not** checked
+in; never hand-edit `app/generated/` — change the Rust API and rebuild.
 
 ### Verification
 

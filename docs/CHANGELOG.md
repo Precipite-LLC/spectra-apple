@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 171: Build simulator for arm64 only; rename build phase
+
+- **One build script builds the Rust core and its Swift bindings from Xcode**
+  (`scripts/build-ios.sh`, run by the "Build Rust Core" phase, formerly "Build
+  Rust Derivation Core"; `scripts/bindgen-ios.sh` deleted)
+  - It builds only the target being built (device, or arm64 simulator) into
+    Xcode's temp directory and generates `app/generated/` from that same
+    library, so a fresh clone needs no separate step; it must be run from the
+    Xcode phase.
+  - Simulators are arm64 only: x86_64 is excluded in the project and the lipo
+    merge is gone.
+- **Makefile targets removed**: `ios-artifacts`, `ios-artifacts-release`,
+  `bindgen-ios`, `clean-generated` (folded into `clean`).
+- Docs: `README.md` "The iOS app" (open and build; no `make ios-artifacts`);
+  `scripts/README.md` build table.
+- Total: no .swift files changed; data and config files: `scripts/` (3),
+  `Spectra.xcodeproj/` (2), `Makefile`; test functions unchanged at 133.
+
 ## Beta 169: Move derivation options into a sheet
 
 - **Derivation options are a sheet on the secret step, not a page of the setup

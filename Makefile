@@ -14,7 +14,7 @@ IOS_TEST_DERIVED_DATA ?=
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: verify check-ui test-ios ios iosr ios-artifacts ios-artifacts-release bindgen-ios clean clean-generated
+.PHONY: verify check-ui test-ios ios iosr clean
 
 # ── Verification ────────────────────────────────────────────────────
 # `verify` is the gate AGENTS.md describes: it must pass before a change
@@ -36,19 +36,5 @@ ios:
 iosr:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Release -destination "$(IOS_SIM_DEST)" build
 
-ios-artifacts:
-	scripts/build-ios.sh
-	scripts/bindgen-ios.sh
-
-ios-artifacts-release:
-	scripts/build-ios.sh --release
-	scripts/bindgen-ios.sh
-
-bindgen-ios:
-	scripts/bindgen-ios.sh
-
-clean: clean-generated
-	rm -rf build/
-
-clean-generated:
-	rm -rf app/generated/
+clean:
+	rm -rf build/ app/generated/

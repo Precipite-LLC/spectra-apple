@@ -1,6 +1,6 @@
 # Scripts
 
-This directory contains 8 scripts. Use the Makefile
+This directory contains 7 scripts. Use the Makefile
 for routine work:
 
 ```sh
@@ -12,8 +12,7 @@ make check-ui     # UI design tokens
 
 | File | Purpose |
 |---|---|
-| `build-ios.sh` | Compiles core's Rust libraries, from the checkout `SPECTRA` names, for iPhone devices and simulators, merging simulator architectures. Accepts `--release`. |
-| `bindgen-ios.sh` | Generates Swift bindings from the compiled Rust library and applies the project's generator fixes. Do not edit the generated output by hand. |
+| `build-ios.sh` | Run by the Xcode “Build Rust Core” phase: compiles core's Rust library, from the checkout `SPECTRA` names, for the device or the arm64 simulator and generates the Swift bindings from it. |
 | `ios-rust-build-env.sh` | Sourced by build scripts to set a consistent minimum iOS version and clear incompatible iOS build caches when that version changes. |
 
 ## Code and resource checks
