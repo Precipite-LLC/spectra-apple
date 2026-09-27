@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 174: Separate sign and broadcast; group lists in cards
+
+- **Signing and broadcasting are separate actions again**
+  (`AppState+SendFlow.swift`, `SendFlowViews.swift`): confirming signs only, and
+  a signed send waits for the user to pick the nodes that receive it (reverting
+  the combined action of Beta 173); the primary button reads Build, Sign
+  or Broadcast Transaction, and resumable sends show which stage they wait in
+  ("Ready to sign", "Ready to broadcast", "Submitted").
+- **Wallet name, recovery phrase, identifiers and deletion moved to an Advanced
+  page** (`WalletFlowViews.swift`): the wallet details page shows only what the
+  wallet holds; deleting from the Advanced page closes both pages.
+- **Dashboard card header switches between Assets and Wallets**
+  (`DashboardViews.swift`): each title shows its count and the selected page's
+  action sits at the end (before: a segmented control above the card and a
+  toolbar action); the total reads "Across N wallets".
+- **Lists are rows in one card** (new `app/Components/SpectraRowGroup.swift`,
+  `spectraRowPadding`; staking, Add Wallet, chain selection, receive, wiki and
+  Funds Finder lists): a selectable list marks the choice with a trailing
+  checkmark (before: a card per row).
+- **Glass stops at the card** (`SpectraLayout.swift`
+  `insetFill`/`spectraInsetFill`): inputs, address blocks, chips, tiles and icon
+  backplates inside a card use a flat inset fill;
+  `scripts/check-design-tokens.sh` fails on glass drawn with an inner or control
+  radius, a circle or a capsule.
+- Docs: `IOS-UI.md` "Cards", new "Glass stops at the card" and "Lists", "Corner
+  radii", shared helpers and examples.
+- Total: 19 .swift files changed (1 new), +541 −448 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/check-design-tokens.sh`, `Spectra.xcodeproj/project.pbxproj`;
+  test functions unchanged at 133.
+
 ## Beta 173: Add theme colour, spacing scale and send layout
 
 - **One theme colour, spacing scale and three radii** (`SpectraLayout.swift`,
