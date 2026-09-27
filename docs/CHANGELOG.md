@@ -1,5 +1,32 @@
 # Changelog
 
+## Beta 175: Label address holders and reorganize transaction detail
+
+- **Reviewed addresses name who holds them** (new
+  `app/Settings/EndpointHolderLabel.swift`, `app/Views/ReviewAddressBlock.swift`;
+  `SendStagesView.swift`, `SendConfirmationStep.swift`,
+  `TransactionDetailView.swift`): core's `addressHolder` names one of the user's
+  wallets or a saved contact beside the address, and a send under review shows
+  every character in groups of four with the first and last groups emphasized.
+- **Transaction detail reorganized** (`TransactionDetailView.swift`): what moved
+  and its status first, then the one action a pending send can take (speed up or
+  cancel), the timeline, each end with its holder, and network, fee and hash;
+  gas, paths and payload fold under "Technical Details". Token amounts take the
+  symbol from the wallet's holding of that contract; long identifiers are cut in
+  the middle with copy-in-full rows.
+- **The app is covered whenever it is not active** (`ContentView.swift`), so the
+  app-switcher snapshot never shows balances or addresses, independent of the
+  app lock.
+- **History reloads keep the rows already on screen** (`HistoryView.swift`): a
+  refresh or an on-chain fetch no longer snaps the list back to its first page.
+- **Asset detail drops the totals card**; the total amount sits under the value
+  in the header (`DashboardViews.swift`).
+- Total: 8 .swift files changed (2 new), +517 −247 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  133.
+
 ## Beta 174: Separate sign and broadcast; group lists in cards
 
 - **Signing and broadcasting are separate actions again**
