@@ -1,5 +1,48 @@
 # Changelog
 
+## Beta 173: Add theme colour, spacing scale and send layout
+
+- **One theme colour, spacing scale and three radii** (`SpectraLayout.swift`,
+  new `AccentColor.colorset`, `SpectraApp.swift`; every view)
+  - The accent is the asset catalog's `AccentColor` (system orange), set
+    globally and applied to switches through `UISwitch.appearance()`; views
+    write `.tint` or `Color.accentColor`, warnings and pending states use
+    `.spectraWarning`.
+  - Spacing is `SpectraLayout.Space` (2, 4, 8, 12, 16, 24, 32 pt), and every
+    scrolling page uses `spectraScreenPadding()` (screen inset 16 pt, was 14).
+  - Radii are three steps: card 20 pt, inner 14 pt, control 10 pt (before: seven
+    steps from 28 to 10).
+  - `scripts/check-design-tokens.sh` also fails on numeric spacing and on a
+    literal orange outside artwork marked `design-tokens: artwork`.
+- **Confirming a send signs and broadcasts in one action**
+  (`AppState+SendFlow.swift`, `SendFlowViews.swift`): when core chose where to
+  submit, the one confirmation does both; only a send left signed, or whose
+  broadcast failed, keeps a Broadcast step.
+- **Send composer layout reworked** (`SendPrimarySectionsView.swift`,
+  `SendConfirmationStep.swift`, `SendNetworkStep.swift`)
+  - Assets are full-width rows; the recipient field wraps the whole address and
+    treats Return as done; the keyboard Done toolbar is removed; the step header
+    shows only "Step N of M".
+  - Amount shortcuts show disabled until priced; the fiat value line is always
+    present ("—" without a price); "Available to send" shows the fee-adjusted
+    maximum at display precision.
+  - Fee rows show compact fees with their fiat value and gas prices at four
+    significant digits (`compactNetworkFee`, `compactGasPrice`); preview details
+    list only what the fee rows and amount page do not.
+  - Wallet rows name the network (e.g. Sepolia) rather than the family.
+- **A recipient that is one of the user's own wallets says so** ("This address
+  belongs to one of your wallets.") instead of funded or fresh warnings; a valid
+  recipient reads "Valid address for this network".
+- Docs: `IOS-UI.md` "Buttons", new "Theme colour" and "Spacing", "Corner radii"
+  (three steps), examples.
+- Total: 48 .swift files changed, +1029 −1000 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/check-design-tokens.sh`,
+  `app/Assets.xcassets/AccentColor.colorset/Contents.json`,
+  `Spectra.xcodeproj/project.pbxproj`; test functions unchanged at 133.
+
 ## Beta 172: Stop ignoring build/ in .gitignore
 
 - **The iOS build compiles only the static library** (`scripts/build-ios.sh`
