@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 172: Stop ignoring build/ in .gitignore
+
+- **The iOS build compiles only the static library** (`scripts/build-ios.sh`
+  uses `cargo rustc --lib --crate-type staticlib`; the ffi crate's cdylib is for
+  Android); `build/` is no longer ignored in `.gitignore`.
+- Total: no .swift files changed; data and config files: `.gitignore`,
+  `scripts/build-ios.sh`; test functions unchanged at 133.
+
 ## Beta 171: Build simulator for arm64 only; rename build phase
 
 - **One build script builds the Rust core and its Swift bindings from Xcode**
