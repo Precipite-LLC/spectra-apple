@@ -1,5 +1,27 @@
 # Changelog
 
+## Beta 176: Add hide small amounts toggle to history
+
+- **History can hide small amounts** (`HistoryView.swift`): a "Hide small
+  amounts" toggle passes `hideSmallAmounts` to core's history query, labelled
+  with core's threshold ("Below …").
+- **The portfolio total shows the figure alone**
+  (`AmountPresentation.formattedQuotedTotal`): the "N without a price" suffix
+  and the "Across N wallets" line are removed, since unpriced rows already show
+  "—".
+- **Switches take the accent through a root toggle style** (`SpectraApp.swift`
+  `AccentSwitchToggleStyle`; before: `UISwitch.appearance()`, which SwiftUI
+  overrode on re-render, turning switches green).
+- **Small labels scale with Dynamic Type** (`DashboardViews.swift` Tor badge,
+  `FundsFinderView.swift`/`WalletSecretStep.swift` word indexes use scaled
+  metrics and monospaced digits).
+- Docs: `IOS-UI.md` "Theme colour" (root toggle style).
+- Total: 7 .swift files changed, +37 −35 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  133.
+
 ## Beta 175: Label address holders and reorganize transaction detail
 
 - **Reviewed addresses name who holds them** (new
