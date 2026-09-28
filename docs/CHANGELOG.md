@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 177: Show transactions with no known time
+
+- **Transactions with no known time are shown as such** (`CoreModels.swift`
+  `hasKnownDate`, `HistoryView.swift`): a pending record core stores without a
+  date is grouped under "Unconfirmed" at the newest end of history, and any
+  undated record reads "Unknown date" instead of a 1970 timestamp.
+- Total: 2 .swift files changed, +14 −3 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  133.
+
 ## Beta 176: Add hide small amounts toggle to history
 
 - **History can hide small amounts** (`HistoryView.swift`): a "Hide small
