@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 180: Remove bridge tests that restated core rules
+
+- **iOS bridge tests that restated core rules removed** (`tests/`): the
+  token-preference, send-destination, EVM fee and nonce, storage, transport,
+  send-amount and replaceable-send bridge test files are deleted; the tests kept
+  are regrouped into `WalletServiceBridgeTests.swift`,
+  `SendPreviewAdoptionTests.swift` and `TokenRegistryPresentationTests.swift`,
+  and `EndpointDirectoryBridgeTests` and `SendStagesBridgeTests` become
+  `EndpointScreensTests` and `SendStagesViewTests`.
+- **Code comments and script headers trimmed to current behaviour**
+  (`AppState+SendFlow.swift`, `AppState.swift`, `SecureStores.swift`, views;
+  `scripts/check-design-tokens.sh`, `swift-shell-literals.sh`,
+  `unreachable-exports.sh`, `unused-strings.sh`): history of earlier bugs
+  removed; `register_owned_address` is no longer allowed as a test fixture
+  export. Behaviour unchanged.
+- Tests: 0 new, 37 removed
+  - Removed: bridge tests for token preference rules, send destination
+    resolution, fee and nonce parsing, exact amounts, storage opening and
+    history reads, transport, staking, Monero sync, send stages, endpoints,
+    alerts, keypool baselines and replacement fields across the binding.
+- Total: 34 .swift files changed (3 new, 8 deleted), +248 −986 lines; data and
+  config files: `scripts/check-design-tokens.sh`,
+  `scripts/swift-shell-literals.sh`, `scripts/unreachable-exports.sh`,
+  `scripts/unused-strings.sh`; test functions 133 → 96.
+
 ## Beta 179: Simplify wallet deletion and add Bitcoin testnet icons
 
 - **Deleting a wallet holds no pending state between confirmation and
