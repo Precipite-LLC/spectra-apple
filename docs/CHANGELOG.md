@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 183: Add Explorers settings page
+
+- **New Explorers settings page** (new `app/Settings/ExplorerSettingsView.swift`,
+  linked from `SettingsViews.swift`): a read-only list of the explorer each
+  network's transactions open in, with its URL pattern; the footer states that
+  Spectra links to explorers but never sends them requests.
+- **Explorer links come from core** (`TransactionRecord.explorerLink` via
+  `transactionExplorerLink`; the Swift URL builder in
+  `AppEndpointDirectory.swift` removed): the button reads "Open In <explorer>"
+  on the transaction detail and send confirmation.
+- **Endpoint rows always show their API with capabilities**
+  (`EndpointsViews.swift`; an endpoint's API is no longer optional).
+- Total: 9 .swift files changed (1 new), +49 −31 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  96.
+
 ## Beta 182: Use one in-app signing note on fee cards
 
 - **Every chain's fee card says Spectra signs and broadcasts its transfers
