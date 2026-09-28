@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 178: Make receive a wallet list pushing address page
+
+- **Receive is a wallet list that pushes the address page**
+  (`ReceiveFlowViews.swift`): choosing a wallet opens its address, and the
+  navigation back button or swipe returns to the list (before: a two-step flow
+  with a progress header and a Continue button); with one wallet the list is
+  skipped. The address page names the chain and draws its mark rather than the
+  gas token's.
+- **The "Hide small amounts" menu item uses a checkmark** (`HistoryView.swift`,
+  `.toggleStyle(.automatic)`): the app-wide switch style rendered it as a
+  disabled item inside a menu.
+- Total: 2 .swift files changed, +114 −205 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  133.
+
 ## Beta 177: Show transactions with no known time
 
 - **Transactions with no known time are shown as such** (`CoreModels.swift`
