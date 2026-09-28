@@ -1,5 +1,47 @@
 # Changelog
 
+## Beta 181: Remove fee priority picker and Swift diagnostics
+
+- **Fee priority picker removed** (`SendNetworkStep.swift`,
+  `DiagnosticsViews.swift`; `feePriority(forChainId:)`, `setFeePriority`
+  removed): the send composer and the chain diagnostics settings no longer offer
+  Economy/Normal/Priority, and the preview's "Confirmation Preference" line is
+  gone.
+- **Diagnostics are recorded and bundled by core**
+  (`WalletDiagnosticsState.swift`, `AppState+Diagnostics*.swift`,
+  `DiagnosticsViews.swift`)
+  - The app tracks only which runs are in flight per chain; history runs,
+    endpoint checks, their errors and the per-chain document are read back from
+    what core recorded on the family's current network.
+  - Core assembles the diagnostics bundle; the app adds what only the platform
+    knows and owns the files (before: Swift built the bundle from its own
+    per-chain state).
+  - Self-test result wording now comes from core's outcomes; the Swift strings
+    for each check are removed.
+- **Balances appear as each wallet lands** (`WalletRefreshObserver.swift`,
+  `AppState+DerivedState.swift`): during a sweep the portfolio is re-read at
+  most once per interval as core commits wallets, instead of only after the
+  slowest chain finishes.
+- **Monero local sync moved from its view into `AppState+MoneroSync.swift`**:
+  the scan runs one core batch at a time and reports why it stopped; core
+  persists every batch, so a cancelled scan resumes where it left off.
+- **Generic secrets (a sealed wallet's salt and verifier, a Monero view key)
+  live under the wallet Keychain service** (`SecureStores.swift`; the leftover
+  `com.spectra.pricing` service name removed).
+- **A chain without catalog decimals has no precision** (`Chain.nativeDecimals`
+  optional; before: defaulted to 8); rates without a catalog precision show
+  every digit.
+- Tests: 2 new, 2 removed
+  - Diagnostics 1: a chain's diagnostics screen differing from the bundle core
+    writes.
+  - Secrets 1: generic secrets stored under a leftover service name.
+  - Removed: the two Swift bundle-table tests, with the table.
+- Total: 30 .swift files changed (1 new), +263 −552 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  96.
+
 ## Beta 180: Remove bridge tests that restated core rules
 
 - **iOS bridge tests that restated core rules removed** (`tests/`): the
