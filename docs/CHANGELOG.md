@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 182: Use one in-app signing note on fee cards
+
+- **Every chain's fee card says Spectra signs and broadcasts its transfers
+  in-app** (`SendNetworkStep.swift`; `Chain.sendBroadcastMode` removed): the
+  "prepares … using the configured backend fee quote" variant is gone.
+- Total: 2 .swift files changed, +3 −16 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  96.
+
 ## Beta 181: Remove fee priority picker and Swift diagnostics
 
 - **Fee priority picker removed** (`SendNetworkStep.swift`,
