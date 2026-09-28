@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 179: Simplify wallet deletion and add Bitcoin testnet icons
+
+- **Deleting a wallet holds no pending state between confirmation and
+  authentication** (`AppState+ImportLifecycle.swift` `deleteWallet(_:)` replaces
+  `confirmDeleteWallet` and `deletePendingWallet`; `walletPendingDeletion` and
+  the unused dashboard delete alert removed): a refused Face ID leaves no
+  half-started deletion behind.
+- **The watch-only deletion warning reads "…unless you still have this
+  address"** (`WalletFlowViews.swift`; was "until").
+- **The Chain Breakdown and Holdings headers drop their count badges**
+  (`DashboardViews.swift`, `WalletFlowViews.swift`).
+- **Crypto icons `bitcoinsignet` and `bitcointestnet` added** (the Bitcoin mark
+  on purple and green discs).
+- Total: 5 .swift files changed, +9 −49 lines; data and config files:
+  `app/Assets.xcassets/` (4), `resources/strings/` (3); test functions
+  unchanged at 133.
+
 ## Beta 178: Make receive a wallet list pushing address page
 
 - **Receive is a wallet list that pushes the address page**
