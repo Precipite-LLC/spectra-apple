@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 184: Read donation addresses from core catalog
+
+- **Donation addresses come from core's catalog, validated when it loads**
+  (`StaticContentCatalog.swift` `donationDestinations()`;
+  `resources/Donations.json` deleted).
+- **Endpoint capabilities are a typed enum** (`EndpointCapability`, labelled
+  through `endpointCapabilityId`; `AddCustomEndpointView.swift`,
+  `EndpointsViews.swift`), replacing strings.
+- Tests: 0 new, 1 removed
+  - Removed: the Swift donation-address validity test (core validates the
+    catalog).
+- Total: 5 .swift files changed, +17 −28 lines; data and config files:
+  `resources/Donations.json`; test functions 96 → 95.
+
 ## Beta 183: Add Explorers settings page
 
 - **New Explorers settings page** (new `app/Settings/ExplorerSettingsView.swift`,
