@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 187: Use Chain enum instead of chain id strings
+
+- **Chains cross the FFI as the `Chain` enum, not an id string**
+  (`CoreModels.swift`, `Chain+Registry.swift`, `AppState+Networks.swift` and
+  callers): records' `chainId` fields are `Chain`, so `chain`, `family` and
+  `familyName` are no longer optional and `Chain.displayName(forId:)` is
+  removed; `selectChainForFamily` and `resolveDerivationPath` take a `Chain`. An
+  unknown network can now only come from stored data or a file.
+- **Gas prices are shown exactly as core states them**; only the compact fee row
+  rounds (`AmountPresentation.swift`).
+- Total: 65 .swift files changed, +342 −358 lines; data and config files:
+  none; test functions unchanged at 95.
+
 ## Beta 184: Read donation addresses from core catalog
 
 - **Donation addresses come from core's catalog, validated when it loads**
