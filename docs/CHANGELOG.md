@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 194: Animate backdrop and restyle Known Tokens pages
+
+- **The backdrop's colour clouds drift** (new
+  `app/Components/SpectraBackdrop.swift`, moved out of `ImageRendering.swift`)
+  - Each of the four clouds follows its own slow closed path and swells
+    slightly; position is a function of wall-clock time, so every instance
+    agrees across tabs and pushed screens.
+  - Clouds are radial gradients rather than live blurs, redrawn at most 30 times
+    a second.
+  - It holds still under Reduce Motion, in Low Power Mode and in the background.
+- **Known Tokens and the token detail are glass pages over the backdrop**
+  (`TokenRegistrySettingsView.swift`, `TokenRegistryDetailView.swift`,
+  `SettingsTokenComponents.swift`; before: system `Form`s)
+  - A token row reads like the wiki's: name, then symbol and its one chain or
+    its chain count, a "Custom" tag and a chevron.
+  - The detail page has a hero card with a Built-In/Custom tag, a price-sources
+    card, a networks card (chain, standard tag, decimals, identifier) and a
+    glass Remove Token button.
+  - Core's refusal shows as a dismissible notice (`TokenPreferenceErrorNotice`);
+    an empty filter or search shows a `ContentUnavailableView`; New Token is a
+    "+" toolbar button.
+- Docs: `IOS-UI.md` "Design baseline" (backdrop motion).
+- Total: 5 .swift files changed (1 new), +285 −109 lines; data and config
+  files: none; test functions unchanged at 103.
+
 ## Beta 193: Push each wallet-setup page as its own screen
 
 - **Known Tokens no longer has a per-token discovery toggle**
