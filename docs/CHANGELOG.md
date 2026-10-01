@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 191: Migrate iOS tests to Swift Testing
+
+- **iOS tests use Swift Testing** (`tests/`; new `IsolatedAppState.swift`
+  replacing `IsolatedAppStateTestCase.swift`, new `SuspensionGate.swift`):
+  `@Test`, `#expect` and `#require` replace XCTest, tests run in parallel, and a
+  test that needs an `AppState` uses `@Suite(.isolatedAppState)`; the duplicate
+  shared test plan is removed and code coverage is off in `Spectra.xctestplan`.
+- **Balance ticks no longer invalidate unchanged views**
+  (`AppState+DerivedState.swift`, `AppState+PricingFiat.swift`): each snapshot
+  field is assigned only when it changed, and `walletsRevision` becomes
+  `walletIdentityRevision`, bumped only when a wallet changes in something other
+  than its balances, so history rows and transaction details are not re-read on
+  every balance during a sweep.
+- **String tables reload when the locale changes**
+  (`StaticContentCatalog.swift`, observing
+  `NSLocale.currentLocaleDidChangeNotification`) instead of comparing a language
+  signature on every read.
+- **Launch reads core's state from the already-open database**
+  (`bridge.ready().appState()` instead of a second `openState()`).
+- **The first activation after launch no longer runs a foreground refresh**
+  (`ContentView.swift`): the engine's first tick is the launch refresh, so
+  launch only reconciles send Live Activities left from a previous run.
+- Tests: 0 new, 1 removed
+  - Removed: the testnet symbol prefix test.
+- Docs: `AGENTS.md` "Swift conventions" (Swift Testing, parallel tests,
+  `.serialized` suites, `IsolatedAppStateSuite`).
+- Total: 36 .swift files changed (2 new, 1 deleted), +1075 −1034 lines; data and
+  config files: `Spectra.xcodeproj/xcshareddata/xctestplans/Spectra.xctestplan`,
+  `Spectra.xctestplan`; test functions 95 → 94.
+
 ## Beta 190: Add scene cover window and singular plural strings
 
 - **The lock screen and app-switcher cover sit in their own window above
