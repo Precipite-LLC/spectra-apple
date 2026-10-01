@@ -1,5 +1,28 @@
 # Changelog
 
+## Beta 193: Push each wallet-setup page as its own screen
+
+- **Known Tokens no longer has a per-token discovery toggle**
+  (`app/Settings/TokenRegistrySettingsView.swift`,
+  `app/AppState+TokenPreferences.swift`): each row is a plain link to the
+  token's detail; `setTokenPreferenceEnabled`/`setTokenPreferencesEnabled` and
+  their `setTokenPreferencesEnabled` state command are gone, and Advanced
+  settings no longer shows "Known token checks enabled".
+- **Each wallet-setup page is its own pushed screen**
+  (`app/Wallets/WalletSetupViews.swift` `SetupView`, `app/Wallets/SetupFlow.swift`):
+  the system back button and swipe step back one page at a time (before: one
+  screen with a custom Back button that walked the pages and left the flow from
+  the first); entering backup verification draws its challenge as the page is
+  pushed; `SetupFlow.previous(before:)` removed.
+- **Chinese strings call known tokens "已知代币"**
+  (`RuntimeStrings.zh-Hans.json`, `RuntimeStrings.zh-Hant.json`; before:
+  "已跟踪代币").
+- Total: 6 .swift files changed, +21 −75 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  103.
+
 ## Beta 192: Detect seed phrase wordlist and add chain filters
 
 - **Seed-phrase import detects length and wordlist while typing**
