@@ -1,5 +1,45 @@
 # Changelog
 
+## Beta 192: Detect seed phrase wordlist and add chain filters
+
+- **Seed-phrase import detects length and wordlist while typing**
+  (`WalletImportDraft.swift`, `WalletSecretStep.swift`; `CoreReferenceTables`
+  lists every BIP-39 wordlist)
+  - The grid grows to the length core judges the phrase at; pasting 24 words
+    fills 24 slots, "More words" steps to the next standard length, and clearing
+    returns to the starting length.
+  - Word count and wordlist default to Auto and can be fixed in the derivation
+    options (`WalletDerivationOptionsView.swift`); a fixed length keeps every
+    pasted word and refuses the phrase rather than cutting it short.
+  - The status line reports what core read: valid with wordlist and length,
+    words not on the chosen list, or words in no BIP-39 list (before:
+    English-only messages and a length picker); the keyboard is the default one
+    so CJK wordlists can be typed.
+- **Import method is chosen on Add Wallet before the chains**
+  (`AddWalletEntryView.swift`: "Import Seed Phrase" and "Import Private Key";
+  `WalletSecretImportMode` removed): private-key and watch-only imports pick one
+  chain and list only the chains they can use (a key that derives an address
+  there, or a chain that can be watched); a seed phrase import can pick several.
+- **The chain picker filters by tag and sorts by popularity or name**
+  (`AllChainsSelectionView.swift`; new `ChainSelectionDescriptor.swift`,
+  `ChainSelectionRow.swift`): tags such as Layer 1, Layer 2, EVM, UTXO, Move,
+  Substrate and Testnet come from core's `listChainTags()`, with "Selected" for
+  multi-select; a testnet follows its mainnet (before: fixed Bitcoin family,
+  EVM, L2, other and testnet sections).
+- Tests: 9 new
+  - Import method 4: a private-key import offering chains a key cannot derive
+    on; a watch import offering chains that cannot be watched; a seed import not
+    offering every chain or several at once; a chain the method cannot use
+    staying selected.
+  - Seed entry 4: pasting 24 words not growing the grid; a fixed length dropping
+    pasted words instead of refusing; "More words" not stepping to the next
+    standard length; clearing not resetting the grid.
+  - Setup copy 1: a single-chain import not asking for one chain.
+- Total: 16 .swift files changed (4 new), +774 −497 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 94 → 103.
+
 ## Beta 191: Migrate iOS tests to Swift Testing
 
 - **iOS tests use Swift Testing** (`tests/`; new `IsolatedAppState.swift`
