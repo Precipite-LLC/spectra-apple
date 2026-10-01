@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 190: Add scene cover window and singular plural strings
+
+- **The lock screen and app-switcher cover sit in their own window above
+  everything** (new `app/App/SceneCover.swift`; `ContentView.swift`): sheets,
+  alerts and dialogs no longer show on top of the cover, the app's view tree is
+  not rebuilt when the cover comes and goes, and the window exists only while a
+  cover is shown. The snapshot cover wins while the app is not active and lifts
+  on return without asking anything.
+- **Passing through `.inactive` no longer locks the app**
+  (`AppState+Lifecycle.swift`): the Face ID sheet, Control Center and the app
+  switcher used to lock it behind every authentication it asked for; auto-lock
+  applies on entering the background.
+- **Core's refresh events are adopted one at a time in the order sent**
+  (`WalletRefreshObserver.swift`, `AppState+BalanceRefresh.swift`): a stream
+  that holds neither the state nor core's engine alive.
+- **Notifications and price-alert editing moved into their own files** (new
+  `AppState+Notifications.swift`, `AppState+PriceAlerts.swift`;
+  `Store+Notifications.swift` deleted); core decides what is worth telling the
+  user and the app posts it.
+- **Plural strings use a singular `#one` form** ("1 asset", "1 confirmation", "1
+  path with funds found" and others; `AppLocalization.format(_:count:)`):
+  `path(s)`-style text is gone, and `scripts/unused-strings.sh` fails a singular
+  form without its key. Fiat currency names come from the system's localized ISO
+  4217 names rather than twelve entries in the string tables.
+- **Funds Finder derives candidate addresses off the main actor**
+  (`FundsFinderView.swift`).
+- **`AGENTS.md` sets the Swift floor**: iOS 26 and Swift 6 idioms only (no
+  `#available` fallbacks, `@Observable`, `NavigationStack`, async/await), and no
+  `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` without a
+  stated reason.
+- Docs: `AGENTS.md` "Platform constraints".
+- Total: 70 .swift files changed (3 new, 1 deleted), +749 −717 lines; data and
+  config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`, `scripts/unused-strings.sh`;
+  test functions unchanged at 95.
+
 ## Beta 187: Use Chain enum instead of chain id strings
 
 - **Chains cross the FFI as the `Chain` enum, not an id string**
