@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 201: Scope seed reveal and Monero sync per screen
+
+- **A seed-phrase reveal belongs to the screen that asked for it** (new
+  `app/Wallets/SeedPhraseRevealState.swift`, `WalletFlowViews.swift`): a reveal that
+  completes after the screen disappeared, the app went to the background or the
+  wallet was removed is dropped and does not show the phrase or an error;
+  backgrounding invalidates the request; the password field is cleared as the
+  prompt closes.
+- **A Monero sync run has its own lifetime** (new
+  `app/Wallets/Tools/MoneroSyncViewModel.swift`, `MoneroSyncView.swift`): each run carries a
+  request id, so a cancelled or replaced run cannot update the status or report
+  an error.
+- **Crypto icons for Monad and Plasma** (`app/Assets.xcassets/crypto/`).
+- Tests: 7 new, 1 removed
+  - Seed reveal 4: a late phrase or error shown on a hidden, dismissed or
+    backgrounded screen, or after the wallet was removed; an old cleanup ending
+    a new reveal.
+  - Monero sync 2: a cancelled run overwriting a restarted scan or submitting
+    after its task was queued.
+  - Amount presentation 1: a partial total not shown as the valued figure alone
+    (moved from `AppStateTests`).
+- Total: 12 .swift files changed (4 new), +363 −126 lines; data and config
+  files: `app/Assets.xcassets/` (4), `Makefile`, `scripts/` (1); test functions
+  99 → 105.
+
 ## Beta 200: Add five crypto icons
 
 - **Crypto icons for Lombard Bitcoin, Peercoin, Pyth Network, Raydium and Rocket

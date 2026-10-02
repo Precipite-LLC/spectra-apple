@@ -17,8 +17,8 @@ export SPECTRA
 .PHONY: verify check-ui test-ios ios iosr clean
 
 # ── Verification ────────────────────────────────────────────────────
-# `verify` is the gate AGENTS.md describes: it must pass before a change
-# is done. `test-ios` needs Xcode and a simulator, so it stays local.
+# `verify` runs the full gate for major changes described in AGENTS.md.
+# `test-ios` needs Xcode and a simulator, so it stays local.
 verify: test-ios
 
 check-ui:
