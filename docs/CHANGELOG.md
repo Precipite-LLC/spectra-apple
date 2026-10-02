@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 200: Add five crypto icons
+
+- **Crypto icons for Lombard Bitcoin, Peercoin, Pyth Network, Raydium and Rocket
+  Pool ETH** (`app/Assets.xcassets/crypto/`).
+- Total: no .swift files changed; data and config files:
+  `app/Assets.xcassets/` (10); test functions unchanged at 99.
+
 ## Beta 199: Surface core refusal reasons on screen
 
 - **Rule 0 moves into `AGENTS.md`, and no doc references `PLAN.md`**
