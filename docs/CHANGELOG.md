@@ -1,5 +1,82 @@
 # Changelog
 
+## Beta 197: Store core-sealed secrets and add welcome card
+
+- **Core seals seeds and private keys; the app only stores them and wraps core's
+  device key** (`app/App/SecureStores.swift` `SpectraSecretStoreAdapter`,
+  `DeviceKeyWrapping`)
+  - The Swift envelope (`SigningMaterialEnvelope`, `SealedSigningStore`,
+    `SecureStore`) is removed: core seals signing material under its device key
+    before it reaches the adapter and decides when that key is minted, reused or
+    refused.
+  - The adapter maps each `SecretClass` (seed, private key, generic, device key)
+    to its Keychain service and implements the new
+    `wrapDeviceKey`/`unwrapDeviceKey` with the Secure Enclave P-256 key (before:
+    `MasterKeyWrapping` wrapped a Swift-held master key).
+  - Keychain errors collapse to `keyWrapping` (before: `masterKeyUnavailable`,
+    `sealFailed`, `openFailed`).
+- **Network choice is per chain, not per family** (`AppState+Networks.swift`
+  deleted; `AppState.selectedChain(forFamily:)` removed): diagnostics, endpoint
+  probes, derivation options and send use the chain itself; watched addresses
+  are checked with core's `isValidWatchOnlyAddress`.
+- **Errors on screen are sentences** (`userErrorMessage` in
+  `app/Models/Store+Formatting.swift`, used wherever `localizedDescription` was
+  shown): core's `InvalidInput`/`Failure` messages are shown capitalized,
+  network and decode failures get fixed sentences, other UniFFI errors
+  "Something went wrong. Try again."; failed state commands also go to the
+  operational log (`reportCommandError`).
+- **Core follows wallet changes on its own** (`AppState.swift`,
+  `AppState+DerivedState.swift`, `AppState+PricingFiat.swift`): the app no
+  longer calls `reconcileWallets` after a wallet change or schedules a refresh
+  after an import; `walletIdentityRevision` comes from core's snapshot (before:
+  computed in Swift by comparing wallets without balances).
+- **Before the first wallet the dashboard is a welcome card**
+  (`DashboardWelcomeCard` in `DashboardViews.swift`): logo, "Welcome to Spectra"
+  and Add Wallet, without the total, Send/Receive and the assets card.
+- **The Tor toolbar indicator shows only while Tor is not stopped**
+  (`DashboardViews.swift`).
+- **Send reads core's answers** (`SendFlowViews.swift`,
+  `SendPrimarySectionsView.swift`, `SendStagesView.swift`,
+  `SendNetworkStep.swift`)
+  - The recipient check keeps core's resolution, and the recipient field shows
+    "Resolved ENS … to …" from it; continuing to confirm no longer resolves
+    again (`verifySendDestination` call removed).
+  - Sent amounts are named by core's `artifact.symbol` (before: looked up from
+    the wallet's holdings by contract).
+  - The UTXO fee card is gone: a UTXO preview uses the generic fee card, with
+    rate, size, inputs and change as detail rows.
+- **Lists keep core's order** (`TokenRegistrySettingsView.swift`,
+  `WalletFlowViews.swift`): Known Tokens groups and a wallet's holdings are no
+  longer re-sorted in Swift.
+- **History paging no longer caps a page at 200 rows** (`HistoryView.swift`);
+  core caps it, and the loop follows core's cursor.
+- **Transaction status notifications are sent only when core's change says
+  `notify`** (`AppState+Notifications.swift`; before: gated by the app setting
+  in Swift); every change still updates the Live Activity.
+- **Appearance defaults to System** (`AppUserPreferences.swift`; before:
+  Dark).
+- **The backdrop is neutral, with three faint clouds in the accent colour and
+  one cool hue** (`SpectraBackdrop.swift`; before: four saturated hues over a
+  blue-tinted gradient).
+- **The app icon gains a tinted variant** (`SpectraLogo-Tinted`).
+- **The seed-length message lists core's lengths** (`SeedPhraseEntry.swift`;
+  before: "12, 15, 18, 21 or 24" written in the string).
+- **The private-key row no longer counts characters toward 64**
+  (`WalletSecretStep.swift`).
+- Tests: 6 new, 15 removed
+  - Secret store 5: a class stored in another's Keychain service, a missing
+    value not reported as not found, a deleted value still readable, the device
+    key stored unwrapped, a corrupt wrapped key read as absent (replace the
+    envelope tests).
+  - Send stages 1: a token send summarized by its contract instead of core's
+    symbol.
+  - Removed: the per-family network-name tests, the endpoint-screens window test
+    and the staking-table tests.
+- Docs: `IOS-UI.md` "Design baseline" (backdrop).
+- Total: 59 .swift files changed (3 deleted), +364 −636 lines; data and config
+  files: `app/Assets.xcassets/` (2), `icons/appicon/` (1), `resources/strings/`
+  (3), `scripts/` (1); test functions 105 → 96.
+
 ## Beta 196: Share one seed-phrase grid across import and finder
 
 - **One seed-phrase grid for import and the Funds Finder** (new
