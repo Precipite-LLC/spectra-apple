@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 199: Surface core refusal reasons on screen
+
+- **Rule 0 moves into `AGENTS.md`, and no doc references `PLAN.md`**
+  (`AGENTS.md`, `README.md`, `OPEN-ITEMS.md`)
+  - README says core owns domain state and decisions (before: the migration
+    into Rust was underway).
+  - `AGENTS.md`: "Prefer deleting unnecessary Swift code over moving it into
+    core" (before: "…Swift files over porting them").
+- **Core's refusal reasons reach the screen**
+  (`AppState+TokenPreferences.swift`, `WalletImportDraft.swift`)
+  - A token save shows core's message and logs the error (before: "This token
+    could not be saved.").
+  - The wallet-password minimum length comes from core's `tooShort` (before:
+    4, written in the string).
+- **An invalid diagnostics bundle reads "That file is not a Spectra
+  diagnostics bundle."** (`AppState+DiagnosticsExport.swift`).
+- **The Tor cache directory lookup moves from `AppState+TorLifecycle.swift`
+  into `WalletServiceBridge.swift`.**
+- Docs: `AGENTS.md` "Rule 0", "Architecture"; `README.md`; `OPEN-ITEMS.md`.
+- Total: 8 .swift files changed, +21 −15 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  99.
+
 ## Beta 198: Localize core messages by template and split wiki
 
 - **Core's sentences are translated by template** (`CoreMessage.localizedText`

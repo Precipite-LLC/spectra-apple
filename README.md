@@ -24,11 +24,11 @@ upsells.
 
 This repository is the native SwiftUI iOS app. The Rust wallet core it runs on
 is [spectra-core](https://github.com/Precipite-LLC/spectra-core), a separate
-repository. The iOS app predates the core; work is
-underway to finish moving domain state and decisions into Rust.
+repository. Core owns domain state and decisions;
+the app renders its results and forwards user intent.
 
-- [AGENTS.md](AGENTS.md): the rules for working in this repository. Read first.
-- Core's `docs/PLAN.md`: Rule 0 and the migration stages.
+- [AGENTS.md](AGENTS.md): the rules for working in this repository, Rule 0
+  first. Read first.
 - [Open items](docs/OPEN-ITEMS.md): remaining work and known limitations.
 - Core's `docs/BEHAVIOUR-CHANGES.md`: what changed on purpose, and why.
 - Core's `docs/ARCHITECTURE.md`: design decisions and ownership boundaries.
