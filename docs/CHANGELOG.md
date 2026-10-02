@@ -1,5 +1,63 @@
 # Changelog
 
+## Beta 198: Localize core messages by template and split wiki
+
+- **Core's sentences are translated by template** (`CoreMessage.localizedText`
+  in `app/Models/Store+Formatting.swift`, `AppLocalization.format(_:arguments:)`)
+  - A refused or failed call's English template is the string-table key and
+    its `args` fill it in.
+  - About 230 of core's sentences are added in all three languages (wallet
+    import, derivation and send refusals among them).
+  - `scripts/unused-strings.sh` fails on a core sentence with values that the
+    tables do not translate.
+- **Decimal fields reach core with a point**
+  (`AmountPresentation.canonicalDecimalInput`): the send amount, EVM fee
+  overrides and the price-alert target replace the region's decimal separator
+  (before: only the price alert did).
+- **Prices and exchange rates are core's to refresh**
+  (`AppState+PricingFiat.swift`)
+  - The app no longer refreshes fiat rates at launch or after a currency change;
+    core's engine fetches prices and rates in its sweep. The currency picker
+    sends `updateSetting(.fiatCurrency)` like any other setting (before:
+    `setFiatCurrency` plus a forced rate refresh).
+  - Core reports why stored quotes were kept (`QuoteRefreshFailure`: no usable
+    quote, unreachable) and the app words it ("… Showing the last known
+    prices/rates."; before: core's text shown as is).
+- **The wiki lists coins and chains in two sections** (`CryptoWikiViews.swift`,
+  `ChainWikiViews.swift`): chains come from `CoreReferenceTables.chainWiki` and
+  open their own page; search and tags cover both. A coin's page no longer lists
+  where it is deployed (Known Tokens does), and a chain's page no longer has the
+  derivation-paths card.
+- **The Funds Finder reports a chain it could not read**
+  (`FundsFinderView.swift`): the first failure per chain shows as "%@ addresses
+  could not be checked", and "no funds found" is not shown while any chain went
+  unread (before: a read error replaced the scan's error).
+- **Save Recipient asks core who holds the address**
+  (`SendConfirmationStep.swift`, `addressHolder`): hidden when the recipient is
+  one of the user's wallets, "Recipient Already Saved" for a contact, rechecked
+  when the address book changes (`canSaveRecipientToAddressBook` removed).
+- **Control limits come from core's `inputBounds()`**
+  (`CoreReferenceTables.bounds`; `AddCustomTokenView.swift`,
+  `LargeMovementAlertsSettingsView.swift`): the custom-token decimals stepper
+  and the large-movement percent range (before: 0…30 and 1…90 in Swift).
+- **Diagnostics state no longer keeps a persistence error**
+  (`WalletDiagnosticsState.swift`): a failed diagnostics read or write is
+  dropped, and the next read adopts what core kept.
+- **`DiagnosticsExportsBrowserModel` removed**
+  (`DiagnosticsExportsBrowserView.swift`): the exports browser reads the
+  store.
+- Tests: 3 new
+  - Decimal input 1: a comma-decimal amount reaching core unconverted.
+  - Core messages 2: a templated core sentence shown untranslated or with its
+    values lost; a two-chain private-key import refused in English.
+- Docs: `OPEN-ITEMS.md` (new: tasks and known limitations); `README.md` doc
+  list.
+- Total: 32 .swift files changed, +280 −266 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unused-strings.sh`; test functions 96 → 99.
+
 ## Beta 197: Store core-sealed secrets and add welcome card
 
 - **Core seals seeds and private keys; the app only stores them and wraps core's
