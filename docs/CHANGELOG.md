@@ -1,5 +1,45 @@
 # Changelog
 
+## Beta 196: Share one seed-phrase grid across import and finder
+
+- **One seed-phrase grid for import and the Funds Finder** (new
+  `app/Wallets/SeedPhraseEntry.swift` and
+  `app/Wallets/SeedPhraseEntryView.swift`; `WalletImportDraft.swift`,
+  `FundsFinderView.swift`, `WalletSecretStep.swift`)
+  - `SeedPhraseEntry` holds the slots, wordlist and length override and asks
+    core's `checkSeedPhrase` once per grid; the draft's grid code moved into it.
+  - The Funds Finder scans only a phrase core judges checksum-valid (before: any
+    12 or more words) and uses the import page's grid (before: its own
+    12/24-slot grid).
+  - Custom word counts are gone: the length override offers Auto and the BIP-39
+    lengths only (before: any typed count from 1 to 48).
+  - Core's `SeedPhraseProblem` cases are worded by the app (non-standard length,
+    wrong word count, invalid checksum).
+- **The staking tab reads its chain table from core**
+  (`CoreReferenceTables.stakingChains` from `listStakingChains()`,
+  `StakingView.swift`): APY estimate, mechanic, unbonding, minimum and
+  explanation come from `StakingChainEntry`; the Swift `StakingChainDescriptor`
+  copy and `Chain.stakingChains`/`supportsStaking` are removed; the badge tint
+  is the chain's catalog colour.
+- **A watch-only import has one address field, for the chain it is on**
+  (`WalletImportDraft.watchOnlyInput`, `WalletSetupViews.swift`; before: one
+  field per address slot, with EVM chains sharing Ethereum's): watching an EVM
+  layer two now imports a wallet on it (before: addresses were keyed to Ethereum
+  and core refused the import). The xpub field appears on any chain that
+  `acceptsAccountXpub`.
+- **Send failure reasons show the amount as a localized decimal**
+  (`AppState+SendExecution.swift`).
+- Tests: 4 new, 2 removed
+  - Watch-only 1: an EVM layer-two watch import refused or landing on Ethereum.
+  - Seed phrase 2: a core problem without app wording; a created phrase judged
+    at the wrong length.
+  - Staking 1: a core staking row with no detail page (replaces the two
+    descriptor-coverage tests).
+- Total: 17 .swift files changed (2 new), +460 −731 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 103 → 105.
+
 ## Beta 194: Animate backdrop and restyle Known Tokens pages
 
 - **The backdrop's colour clouds drift** (new
