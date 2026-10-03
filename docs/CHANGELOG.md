@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 202: Use core chain names in comment and test
+
+- **A doc comment and the network-title test use core's chain names**
+  ("Bitcoin Testnet 4", "BNB Smart Chain"; `Chain+Registry.swift`,
+  `AppStateTests.swift`).
+- Total: 2 .swift files changed, +2 −2 lines; data and config files: none;
+  test functions unchanged at 105.
+
 ## Beta 201: Scope seed reveal and Monero sync per screen
 
 - **A seed-phrase reveal belongs to the screen that asked for it** (new
