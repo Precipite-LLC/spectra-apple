@@ -1,7 +1,7 @@
 # Scripts
 
-This directory contains 7 scripts. Use the Makefile
-for routine work:
+This directory contains build and verification tools. Use the
+Makefile for routine work:
 
 ```sh
 make verify       # iOS simulator tests
@@ -26,8 +26,14 @@ other cases a scan cannot resolve. Not all of these checks are part of
 |---|---|
 | `unreachable-exports.sh` | Finds exported Rust interfaces with no detected Swift or CLI callers. |
 | `unused-strings.sh` | Finds unused text and inconsistent translation keys across locales. |
+| `source_scan.py` | Shared production-source extraction for Rust and foreign source scans; test fixtures do not count as runtime callers or copy producers. |
+| `test-source-scan.py` | Tests production/test source selection and Rust module paths. |
 | `swift-shell-literals.sh` | Finds hard-coded chain names and amount precision in Swift, where domain rules should come from core. |
 | `check-design-tokens.sh` | Finds corner radii, opacity values and other style literals that bypass shared UI design tokens. |
+
+The export scan matches names rather than resolving receiver types or building
+a call graph. An unrelated method with the same name can hide an unused method;
+review these candidates manually even when the scan passes.
 
 ## Icons
 

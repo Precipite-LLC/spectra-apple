@@ -50,7 +50,7 @@ private func fiatRateRefreshMessage(_ failure: QuoteRefreshFailure) -> String {
     }
 }
 
-/// Core's currencies, with what a picker needs: an order, a name and an icon.
+/// Core's currencies, with the order and name a picker needs.
 /// The code comes from core's formatting rules, which carry it.
 extension FiatCurrency: CaseIterable, Identifiable {
     private static let catalog = fiatCurrencyCatalog()

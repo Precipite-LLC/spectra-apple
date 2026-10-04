@@ -1,5 +1,75 @@
 # Changelog
 
+## Beta 205: Add staking operations and rebuild send composer
+
+- **The staking tab stakes** (`StakingView.swift`, `StakingViewModel.swift`; new
+  `StakingOperations.swift`, `StakingPositionsView.swift`,
+  `StakingTransactionView.swift`; before: information and validator lists only)
+  - A chain's page shows its mechanics card, a wallet picker for wallets with an
+    address on the chain, and a watch-only note for wallets that cannot sign.
+  - Positions are read from core (`fetchStakingPositions`, with the wallet
+    password where the chain's rules require it, plus an optional extra pool);
+    each lists staked, unbonding, withdrawable and reward amounts, unlock time
+    or epoch, and the actions core allows on it.
+  - A stake, unstake, withdraw or claim is built by core (`buildStaking`) from a
+    validator (typed or picked from a searchable list with commission and APY),
+    an amount where allowed and an ICP dissolve delay.
+  - The review shows action, amount, validator, position, fee (or its upper
+    bound), refundable deposit and delayed-payout notes; signing and
+    broadcasting are separate confirmed steps, broadcast goes to the nodes the
+    user selects.
+  - Pending staking transactions can be rechecked, an interrupted ICP neuron
+    repaired with a new review, and saved staking transactions resumed without
+    building or signing again.
+- **History and transaction detail know staking kinds** (`CoreModels.swift`,
+  `HistoryView.swift`, `TransactionDetailView.swift`): stake, unstake, withdraw
+  and claim rewards have titles; the amount's sign and colour come from core's
+  `transactionKindDirection` (neutral for unstake), and "Created/Broadcast" from
+  `transactionKindIsSubmitted` (before: send versus receive in Swift).
+- **The send composer is rebuilt** (`SendPrimarySectionsView.swift`,
+  `SendStagesView.swift`, `SendConfirmationStep.swift`, `SendFlowViews.swift`;
+  new `SendAddressInput.swift`, `SendAmountSummaryView.swift`,
+  `SendTransferPartiesView.swift`, `SendExecutionAction.swift`)
+  - Each page has a heading; the asset and exact wallet network stay visible;
+    the recipient shows who core says holds it (your wallet, saved contact).
+  - The address field wraps by character without hyphens and grows to show the
+    whole address at any text size; amounts wrap rather than truncate.
+  - From and To parties and fee rows share one card; the signed amount comes
+    from the reviewed artifact, not a new quote.
+  - The stage action (build, sign, broadcast, retry the same transaction, view
+    in explorer, done) is derived from core's artifact and history record; a
+    node's acceptance is not shown as confirmation, and retry is offered only
+    when core allows a rebroadcast.
+  - The signing confirmation lists amount, chain, full recipient and core's
+    warnings, including self-send.
+- **The private-key import copy allows a 64-byte Cardano extended key**
+  (`WalletSecretStep.swift`, `import_flow.privateKeyPrompt`): the field reads
+  "Private key hex (64 or 128 characters)" (before: 32-byte hex only).
+- **`scripts/export-swift-icons.sh` removes an asset group whose source folder
+  has no SVGs.**
+- **Strings follow the new staking and send screens** (`resources/strings/`):
+  staking copy is added under `staking.*`; the information-only staking copy
+  and the "stuck after retries" failure wording are removed.
+- **Source scans count production code only** (new `scripts/source_scan.py`
+  and `scripts/test-source-scan.py`; `scripts/unused-strings.sh`): test
+  fixtures no longer keep a string reachable.
+- Tests: 20 new, 1 removed
+  - Staking view model 10: an old wallet's or late position read replacing a
+    newer one; closing during authorization still using the key or signing;
+    build, sign and broadcast without separate intent or with a different review
+    digest; a broadcast lost on closing; a status recheck changing the
+    operation; resuming rebuilding or re-signing; a neuron repair without a
+    fresh review.
+  - Send actions 7: build, sign and broadcast merged; a confirmed or foreign
+    receipt not finishing the send; retry offered without core's capability; the
+    signing summary rounding the amount or cutting the recipient.
+  - Rendering 3: send composer and stage screens, and staking screens, across
+    appearances and large type (one stage-render test replaced).
+- Docs: `scripts/README.md` (`source_scan.py`).
+- Total: 32 .swift files changed (13 new, 1 deleted), +3030 −720 lines; data
+  and config files: `scripts/` (4),
+  `resources/strings/` (3); test functions 108 → 127.
+
 ## Beta 204: Drop stale detail reads and MWEB send badge
 
 - **Detail screens drop a read the screen has moved past**
