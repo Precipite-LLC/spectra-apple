@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 204: Drop stale detail reads and MWEB send badge
+
+- **Detail screens drop a read the screen has moved past**
+  (`TransactionDetailView.swift` `loadTransactionDetailProjection`,
+  `DiagnosticsViews.swift`, `EndpointsViews.swift`): the transaction and its
+  endpoints are read as one projection and adopted only if the task was not
+  cancelled, so a late read cannot replace a newer status or address holder;
+  diagnostics and the endpoint directory likewise ignore results of a cancelled
+  task.
+- **The "MWEB · Privacy Send" badge on the send recipient field is removed**
+  (`SendPrimarySectionsView.swift`).
+- **Core's new `executionFailed` reason reads "The transaction failed during
+  on-chain execution."** (`CoreModels.swift`).
+- Tests: 3 new
+  - New EVM chains 2: a Plasma, Monad or World Chain import losing its chain or
+    address across the bridge; a new chain missing from the picker or drawn with
+    another chain's identity. The badge test also covers World Chain and Ether
+    on it.
+  - Transaction detail 1: a cancelled read replacing a newer status or holder,
+    or starting an endpoints read.
+- Total: 10 .swift files changed (1 new), +156 −26 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 105 → 108.
+
 ## Beta 203: Remove hard-coded chain from token and contact forms
 
 - **Custom tokens and contacts have no hard-coded chain**
