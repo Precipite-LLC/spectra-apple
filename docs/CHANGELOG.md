@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 203: Remove hard-coded chain from token and contact forms
+
+- **Custom tokens and contacts have no hard-coded chain**
+  (`AddCustomTokenView.swift`, `AddressBookContactViews.swift`): a new token
+  starts on core's first token-hosting chain (before: Ethereum), the chain may
+  be unset, Save stays disabled until one is chosen, and an address is checked
+  only once a chain is ("Select a chain first."); editing a token whose chain
+  cannot hold tokens says so (before: the form fell back to Ethereum).
+- **Crypto icons for Gram and WETH** (`app/Assets.xcassets/crypto/`).
+- **Strings for core's Aptos gas-limit and gas-budget refusals**
+  (`resources/strings/`).
+- Total: 2 .swift files changed, +19 −12 lines; data and config files:
+  `app/Assets.xcassets/` (4), `resources/strings/` (3); test functions
+  unchanged at 105.
+
 ## Beta 202: Use core chain names in comment and test
 
 - **A doc comment and the network-title test use core's chain names**
