@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 206: Add Peercoin presentation tests
+
+- **Core's new Peercoin and Peercoin testnet need no app code**; only tests
+  change (`PresentationCatalogTests.swift`,
+  `AssetPrecisionBridgeTests.swift`).
+- Tests: 1 new
+  - Peercoin 1: Peercoin missing from the picker or wiki, drawn without its
+    mark, its testnet listed as a mainnet, or wrong native precision.
+- Total: 2 .swift files changed, +30 −0 lines; data and config files: none;
+  test functions 127 → 128.
+
 ## Beta 205: Add staking operations and rebuild send composer
 
 - **The staking tab stakes** (`StakingView.swift`, `StakingViewModel.swift`; new
