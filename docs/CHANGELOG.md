@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 207: Use core ChainTag for wiki chain tags
+
+- **The wiki's chain tags are core's `ChainTag`, the same the chain picker
+  uses** (new `app/Components/ChainTag.swift`, moved from
+  `ChainSelectionDescriptor.swift`; `CryptoWikiViews.swift`,
+  `ChainWikiViews.swift`): tags are titled by the app; chain search also matches
+  consensus and state model.
+- Tests: 1 new
+  - Chain tags 1: the wiki and the picker showing different tags for a chain.
+- Total: 5 .swift files changed (1 new), +40 −24 lines; data and config files:
+  none; test functions 128 → 129.
+
 ## Beta 206: Add Peercoin presentation tests
 
 - **Core's new Peercoin and Peercoin testnet need no app code**; only tests
