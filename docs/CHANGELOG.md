@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 208: Use core TokenTag for wiki coin filter
+
+- **Coin tags are core's `TokenTag`** (new `app/Components/TokenTag.swift`,
+  `CryptoWikiViews.swift`): the wiki filter is one typed list of coin tags
+  (Stablecoin, Meme) and chain tags, titled by the app (before: tag strings).
+- Total: 2 .swift files changed (1 new), +42 −12 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  129.
+
 ## Beta 207: Use core ChainTag for wiki chain tags
 
 - **The wiki's chain tags are core's `ChainTag`, the same the chain picker
