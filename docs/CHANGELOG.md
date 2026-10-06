@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 211: Split AppState domains into observable objects
+
+- **`AppState`'s domains are their own observable objects** (new
+  `AddressBookState.swift`, `TokenPreferencesState.swift`,
+  `PriceAlertsState.swift`, `TorState.swift`, `HistoryPagingState.swift`,
+  `SendFlowState+Execution.swift`, `SendFlowState+Preview.swift`; the
+  state-command queue moved from `AppState+CoreStateStore.swift` into new
+  `StateCommandQueue.swift`; `AppState+Notifications.swift` and
+  `AppState+SendLiveActivity.swift` renamed to `PlatformNotifications.swift`
+  and `PlatformNotifications+SendLiveActivity.swift`;
+  `AppState+ChainActions.swift`, `AppState+Diagnostics.swift` and
+  `AppState+DiagnosticsEndpoints.swift` merged into new
+  `AppState+ChainDiagnostics.swift`; the other `AppState+…` extensions the new
+  types replace deleted): views read the domain object rather than the store.
+  Behaviour unchanged.
+- Tests: 1 new
+  - History paging 1: two page fetches running at once.
+- Docs: `OPEN-ITEMS.md` (the `AppState` split item removed).
+- Total: 62 .swift files changed (10 new, 10 deleted), +996 −812 lines; data and
+  config files: none; test functions 129 → 130.
+
 ## Beta 210: Adopt single core type names; drop validator APY
 
 - **Core types have one name** (`CoreModels.swift`, `ChainTypes.swift`,
