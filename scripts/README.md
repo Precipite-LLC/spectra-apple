@@ -4,7 +4,7 @@ This directory contains build and verification tools. Use the
 Makefile for routine work:
 
 ```sh
-make verify       # iOS simulator tests
+make verify       # Source scans and iOS simulator tests
 make check-ui     # UI design tokens
 ```
 
@@ -19,8 +19,8 @@ make check-ui     # UI design tokens
 
 These source scans help identify problems. They read core's source in
 the checkout `SPECTRA` names. Review findings for dynamic calls and
-other cases a scan cannot resolve. Not all of these checks are part of
-`make verify`; run them directly as needed.
+other cases a scan cannot resolve. `make lint` runs every scan below except
+`check-design-tokens.sh`, which `make check-ui` runs.
 
 | File | Purpose |
 |---|---|

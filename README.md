@@ -48,7 +48,7 @@ in; never hand-edit `app/generated/` — change the Rust API and rebuild.
 
 ### Verification
 
-One suite gates a change, and `make verify` runs it:
+Two targets gate a change, and `make verify` runs both:
 
 ```sh
 make verify
@@ -56,6 +56,7 @@ make verify
 
 | Target | What it runs |
 |---|---|
+| `make lint` | unused-code source scans, which read the core checkout |
 | `make test-ios` | `xcodebuild test` on an iPhone simulator |
 | `make check-ui` | the design-token check |
 

@@ -9,17 +9,26 @@ IOS_TEST_DERIVED_DATA ?=
 
 # SPECTRA is the core checkout, absolute or relative to this repository's
 # root: pass it to make or set it in the environment. The app's build takes
-# core from it. It is exported as an absolute path, because not everything
-# that reads it runs from the root.
+# core from it, and the source scans read it. It is exported as an absolute
+# path, because not everything that reads it runs from the root.
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: verify check-ui test-ios ios iosr clean
+.PHONY: verify lint check-ui test-ios ios iosr clean
 
 # ── Verification ────────────────────────────────────────────────────
 # `verify` runs the full gate for major changes described in AGENTS.md.
-# `test-ios` needs Xcode and a simulator, so it stays local.
-verify: test-ios
+# `test-ios` needs Xcode and a simulator.
+verify: lint test-ios
+
+# Source scans: nothing exported or shipped may go unused, and the app may
+# not spell chain names or amount precision itself.
+SOURCE_SCANS := scripts/unreachable-exports.sh scripts/unused-strings.sh \
+	scripts/swift-shell-literals.sh
+
+lint:
+	python3 -B scripts/test-source-scan.py
+	@set -e; for scan in $(SOURCE_SCANS); do echo "$$scan"; $$scan; done
 
 check-ui:
 	scripts/check-design-tokens.sh

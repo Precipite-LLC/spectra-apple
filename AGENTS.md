@@ -43,7 +43,7 @@ and the boundary rules; [docs/OPEN-ITEMS.md](docs/OPEN-ITEMS.md) holds
 remaining work.
 
 - Core owns domain state and decisions; Swift renders and forwards. New domain
-  logic belongs in core.
+  logic belongs in core, and its rules are tested there, without a platform.
 - Swift may hold view state, not authoritative domain state. If losing data on
   restart would be a bug, core owns it.
 - Prefer deleting unnecessary Swift code over moving it into core.
@@ -60,8 +60,10 @@ handling or cross-platform/FFI integration changes, unless the user says otherwi
 make verify
 ```
 
-That is `make test-ios` — `xcodebuild test` on an iPhone simulator. Report
-which checks actually ran.
+That is `make lint test-ios` — the unused-code source scans, which read the
+core checkout `SPECTRA` names, then `xcodebuild test` on an iPhone simulator. Run
+a single one by name when iterating. Report which checks actually ran.
+`test-ios` needs Xcode and a simulator.
 
 No iOS test is expected to fail,
 including `ethereumTestNetworksExposeExpectedContextsAndEndpoints`.

@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 209: Run source scans in make lint
+
+- **Source scans run in `make lint`** (`Makefile` `SOURCE_SCANS`): unreachable exports, unused strings and
+  `swift-shell-literals.sh` (the app may not spell chain names or amount
+  precision itself).
+- Docs: `AGENTS.md` verification; `README.md` targets;
+  `scripts/README.md` scans.
+- Total: no .swift files changed; data and config files:
+  `Makefile`; test functions unchanged at 129.
+
 ## Beta 208: Use core TokenTag for wiki coin filter
 
 - **Coin tags are core's `TokenTag`** (new `app/Components/TokenTag.swift`,
