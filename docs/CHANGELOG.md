@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 210: Adopt single core type names; drop validator APY
+
+- **Core types have one name** (`CoreModels.swift`, `ChainTypes.swift`,
+  `RegistryModels.swift`, `DashboardViews.swift` and their callers): the nine
+  Swift typealiases are gone and the app uses the binding names (`Coin` →
+  `AssetHolding`; `CorePersistedTransactionRecord` → `TransactionRecord`;
+  `SeedDerivationPreset`, `TransactionDirection`, `DashboardAssetGroup` without
+  `Core`); behaviour unchanged.
+- **The send fee card no longer lists sequence, last-ledger, TTL-slot or
+  sequence-number rows for XRP, Stellar, Cardano and TON**
+  (`SendNetworkStep.swift`; core deleted those fields, which nothing wrote).
+- **The validator picker no longer shows APY** (`StakingPositionsView.swift`;
+  core deleted `StakingValidator.apy`).
+- Docs: `OPEN-ITEMS.md` (record-field and type-naming items removed).
+- Total: 32 .swift files changed, +87 −116 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unused-strings.sh`; test functions unchanged at 129.
+
 ## Beta 209: Run source scans in make lint
 
 - **Source scans run in `make lint`** (`Makefile` `SOURCE_SCANS`): unreachable exports, unused strings and
