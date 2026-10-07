@@ -1,5 +1,51 @@
 # Changelog
 
+## Beta 214: Move wallet actions and staking onto wallet page
+
+- **A wallet's page is its home, drawn from core's `WalletActions`**
+  (`WalletFlowViews.swift`, new `WalletActionsViews.swift`)
+  - Send, Receive and this wallet's History start from the page
+    (`beginReceive(walletId:)`, `HistoryListView` for one wallet); the
+    network's own actions are listed one row each with what they do, and the
+    network's limits from the setup summary appear when there are any.
+  - The address opens in the network's explorer (`explorers()` with address
+    templates; Explorer settings show them).
+- **The Staking tab is removed; staking starts from the wallet**
+  (`StakingView.swift` → `WalletStakingView.swift`, `MainTabView.swift`): a
+  wallet on a staking network shows its positions and actions on its page.
+- **Monero's sync moves from Send to the wallet's page**
+  (`MoneroSyncView.swift` `WalletBlockScanView`, `SendFlowViews.swift`).
+- **New wallet actions** (new views under `app/`)
+  - Add this wallet's key to another network (`WalletCopyView`): core reads
+    the sealed secret and runs the target network's import; each target
+    previews its address.
+  - Give a watched wallet its keys (`WalletSetupMethodsView` with `upgrading`,
+    `walletUpgradeMethods`, `beginWalletUpgrade`): the network's phrase or key
+    methods bound to that wallet.
+  - Export keys in the network's formats (`WalletKeyExportView`) and sign or
+    verify a message (`WalletMessageView`), behind Face ID and the wallet
+    password; the app-lock reason `revealSeedPhrase` becomes `secretMaterial`.
+  - Bitcoin family: owned addresses and unspent outputs (`WalletCoinsView`).
+    EVM: token approvals with revoke (`WalletApprovalsView`). Solana: close
+    empty token accounts (`WalletTokenAccountsView`). Sui: merge coin objects
+    (`WalletCoinObjectsView`). NEAR: access keys with deletion of
+    function-call keys (`WalletAccessKeysView`).
+  - Tron resources, XRP and Stellar reserves with account closing, TON
+    contract state, Polkadot/Bittensor balance parts, ICP principal and
+    test-network faucets (`WalletNetworkAccountView`).
+  - The transactions these pages build are signed and broadcast through shared
+    stage sections (`SendArtifactStageSections.swift`).
+- **A Monero send's detail offers its payment proof** (new
+  `MoneroPaymentProofView.swift`, `TransactionDetailView.swift`): transaction,
+  tx key and address, checkable with `check_tx_key`.
+- Docs: `OPEN-ITEMS.md` "Wallet details" (the plan, with its finished items
+  checked; Cardano base addresses and XRP/Stellar destination tags open).
+- Total: 38 .swift files changed (12 new), +2146 −220 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  138.
+
 ## Beta 213: Add TON wallet version choice at import
 
 - **TON imports choose the wallet version** (`ImportDraft.tonWalletVersion`,

@@ -55,3 +55,23 @@ foundation; the rest build on them and need not land together.
   must not reach other devices through Universal Clipboard or stay on the
   pasteboard indefinitely. The create page's copy currently does neither;
   record that change in spectra-core's `docs/BEHAVIOUR-CHANGES.md`.
+
+## Wallet details
+
+The details page shows a total, holdings and an address; everything else is
+a level down under Advanced or elsewhere in the app. Staking is its own tab
+with a wallet picker, and Monero's sync sits inside Send. Make the page the
+wallet's home: what any wallet can do and what its network adds, each with a
+short note on what it does. Core derives the page's actions, and the items
+for each are in spectra-core's `docs/OPEN-ITEMS.md`; Swift renders them
+generically and decides no network-specific action. A watch-only wallet
+lists only what needs no key.
+Customisation stays functional: no colours, icons or other decoration.
+
+- [x] **Start actions from the wallet; delete the Staking tab.** A wallet on
+  a network with a staking adapter shows its positions on its page and starts
+  every staking action there. Delete the Staking tab with its network list
+  and wallet picker (`StakingView`, `ChainStakingDetailView`,
+  `MainAppTab.staking`), so staking has one way in: its wallet. Record the
+  removal in spectra-core's `docs/BEHAVIOUR-CHANGES.md`. Monero's sync and its
+  restore height move from Send to the wallet's page.
