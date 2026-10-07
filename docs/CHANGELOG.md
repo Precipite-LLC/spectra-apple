@@ -1,5 +1,74 @@
 # Changelog
 
+## Beta 212: Choose network first in Add Wallet setup
+
+- **Add Wallet chooses the network first, then how to add it**
+  (`AddWalletEntryView.swift` `WalletSetupMethodsView`,
+  `AllChainsSelectionView.swift`, `SetupFlow.forMethod`,
+  `WalletImportDraft.swift`, `WalletSetupViews.swift`)
+  - Add Wallet is the network picker, with Find Lost Funds above the list; a
+    network's page lists the methods core's `walletSetupDescriptor` offers
+    there (create, phrase, private key, watched addresses, account xpub), each
+    with the formats it accepts (before: a fixed list of five entries, then a
+    chain picker).
+  - Every setup creates one wallet on one network; the multi-chain selection,
+    the chain page and the per-method `SetupFlow`s are gone, and the pages
+    follow from the method.
+  - The phrase grid follows the network's own formats
+    (`SeedPhraseEntry.chain`, `seedPhraseLengths(chain:)`): Monero's 25-word
+    seed and Polyseed, TON's mnemonic, BIP-39 elsewhere; created phrases are
+    in the network's format; new problems are worded (ambiguous language,
+    encrypted or unsupported Polyseed).
+  - The private-key page names the network's expected key format; NEAR's page
+    asks for a named account.
+  - Seed imports pick a per-network derivation profile and account index
+    (before: Standard/Account 1/Account 2 presets for every chain).
+- **The setup shows what it will store and what the wallet will do** (new
+  `WalletAddressPreviewCard.swift`, `WalletSetupSummaryCard.swift`)
+  - Each page previews the address core will store, derived by the same
+    planning as the import and refreshed after typing settles; nothing is sent
+    or stored.
+  - The last page lists the network's capabilities and limits from core
+    (history, token discovery, staking) and the endpoints the first refresh
+    will read, with "Use only my endpoints" before the address is sent
+    anywhere.
+- **Used accounts are found on request** (new `UsedAccountsSheet.swift`;
+  `FundsFinderView.swift`)
+  - A network's page can scan its profiles at the first accounts after naming
+    the endpoints that will receive the addresses; choosing a used account
+    sets the import's profile and account.
+  - A Funds Finder hit opens the single-wallet import prefilled with network,
+    phrase, profile and account (before: the scan ended at the result).
+- **A copied seed phrase stays on this device for a minute** (new
+  `SecretPasteboard.swift` `copySecretToPasteboard`): local-only and expiring,
+  used by the create page and a new Copy button on the wallet's seed sheet.
+- **Monero's restore height is set at import** (`MoneroSyncView.swift`,
+  `MoneroSyncViewModel.swift`): the sync screen no longer asks for it.
+- **Receive warns about a reserve network's first payment**
+  (`ReceiveFlowViews.swift`, `accountReserve`): while an XRP- or Stellar-style
+  account holds nothing, the page states the minimum it must first receive.
+- **The wallet detail names its derivation path by profile and account when
+  core reads it as one** (`WalletFlowViews.swift`, `derivationProfileOfPath`;
+  before: by the network's name).
+- Tests: 15 new, 7 removed
+  - Setup methods 9: a network offering a method it cannot do or no phrase; a
+    method walking another's pages; the commit missing the profile, account or
+    method's data; the preview deriving from an incomplete secret or carrying
+    the password; a named account asked on the wrong network; creation on more
+    than one network; a restore height asked outside a restored Monero wallet;
+    a cleared form still on a network (replace four multi-chain offer tests).
+  - Seed formats 2: the grid or a created phrase not in the network's format.
+  - Pasteboard 1: a copied secret not reading back as text.
+  - Copy and refusals 3: watch-page and edit-page titles; a private key on a
+    chain without key derivation refused in English (replace the two-chain
+    tests).
+- Docs: `OPEN-ITEMS.md` "Single-wallet setup" (the plan, with its finished
+  items checked; TON W5 open).
+- Total: 39 .swift files changed (5 new), +1371 −752 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 130 → 138.
+
 ## Beta 211: Split AppState domains into observable objects
 
 - **`AppState`'s domains are their own observable objects** (new
