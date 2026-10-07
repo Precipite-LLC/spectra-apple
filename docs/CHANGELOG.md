@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 213: Add TON wallet version choice at import
+
+- **TON imports choose the wallet version** (`ImportDraft.tonWalletVersion`,
+  `WalletSecretStep.swift`, `CoreModels.swift` `TonWalletVersion`): a
+  segmented W5/v4R2 picker on TON's phrase and key pages, W5 by default, sent
+  with the commit when core's setup option asks for it; the used-accounts scan
+  sets the version it found used, and the wallet detail names its version.
+- **Addresses in the setup preview wrap without layout hyphens and are not
+  selectable** (`WalletAddressPreviewCard.swift`; `breakableAnywhere` moved to
+  `SpectraLayout.swift`).
+- **`make test-ios` runs with `-collect-test-diagnostics never`**
+  (`Makefile`).
+- Total: 8 .swift files changed, +87 −32 lines; data and config files:
+  `Makefile`, `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  138.
+
 ## Beta 212: Choose network first in Add Wallet setup
 
 - **Add Wallet chooses the network first, then how to add it**
