@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 216: Add XRP destination tag and Stellar send memo
+
+- **Sends carry an XRP destination tag or a Stellar memo** (new
+  `SendPaymentMemoField.swift`; `SendFlowState.swift`,
+  `SendPrimarySectionsView.swift`, `SendStagesView.swift`,
+  `SendTransferPartiesView.swift`)
+  - The composer offers the kinds core's `paymentMemoKinds(chain:)` names
+    (destination tag, text memo, ID memo); the value goes to core with the
+    send and shows on the review; choosing another holding clears it.
+  - Closing an XRP or Stellar account into another takes one too
+    (`WalletNetworkAccountView.swift`).
+- **A NEAR token send that registers its recipient says so**
+  (`SendStagesView.swift`, `SendFlowState+Execution.swift`): the review shows
+  the registration deposit, and the signing confirmation states it.
+- Tests: 2 new
+  - Payment memo 1: a memo offered where core names no kind, or kept after the
+    holding changes.
+  - Recipient registration 1: a NEAR registration deposit not confirmed before
+    signing.
+- Total: 12 .swift files changed (2 new), +172 −12 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 140 → 142.
+
 ## Beta 215: Add shielded funds, NFTs and trust lines views
 
 - **Private funds on Zcash and Litecoin** (new
