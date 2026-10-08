@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 217: Add NEAR storage refunds and Cardano stake address
+
+- **NEAR token storage deposits can be refunded** (new
+  `WalletTokenStorageView.swift`, Token Storage action): lists the token
+  contracts holding a deposit the account can have back and unregisters one
+  through the send stages; history names Refund Token Storage.
+- **A Cardano wallet's network page shows its stake address**
+  (`WalletNetworkAccountView.swift`): stake address, rewards, delegated pool and
+  voting delegation, with a notice when the stake key is not registered.
+- Total: 5 .swift files changed (1 new), +157 −5 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  142.
+
 ## Beta 216: Add XRP destination tag and Stellar send memo
 
 - **Sends carry an XRP destination tag or a Stellar memo** (new
