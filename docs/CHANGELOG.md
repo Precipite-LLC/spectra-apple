@@ -1,5 +1,41 @@
 # Changelog
 
+## Beta 215: Add shielded funds, NFTs and trust lines views
+
+- **Private funds on Zcash and Litecoin** (new
+  `WalletShieldedFundsView.swift`, `WalletMwebFundsView.swift`,
+  `ScanRun.swift`)
+  - A Zcash wallet's page scans its shielded pools through lightwalletd from
+    the restore height, shows its unified address, shields transparent funds
+    and pays from the shielded pool; history names Shield.
+  - A Litecoin wallet's page does the same for MWEB (scan, stealth address,
+    peg-in, payment).
+  - Scans run one core batch at a time and resume where a cancelled run
+    stopped.
+  - A restored scanning wallet asks for a restore height (before: Monero
+    only).
+- **EVM NFTs** (new `WalletNftsView.swift`): an EVM wallet lists its ERC-721
+  and ERC-1155 tokens from Blockscout and sends one through the send stages;
+  token images are not loaded.
+- **XRP and Stellar trust lines** (new `WalletTrustLinesView.swift`): list the
+  wallet's issued assets, trust another asset and remove an empty line;
+  history names Trust Asset and Remove Trust Line.
+- **A token's transfer terms are confirmed before signing**
+  (`SendStagesView.swift`, `SendFlowState+Execution.swift`,
+  `AssetTransferTerms`): the review shows a Token-2022 fee and what the
+  recipient receives, the ADA a Cardano native asset carries, and a
+  transfer-hook program; the signing confirmation repeats them.
+- **Custom tokens use the network's identifier prompt and its fixed decimals
+  where the protocol sets them** (`AddCustomTokenView.swift`).
+- Tests: 3 new, 1 removed
+  - Transfer terms 2: a token fee or carried ADA not confirmed before signing.
+  - Restore height 1: a restore height asked outside a restored scanning
+    wallet (replaces the Monero-only test).
+- Total: 19 .swift files changed (5 new), +1046 −19 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 138 → 140.
+
 ## Beta 214: Move wallet actions and staking onto wallet page
 
 - **A wallet's page is its home, drawn from core's `WalletActions`**
