@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 219: Fix crash when closing a wallet form
+
+- **Closing a wallet form no longer crashes on a created phrase**
+  (`WalletImportSession.swift`, `WalletSecretStep.swift`): each form gets a new
+  draft and the closing pages keep theirs (before: the draft was cleared in
+  place, emptying the phrase under its grid during the pop transition); the
+  phrase and backup cells draw the word they were given rather than an index
+  into the list.
+- Tests: 1 new
+  - Import session 1: dismissal clearing the draft a closing page still shows,
+    or the next form inheriting it.
+- Total: 3 .swift files changed, +29 −6 lines; data and config files: none;
+  test functions 142 → 143.
+
 ## Beta 218: Add watch and import methods and a multisig page
 
 - **New watch and import methods** (`WalletImportDraft.swift`,
