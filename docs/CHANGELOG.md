@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 218: Add watch and import methods and a multisig page
+
+- **New watch and import methods** (`WalletImportDraft.swift`,
+  `SetupFlow.swift`, `WalletSetupViews.swift`, `AddWalletEntryView.swift`,
+  `WalletSecretStep.swift`)
+  - Watch with View Key: a Monero wallet's primary address and private view
+    key, with a restore height; the sync screen notes that a view key does not
+    see spends.
+  - Watch Multisig takes the network's own policy format
+    (`watchMultisig(policy:)`): a `sortedmulti` descriptor, Sui's weighted
+    public keys, Aptos's MultiKey, a Cardano native script or a Substrate
+    threshold with signatories; the field's prompt comes from core's setup
+    descriptor.
+  - Substrate phrase imports take an optional junction path (`//hard`,
+    `/soft`).
+  - The account public-key field's prompt lists the network's prefixes from
+    core (`Chain.accountKeyPrefixes`; before: xpub/ypub/zpub).
+  - The restore-height card is shared (new `RestoreHeightCard.swift`).
+- **Multisig on every network that has one, from the wallet's page** (new
+  `WalletMultisigView.swift`): the page shows the account's address, signers
+  with weights and thresholds, and what else can move or block its funds;
+  sessions are built, read from another signer, signed, handed on and
+  submitted once enough have signed. Core decides who may sign and how a
+  session reaches the network.
+- Total: 20 .swift files changed (2 new), +572 −43 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  142.
+
 ## Beta 217: Add NEAR storage refunds and Cardano stake address
 
 - **NEAR token storage deposits can be refunded** (new
