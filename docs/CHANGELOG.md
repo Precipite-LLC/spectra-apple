@@ -1,5 +1,31 @@
 # Changelog
 
+## Beta 222: Keep seed reveal answered during Face ID
+
+- **A seed reveal answered during Face ID shows on return**
+  (`SeedPhraseRevealState.swift`): an inactive scene is not one the app left,
+  so a phrase or error that arrives while the authentication sheet is up waits
+  and is shown when the scene is active again (before: it was dropped); going
+  to the background still drops it.
+- **A custom token names its standard where the network has several**
+  (`AddCustomTokenView.swift`, `TokenPreferencesState.addCustom(standard:)`):
+  the form picks from the network's `tokenStandards` (Tron's TRC-10 and
+  TRC-20, Aptos's coin type and fungible asset), each with its own identifier
+  prompt; core refuses a missing or unsupported standard in words.
+- **Reset Wallet opens as a page pushed from its Settings row**
+  (`ResetWalletWarningView.swift`, `SettingsViews.swift`; before: a sheet with
+  a Cancel button).
+- Tests: 5 new, 1 removed
+  - Seed reveal 4: a phrase or error during Face ID lost or shown while
+    inactive; a waiting answer shown after the background; a removed wallet's
+    phrase shown (replaces the hidden-scene test).
+  - Custom tokens 1: a Tron token added without a standard, or a TRC-10 ID
+    stored as TRC-20.
+- Total: 8 .swift files changed, +204 −84 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 150 → 154.
+
 ## Beta 221: Show logo at launch until store loads
 
 - **Launch shows the logo until core has read the store**
