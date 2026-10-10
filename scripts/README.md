@@ -39,7 +39,7 @@ review these candidates manually even when the scan passes.
 
 | File | Purpose |
 |---|---|
-| `export-swift-icons.sh` | Converts and synchronizes `icons/appicon/` and core's icon sources, in the checkout `SPECTRA` names, into the Xcode asset catalog, rendering app icons as PNGs. |
+| `export-swift-icons.sh` | Converts and synchronizes `icons/appicon/` and core's `icons/crypto/`, in the checkout `SPECTRA` names, into the Xcode asset catalog, rendering app icons as PNGs. |
 
 After editing icon sources, run:
 

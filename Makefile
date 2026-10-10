@@ -49,4 +49,4 @@ iosr:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Release -destination "$(IOS_SIM_DEST)" build
 
 clean:
-	rm -rf build/ app/generated/
+	rm -rf app/generated/

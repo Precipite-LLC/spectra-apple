@@ -48,7 +48,8 @@ in; never hand-edit `app/generated/` — change the Rust API and rebuild.
 
 ### Verification
 
-Two targets gate a change, and `make verify` runs both:
+Two targets gate a change, and `make verify` runs both; `make check-ui`
+is a separate check run by hand:
 
 ```sh
 make verify

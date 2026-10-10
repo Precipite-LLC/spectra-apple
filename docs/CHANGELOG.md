@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 223: Log failures only and remove unused code
+
+- **The app's log lines are failures only**
+  (`DiagnosticsState.appendOperationalLog`,
+  `AppState+OperationalTelemetry.swift`, `LogsView.swift`): the level, wallet
+  id, transaction hash and metadata arguments are gone; every line Swift
+  writes is an error, and core logs the rest. The logs view no longer shows or
+  searches by wallet.
+- **Unused code removed** (`Chain.isTestnet`, `TransactionRecord.statusText`,
+  `ImportDraft.isWatchOnlyMode`, the fee-with-fiat formatter,
+  `DiagnosticsState.reset`, the `ContentView` preview, the `xxl` spacing step,
+  several unused view parameters); `Date.appFormatted` takes only a time
+  style.
+- **The icon export syncs only the crypto group**
+  (`scripts/export-swift-icons.sh`; the fiat group is gone).
+- **The app-icon export skips a PNG newer than its SVG**
+  (`scripts/export-swift-icons.sh`; before: an MD5 sentinel).
+- Docs: `OPEN-ITEMS.md` (finished "Single-wallet setup" and "Wallet details"
+  items deleted, 67 lines); `AGENTS.md` (crypto icons only; no generator
+  patch); `README.md` (`check-ui` by hand); `IOS-UI.md`; `scripts/README.md`.
+- Total: 36 .swift files changed, +65 −123 lines; data and config files:
+  `resources/strings/` (3), `scripts/` (2), `.gitignore`, `Makefile`; test
+  functions unchanged at 154.
+
 ## Beta 222: Keep seed reveal answered during Face ID
 
 - **A seed reveal answered during Face ID shows on return**

@@ -7,5 +7,8 @@ xcuserdata/
 *.xcodeproj/xcuserdata/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 
+# Python bytecode
+__pycache__/
+
 # UniFFI-generated Swift bindings (regenerated from the Rust core)
 app/generated/

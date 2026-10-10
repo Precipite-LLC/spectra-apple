@@ -72,8 +72,8 @@ including `ethereumTestNetworksExposeExpectedContextsAndEndpoints`.
 
 - Check APIs, syntax and generated bindings against **UniFFI 0.31 and Swift 6**
   before changing FFI or Swift code. See core's `docs/FFI-BOUNDARY.md`.
-- Never hand-edit `app/generated/`. Change the Rust API or generator patch
-  and regenerate the bindings.
+- Never hand-edit `app/generated/`. Change the Rust API and regenerate the
+  bindings.
 - [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
 - The app targets **iOS 26** (the deployment target in the Xcode project) in
