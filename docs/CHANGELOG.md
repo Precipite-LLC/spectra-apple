@@ -1,5 +1,30 @@
 # Changelog
 
+## Beta 221: Show logo at launch until store loads
+
+- **Launch shows the logo until core has read the store**
+  (`AppState.storeStatus`, new `StoreStatus` in `AppStateTypes.swift`,
+  `ContentView.swift` `SpectraLogoScreen`): the tabs are drawn only once core
+  answers, with the wallets already read (before: Home showed the no-wallet
+  welcome first, then the wallets or the unreadable cover). A store that fails
+  to open for another reason is logged and opens; only unreadable data gets
+  the discard cover, and a discarded store starts again from the launch
+  screen.
+- **Receive lists wallets as Home does** (`ReceiveFlowViews.swift`,
+  `WalletFlowViews.swift`, new `FlowPageHeading.swift` from
+  `SendFlowPageHeading`): network, holdings and watch-only state on each row
+  under "Choose a wallet to receive into"; watching is said on the network
+  line.
+- **A wallet's page closes when the wallet is deleted under it**
+  (`DashboardViews.swift`).
+- Tests: 2 new
+  - Store status 2: a readable store opening without its wallets or through
+    the welcome; unreadable data not recognised as such.
+- Total: 11 .swift files changed (2 new), +185 −120 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 148 → 150.
+
 ## Beta 220: Apply app-wide UI rules across screens
 
 - **App-wide UI rules, applied across the screens** (`IOS-UI.md`; new
