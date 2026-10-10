@@ -39,6 +39,48 @@ Official references:
   label padded by `spectraRowPadding()` — never a card per row. A card of cards
   is glass on glass, and a column of cards spends a card's padding and gap on
   every row. A selectable list marks the choice with a trailing checkmark.
+  The group's header is a title or a view of the caller's (Home's page
+  switch); its footer sits inside the card, under the rows — a loading row,
+  an empty state or an action on the whole list. Fixed rows rather than data,
+  such as the settings tab's, are a `SpectraRowSection`: each subview a row,
+  and an explanatory footer under the card.
+- **Empty states:** `SpectraEmptyStateCard` between cards on a glass page;
+  `SpectraEmptyStateContent`, the same words without a surface, inside a card
+  or a `Form` row; `ContentUnavailableView` for an empty search or a whole
+  empty screen. A wallet tool page's list says its states with
+  `WalletToolLoadingSection`, `WalletToolErrorSection` and
+  `WalletToolEmptySection`.
+- **Flows:** a flow's primary action rides the bottom edge in
+  `.safeAreaBar(edge: .bottom)` holding a `SpectraBottomActionBar`, which draws
+  no background or divider of its own; the content scrolls under it and the
+  bar rises with the keyboard. A flow hides the tab bar with
+  `.toolbar(.hidden, for: .tabBar)`, and Back in a multi-step flow is a step
+  back, never the whole flow.
+- **Secrets:** a recovery phrase or a private key on screen sits behind
+  `.secretShield()` and marks its text `.privacySensitive()`: blurred while
+  the screen is captured, with a warning after a screenshot. A seed word is
+  typed in a `SecretWordField`, which turns off every keyboard aid that reads
+  or learns what is typed.
+- **Balances:** every amount and value a person can hide goes through
+  `BalanceText`, which masks it and tells VoiceOver it is hidden. Prices are
+  not balances and are never masked.
+- **Addresses:** a recipient field is an `AddressEntryRow` — typed, pasted,
+  scanned (read by core against the network) or picked from the contacts —
+  on every page that asks for one. A tool sheet that sends closes with
+  `sendSheetDismissal`: Cancel until a node has accepted, then Done.
+- **Disclosures:** every `DisclosureGroup` takes `.disclosureGroupStyle(.spectra)`:
+  the label with a turning chevron, and what it reveals at full width. The
+  system style insets the content and lays a square plate behind a card.
+- **Keyboard:** a page whose action bar rides on the keyboard marks the card
+  holding its field `.keyboardAnchor()` and its scroll content
+  `.scrollsToKeyboardAnchor(proxy)`, so the bar never covers what sits under
+  the field being typed in.
+- **Hashes and payloads:** shown with `breakableAnywhere`, so a wrap never adds
+  a hyphen that is not in the value, and copied whole from a `CopyButton`.
+- **Dates and numbers:** format them in `AppLocalization.locale` —
+  `Date.appFormatted(date:time:)`, or `.locale(AppLocalization.locale)` on a
+  format style — never the system locale, which need not be the language of
+  the words around them.
 - **Glass variant:** Always `.regular`. Apple's other variant, `.clear`, is for
   components floating over photos or video, and over bright content it needs a
   35% dark dimming layer beneath it to stay legible. Spectra has no media
@@ -116,7 +158,15 @@ or draws glass in a shape only a surface inside a card has — `Radius.inner`,
 Shared values and helpers live in:
 
 - [`SpectraLayout`, `spectraCardFill`, `spectraElevatedFill`, `spectraInsetFill` and `spectraRowPadding`](../app/Components/SpectraLayout.swift)
-- [`SpectraRowGroup`](../app/Components/SpectraRowGroup.swift)
+- [`SpectraRowGroup` and `SpectraRowSection`](../app/Components/SpectraRowGroup.swift)
+- [`SpectraEmptyStateCard` and `SpectraEmptyStateContent`](../app/Components/ViewExtensions.swift)
+- [`AddressEntryRow`](../app/Components/AddressEntryRow.swift)
+- [`SpectraDisclosureStyle`](../app/Components/SpectraDisclosureStyle.swift) and
+  [`keyboardAnchor`](../app/Components/KeyboardAnchor.swift)
+- [`SendCostRows` and `SendSummaryRow`](../app/Send/SendCostRows.swift)
+- [`BalanceText`](../app/Components/BalanceText.swift), [`CopyButton`](../app/Components/CopyButton.swift),
+  [`secretShield`](../app/Components/SecretShield.swift) and
+  [`SecretWordField`](../app/Components/SecretWordField.swift)
 - [`spectraInputFieldStyle` and `spectraDetailCard`](../app/Components/ViewExtensions.swift)
 
 ## Examples in the app
@@ -125,9 +175,13 @@ Shared values and helpers live in:
   hero cards and asset detail rows.
 - [ReceiveFlowViews.swift](../app/Receive/ReceiveFlowViews.swift): business detail layout.
 - [ChainWikiViews.swift](../app/Wiki/ChainWikiViews.swift): compact interactive cards.
-- [StakingView.swift](../app/Staking/StakingView.swift) and
+- [HistoryView.swift](../app/History/HistoryView.swift) and
   [AddWalletEntryView.swift](../app/Wallets/AddWalletEntryView.swift): lists as
   `SpectraRowGroup` rows.
+- [SettingsViews.swift](../app/Settings/SettingsViews.swift): a top-level tab
+  of `SpectraRowSection` cards.
+- [SendFlowViews.swift](../app/Send/SendFlowViews.swift): a flow with its
+  action bar in `safeAreaBar`.
 
 Pages use `spectraScreenPadding()` with `sectionSpacing` between cards, and
 card content has `cardPadding`. Detail navigation titles are inline.
@@ -151,5 +205,7 @@ Detailed amounts may show the supported precision. Native formatters own locale,
 separators and trailing zeros; core continues to validate exact typed amounts.
 
 Core supplies portfolio/wallet valuation and completeness. A missing quote or
-currency rate is unavailable, displayed as “—”; partial totals must show their
-missing-price count. Never replace an unavailable value with zero.
+currency rate is unavailable, displayed as “—”. A total that leaves an unpriced
+holding out shows its figure alone, since that holding's own row already shows
+“—”, and a total no balance read has reached yet shows as loading. Never
+replace an unavailable value with zero.

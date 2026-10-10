@@ -1,5 +1,96 @@
 # Changelog
 
+## Beta 220: Apply app-wide UI rules across screens
+
+- **App-wide UI rules, applied across the screens** (`IOS-UI.md`; new
+  `SecretShield.swift`, `SecretWordField.swift`, `BalanceText.swift`,
+  `AddressEntryRow.swift` (from `SendAddressInput.swift`, now
+  `AddressInput.swift`), `CopyButton.swift`, `KeyboardAnchor.swift`,
+  `SpectraDisclosureStyle.swift`, `SendCostRows.swift`,
+  `WalletToolSections.swift`, `DeviceBiometry.swift`)
+  - A phrase or key on screen is blurred while the screen is recorded or
+    shared, and a screenshot is answered with a warning; seed words are typed
+    in a field with every keyboard aid off.
+  - Every hideable amount goes through `BalanceText`, which masks it and tells
+    VoiceOver; prices are never masked.
+  - Every recipient field is an `AddressEntryRow`: typed, pasted, scanned
+    (read by core against the network, so a payment URI yields its address and
+    another network's code is refused) or picked from contacts.
+  - Flows put their primary action in a bottom bar that rides the keyboard
+    over the content, hide the tab bar, and step back one page at a time; tool
+    sheets that send close with Cancel until a node accepted, then Done.
+  - Hashes and payloads wrap without hyphens and copy whole; dates and numbers
+    are formatted in the app's language.
+  - Wallet tool pages share loading, error and empty sections; the unlock
+    button names the device's biometry.
+- **Home** (`DashboardViews.swift`, `AppState+Dashboard.swift`)
+  - Rows worth less than core's small-balance threshold fold behind one row
+    (new "Hide small balances" preference, on by default).
+  - A total with no balance read yet shows as loading, and one that leaves
+    wallets or unpriced assets out says so under the figure.
+  - Notices open where they are fixed (retry, endpoints) or can be dismissed.
+  - An asset's page shows its value, where it is held, Send/Receive from
+    wallets that can, and where it lives.
+- **History** (`HistoryView.swift`, `MainTabView.swift`)
+  - Rows older than yesterday are grouped by month (before: one "Older"
+    group).
+  - Each row names what the transaction did (a stake reads as a stake).
+  - Search runs after typing pauses and keeps old rows dimmed until the answer
+    lands.
+  - The filter button shows when a filter is on and offers Clear Filters.
+  - Speed Up and Cancel open the composer over the transaction.
+  - The History tab badges sends still waiting on their network, and the tab
+    bar minimizes on scroll.
+- **Receive** (`ReceiveFlowViews.swift`)
+  - A payment request takes an amount in the network's coin and a memo where
+    the network takes one, encoded by core's payment code.
+  - The address shows in core's display form (checksummed EVM case).
+  - Sharing sends the text with the QR image.
+  - A watched address carries a warning.
+- **Send** (`SendFlowViews.swift`, `SendPrimarySectionsView.swift`,
+  `SendFlowState+Preview.swift`, `SendStagesView.swift`)
+  - Fee overrides start from the quote's own terms, and an unparsed override
+    asks for no quote.
+  - A failed quote is shown apart from build and broadcast errors, and nothing
+    builds without a fee.
+  - Core's recipient warnings (never sent to, no history) show before the
+    build.
+  - The signing confirmation states the reviewed network fee.
+  - The composer is pushed on the tab it was opened from.
+- **Funds Finder imports every found account at once**
+  (`FundsFinderView.swift`, `AppState.importWallets`): one optional password,
+  each import in turn with core's answer; importing one account opens over the
+  results, which stay for the next.
+- **An unreadable store has a recovery screen** (`ContentView.swift`
+  `UnreadableStoreCard`, `discardUnreadableStore`): after authentication the
+  store and its wallets' secrets are discarded and the app starts on an empty
+  one.
+- **Settings** (`SettingsViews.swift`)
+  - Glass cards grouped by what the user looks after, with the display
+    currency chosen in place.
+  - The send-confirmation switch and the Report a Problem link sit on the tab
+    itself; the Advanced, Pricing and Report a Problem pages are deleted
+    (`AdvancedSettingsView.swift`, `PricingSettingsView.swift`,
+    `ReportProblemView.swift`).
+- **The Face ID and photo-library usage descriptions are reworded**
+  (`Info.plist`).
+- Tests: 6 new, 1 removed
+  - Send 4: an override starting blank or losing what was typed; an unparsed
+    override asking for a quote; the signing summary without the reviewed fee;
+    an accepted submission offered a retry (replaces the inspect-or-retry
+    test).
+  - Seed entry 1: several words in one slot not filling the slots after it.
+  - Staking 1: a failed build dropping the password or showing the error away
+    from the form.
+- Docs: `IOS-UI.md` (row groups and sections, empty states, flows, secrets,
+  balances, addresses, disclosures, keyboard, hashes, dates and numbers,
+  unavailable totals).
+- Total: 114 .swift files changed (10 new, 3 deleted), +4159 −2018 lines; data
+  and config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`, `app/Info.plist`; test
+  functions 143 → 148.
+
 ## Beta 219: Fix crash when closing a wallet form
 
 - **Closing a wallet form no longer crashes on a created phrase**
