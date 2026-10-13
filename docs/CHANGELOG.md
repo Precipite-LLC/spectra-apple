@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 227: Keep glass on tall cards; fold hidden holdings
+
+- **A card taller than the GPU texture limit keeps its glass**
+  (`SpectraLayout.swift` `CardGlass`): inside a scroll view the glass is at
+  most twice the viewport's height and slides along the card as it scrolls
+  (before: a card past about 2,700pt, such as Add Wallet's chain list, lost
+  its glass).
+- **A wallet's holdings are a row group whose hidden holdings fold under a
+  footer button** (`WalletFlowViews.swift`; before: a card with the hidden
+  holdings in a disclosure group).
+- Total: 2 .swift files changed, +97 −43 lines; test functions
+  unchanged at 154.
+
 ## Beta 226: Remove unused wiki lookups and transaction count
 
 - **`BEHAVIOUR-CHANGES.md` is no longer referenced** (`AGENTS.md` drops the
