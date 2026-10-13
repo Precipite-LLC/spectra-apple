@@ -21,9 +21,6 @@ the code as it should be disagree, write the second and delete the first.
 
 What it does not license:
 
-- **Silence.** Record each behaviour change in core's
-  `docs/BEHAVIOUR-CHANGES.md` with before/after, rationale and the
-  verification run.
 - **Guessing at the safe side.** For funds, keys and addresses, refuse early,
   validate before storing and derive rather than trust caller input.
 - **Dropping scope quietly.** Removing a feature is a decision stated in the

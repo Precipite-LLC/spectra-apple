@@ -30,7 +30,6 @@ the app renders its results and forwards user intent.
 - [AGENTS.md](AGENTS.md): the rules for working in this repository, Rule 0
   first. Read first.
 - [Open items](docs/OPEN-ITEMS.md): remaining work and known limitations.
-- Core's `docs/BEHAVIOUR-CHANGES.md`: what changed on purpose, and why.
 - Core's `docs/ARCHITECTURE.md`: design decisions and ownership boundaries.
 - Core's `docs/FFI-BOUNDARY.md`: UniFFI 0.31 and Swift 6 integration.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules.

@@ -1,7 +1,7 @@
 # Scripts
 
-This directory contains build and verification tools. Use the
-Makefile for routine work:
+This directory contains build and source-check tools. Use the Makefile for
+routine work:
 
 ```sh
 make verify       # Source scans and iOS simulator tests

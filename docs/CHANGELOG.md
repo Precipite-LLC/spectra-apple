@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 226: Remove unused wiki lookups and transaction count
+
+- **`BEHAVIOUR-CHANGES.md` is no longer referenced** (`AGENTS.md` drops the
+  rule to record each behaviour change there; `README.md`, `OPEN-ITEMS.md`).
+- **Unused code is removed** (`CoreReferenceTables.swift`, `AppState.swift`,
+  `WalletDerivationOptionsView.swift`): the wiki lookup dictionaries,
+  `AppState.transactionCount`, and the store `WalletDerivationOptionsView`
+  took.
+- Docs: `AGENTS.md`; `README.md`; `OPEN-ITEMS.md`.
+- Total: 7 .swift files changed, +7 −23 lines; data and config files: none;
+  test functions unchanged at 154.
+
 ## Beta 225: Show wallet breakdown on asset page
 
 - **An asset's page shows a wallet breakdown instead of where the coin lives**
