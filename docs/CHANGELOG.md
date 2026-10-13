@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 225: Show wallet breakdown on asset page
+
+- **An asset's page shows a wallet breakdown instead of where the coin lives**
+  (`DashboardViews.swift` `AssetWalletBreakdownCard`; `AssetPlacesCard.swift`
+  deleted): for a known token an info button opens its Known Tokens detail.
+- Docs: `AGENTS.md` (Git: "Do not git commit or push unless I said so"
+  replaces the longer rule).
+- Total: 5 .swift files changed (1 deleted), +84 −148 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 223: Log failures only and remove unused code
 
 - **The app's log lines are failures only**
