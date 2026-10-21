@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 228: Read send preview as one record
+
+- **A send preview is one record** (`SendNetworkStep.swift`,
+  `SendFlowState.swift`, `AppState+SendFlow.swift`, `CoreModels.swift`)
+  - Core's `SendPreview` carries the fee, spendable balance, maximum and its
+    `terms` (EVM fee terms, UTXO inputs and change, or flat) in place of a
+    per-chain enum plus `SendPreviewDetails`.
+  - The fee card no longer lists Monero's priority, Sui's gas budget and
+    reference price, or Aptos's gas amount and unit price.
+- Total: 8 .swift files changed, +44 −71 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 227: Keep glass on tall cards; fold hidden holdings
 
 - **A card taller than the GPU texture limit keeps its glass**
