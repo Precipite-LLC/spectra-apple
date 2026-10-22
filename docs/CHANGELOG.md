@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 229: Remove string for a retired node message
+
+- **The string for core's removed "node returned no transaction identifier"
+  message is deleted** (`resources/strings/`).
+- Total: no .swift files changed; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 228: Read send preview as one record
 
 - **A send preview is one record** (`SendNetworkStep.swift`,
