@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 231: Read the chain catalog once; rename view models to state
+
+- **One file and two types are renamed**: `SendPreviewTypes.swift` becomes
+  `SendPreviewStore.swift`, `StakingViewModel` `StakingState`,
+  `MoneroSyncViewModel` `MoneroSyncState`. Behaviour unchanged.
+- **`Chain` reads core's `listAllChains()` catalog once**
+  (`Chain+Registry.swift`; before: `chainIdentities()` joined with it) and
+  gains `faucetURL`; `ChainTypes.swift` deleted.
+- **`make test-ios` uses the first available iPhone simulator unless one is
+  named** (`Makefile` `IOS_TEST_DEST`; before: iPhone 17 Pro).
+- **The Rust build compiles core itself as the static library**
+  (`scripts/build-ios.sh`, `scripts/unused-strings.sh`; before: the `ffi`
+  crate).
+- Docs: `OPEN-ITEMS.md` "Technical debt" (iOS app).
+- Total: 29 .swift files changed (1 deleted), +97 −124 lines; data and config
+  files: `scripts/` (3), `Makefile`; test functions unchanged at 154.
+
 ## Beta 230: Correct Aptos and NEAR staking copy
 
 - **Staking copy follows core's corrected figures** (`resources/strings/`)

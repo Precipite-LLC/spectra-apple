@@ -224,7 +224,7 @@ private struct MwebTransactionView: View {
 
     private func review() async {
         let recipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-        let amount = amount.trimmingCharacters(in: .whitespaces)
+        let amount = AmountPresentation.canonicalDecimalInput(amount)
         await session.load(
             operation: .build,
             prepare: {

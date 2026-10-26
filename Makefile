@@ -3,7 +3,8 @@ SHELL := /bin/bash
 XCODE_PROJECT := Spectra.xcodeproj
 XCODE_SCHEME ?= Spectra
 IOS_SIM_DEST ?= generic/platform=iOS Simulator
-IOS_TEST_DEST ?= platform=iOS Simulator,name=iPhone 17 Pro
+# The first available iPhone simulator, unless one is named.
+IOS_TEST_DEST ?= platform=iOS Simulator,name=$(shell xcrun simctl list --json devices available | python3 -c "import json, sys; print(next(d['name'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')))")
 # Optional isolation when another task is building the same Xcode project.
 IOS_TEST_DERIVED_DATA ?=
 

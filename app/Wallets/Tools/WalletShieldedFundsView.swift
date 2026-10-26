@@ -248,7 +248,7 @@ private struct ShieldedTransactionView: View {
 
     private func review() async {
         let recipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-        let amount = amount.trimmingCharacters(in: .whitespaces)
+        let amount = AmountPresentation.canonicalDecimalInput(amount)
         let memo = memo.trimmingCharacters(in: .whitespacesAndNewlines)
         await session.load(
             operation: .build,

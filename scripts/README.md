@@ -12,7 +12,7 @@ make check-ui     # UI design tokens
 
 | File | Purpose |
 |---|---|
-| `build-ios.sh` | Run by the Xcode “Build Rust Core” phase: compiles core's Rust library, from the checkout `SPECTRA` names, for the device or the arm64 simulator and generates the Swift bindings from it. |
+| `build-ios.sh` | Run by the Xcode “Build Rust Core” phase: compiles core, from the checkout `SPECTRA` names, as a static library for the device or the arm64 simulator and generates the Swift bindings from it. |
 | `ios-rust-build-env.sh` | Sourced by build scripts to set a consistent minimum iOS version and clear incompatible iOS build caches when that version changes. |
 
 ## Code and resource checks

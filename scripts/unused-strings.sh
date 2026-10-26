@@ -36,7 +36,7 @@ DOTTED = re.compile(r'^[a-zA-Z_]+[._][a-zA-Z0-9_.-]+$')
 # splitting as the public-function scan, so `mod tests;` in the middle of a
 # source file does not hide the production items that follow it.
 paths = [p for suffix, roots in (
-             ('.swift', ('app', 'extensions', 'tests')), ('.rs', (CORE / 'core', CORE / 'cli', CORE / 'ffi')),
+             ('.swift', ('app', 'extensions', 'tests')), ('.rs', (CORE / 'core', CORE / 'cli')),
              ('.json', ('resources',)), ('.toml', (CORE / 'core/data',)))
          for root in roots for p in hand_written(root, suffix)
          if not p.name.startswith('RuntimeStrings.')]
