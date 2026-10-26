@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 236: Remove strings for three retired core messages
+
+- **The strings for three core messages the "one fact, two readers" work
+  retired are removed** (`resources/strings/`).
+- Total: no .swift files changed; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 235: Use core TokenStandard enum for token standards
 
 - **Token standards are core's `TokenStandard` enum** (`RegistryModels.swift`
