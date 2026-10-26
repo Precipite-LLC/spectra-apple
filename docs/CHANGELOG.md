@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 233: Remove strings for two retired core messages
+
+- **The strings for two core messages the network-identity work retired are
+  removed** (`resources/strings/`: "Missing confirmed nonce", "The Aptos
+  endpoint is on another network.").
+- Total: no .swift files changed; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 231: Read the chain catalog once; rename view models to state
 
 - **One file and two types are renamed**: `SendPreviewTypes.swift` becomes
