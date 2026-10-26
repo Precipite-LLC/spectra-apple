@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta 235: Use core TokenStandard enum for token standards
+
+- **Token standards are core's `TokenStandard` enum** (`RegistryModels.swift`
+  `TokenStandard.name`, `AssetHolding.standardLabel`;
+  `AddCustomTokenView.swift`, `TokenPreferencesState.swift`,
+  `SettingsTokenComponents.swift`, `TokenRegistrySettingsView.swift`,
+  `DashboardViews.swift`, `WalletFlowViews.swift`)
+  - Names come from core's `tokenStandardName`.
+  - A native coin's label is the localized "Native" (before: core's "Native"
+    string).
+- Total: 12 .swift files changed, +29 −19 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 233: Remove strings for two retired core messages
 
 - **The strings for two core messages the network-identity work retired are
