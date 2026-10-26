@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 230: Correct Aptos and NEAR staking copy
+
+- **Staking copy follows core's corrected figures** (`resources/strings/`)
+  - Aptos's lockup cycle is about 14 days (before: ~30).
+  - NEAR's 4-epoch unbonding takes about 1–1.5 days (before: ~52h).
+- Total: no .swift files changed; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 229: Remove string for a retired node message
 
 - **The string for core's removed "node returned no transaction identifier"
