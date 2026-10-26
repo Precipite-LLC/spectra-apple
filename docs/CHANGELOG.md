@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 237: Replace bindings only when their text changes
+
+- **Regenerated bindings replace a file only when its text changed**
+  (`scripts/build-ios.sh`): generation writes to a scratch directory and copies
+  over `app/generated/` file by file, so a core edit that leaves the FFI
+  unchanged does not recompile the whole app.
+- Docs: `scripts/README.md` (`build-ios.sh`).
+- Total: no .swift files changed; data and config files:
+  `scripts/build-ios.sh`; test functions unchanged at 154.
+
 ## Beta 236: Remove strings for three retired core messages
 
 - **The strings for three core messages the "one fact, two readers" work
