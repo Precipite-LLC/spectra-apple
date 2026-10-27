@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 238: Drop raw signed payload from transaction detail
+
+- **A transaction's detail no longer shows its raw signed payload or payload
+  format** (`TransactionDetailView.swift`, `CoreModels.swift`): core's record no
+  longer carries them.
+- Total: 5 .swift files changed, +12 −45 lines; data and config files:
+  `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions unchanged at
+  154.
+
 ## Beta 237: Replace bindings only when their text changes
 
 - **Regenerated bindings replace a file only when its text changed**
