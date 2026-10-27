@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 239: Port source scan scripts to Python
+
+- **Source scans are Python** (`scripts/unreachable-exports.py`,
+  `unused-strings.py`, `swift-shell-literals.py`, `check-design-tokens.py`
+  replace their `.sh` versions as modules on `source_scan.py`). No app code
+  changed.
+- Docs: `IOS-UI.md`, `scripts/README.md` (script names).
+- Total: no .swift files changed; data and config files: `scripts/` (10),
+  `Makefile`; test functions unchanged at 154.
+
 ## Beta 238: Drop raw signed payload from transaction detail
 
 - **A transaction's detail no longer shows its raw signed payload or payload

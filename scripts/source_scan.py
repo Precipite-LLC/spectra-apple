@@ -1,15 +1,44 @@
-"""Shared source selection for the dead-code and localization scans."""
+"""What the source scans share: which files they read, what in a file is a
+call, and how a scan reports.
+
+Each scan is a script beside this one, run from any directory by
+`python3 -B scripts/<scan>.py`. It prints its findings and a count, and exits
+non-zero when it found anything, so it can gate.
+"""
 
 import os
 import pathlib
 import re
 import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # The core repository: the checkout SPECTRA names. Like every path here it is
-# relative to the repository root, where the scans run.
-if not os.environ.get('SPECTRA'):
-    raise SystemExit('error: set SPECTRA to a spectra-core checkout')
-CORE = pathlib.Path(os.environ['SPECTRA'])
+# relative to the repository root, where `run` puts the scans.
+CORE = pathlib.Path(os.environ['SPECTRA']) if os.environ.get('SPECTRA') else None
+
+
+def run(scan, reads_core=True):
+    """Run `scan` from the repository root and exit with its status. A scan
+    that reads core refuses to run without a checkout to read."""
+    os.chdir(ROOT)
+    if reads_core and CORE is None:
+        print('error: set SPECTRA to a spectra-core checkout', file=sys.stderr)
+        sys.exit(2)
+    if reads_core and not (CORE / 'core/Cargo.toml').is_file():
+        print(f'error: no core checkout at {CORE}: set SPECTRA to one',
+              file=sys.stderr)
+        sys.exit(2)
+    sys.exit(scan())
+
+
+def report(findings, summary):
+    """Print each finding, then the summary; the scan's exit status."""
+    for line in findings:
+        print(line)
+    print(f'\n  {summary}')
+    return 1 if findings else 0
 
 
 def hand_written(root, suffix):
@@ -28,6 +57,37 @@ def hand_written(root, suffix):
 def frontend_test(path):
     """Swift test sources."""
     return 'tests' in path.parts
+
+
+def app_swift(*roots):
+    """The app's Swift outside its tests: `app/` and `extensions/`, unless
+    `roots` names others. The generated bindings are ignored output, so
+    `hand_written` never lists them."""
+    return sorted(path for root in roots or ('app', 'extensions')
+                  for path in hand_written(root, '.swift') if not frontend_test(path))
+
+
+def camel(name):
+    """The Swift spelling UniFFI gives a Rust `snake_case` name."""
+    head, *rest = name.split('_')
+    return head + ''.join(part[:1].upper() + part[1:] for part in rest)
+
+
+def strip_comments(text):
+    """Block comments and whole-line `//` comments, in Rust or Swift."""
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    return re.sub(r'(?m)^\s*//.*$', '', text)
+
+
+def calls_only(text, keyword):
+    """`text` with what only looks like a call removed.
+
+    Comments, `use` lines and the name a declaration introduces (after
+    `keyword`, `fn` or `func`) are not evidence of a call: a Swift helper may
+    share the camelCase name of an unused Rust export.
+    """
+    text = re.sub(r'(?m)^\s*(?:pub )?use .*$', '', strip_comments(text))
+    return re.sub(r'\b' + keyword + r'\s+\w+', keyword + ' __declaration__', text)
 
 
 ATTRIBUTE = re.compile(r'\s*#\[(cfg\(test\)|test|tokio::test)')

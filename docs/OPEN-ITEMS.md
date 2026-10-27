@@ -14,11 +14,6 @@ Found by the 2026-10-26 code audit and not yet paid down. Each item names
 where the duplication or misplaced rule lives; fix the cause, not the
 symptom, and delete the item with the change.
 
-### Scripts
-
-- [ ] **Source scans are Python inside bash heredocs** with copied helpers.
-  Make them modules on `scripts/source_scan.py`.
-
 ### iOS app
 
 - [ ] **The send composer's requests live in a view.** `SendFlowViews.swift`

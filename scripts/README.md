@@ -19,17 +19,19 @@ make check-ui     # UI design tokens
 
 These source scans help identify problems. They read core's source in
 the checkout `SPECTRA` names. Review findings for dynamic calls and
-other cases a scan cannot resolve. `make lint` runs every scan below except
-`check-design-tokens.sh`, which `make check-ui` runs.
+other cases a scan cannot resolve. Each scan is a Python script run as
+`python3 -B scripts/<scan>.py` from any directory; it prints its findings and
+a count, and exits non-zero when it found anything. `make lint` runs every scan below except `check-design-tokens.py`, which `make check-ui`
+runs.
 
 | File | Purpose |
 |---|---|
-| `unreachable-exports.sh` | Finds exported Rust interfaces with no detected Swift or CLI callers. |
-| `unused-strings.sh` | Finds unused text and inconsistent translation keys across locales. |
-| `source_scan.py` | Shared production-source extraction for Rust and foreign source scans; test fixtures do not count as runtime callers or copy producers. |
-| `test-source-scan.py` | Tests production/test source selection and Rust module paths. |
-| `swift-shell-literals.sh` | Finds hard-coded chain names and amount precision in Swift, where domain rules should come from core. |
-| `check-design-tokens.sh` | Finds corner radii, opacity values and other style literals that bypass shared UI design tokens. |
+| `unreachable-exports.py` | Finds exported Rust interfaces with no detected Swift or CLI callers. |
+| `unused-strings.py` | Finds unused text and inconsistent translation keys across locales. |
+| `swift-shell-literals.py` | Finds hard-coded chain names and amount precision in Swift, where domain rules should come from core. |
+| `check-design-tokens.py` | Finds corner radii, spacing, literal colours, glass tints and glass shapes that bypass shared UI design tokens. |
+| `source_scan.py` | What the scans share: production-source selection for Rust and Swift (test fixtures do not count as runtime callers or copy producers), call text with comments and declarations removed, and the report and exit status. |
+| `test-source-scan.py` | Tests the shared helpers: production/test source selection, Rust module paths, call text and reporting. |
 
 The export scan matches names rather than resolving receiver types or building
 a call graph. An unrelated method with the same name can hide an unused method;

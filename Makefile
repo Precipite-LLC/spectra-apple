@@ -24,15 +24,15 @@ verify: lint test-ios
 
 # Source scans: nothing exported or shipped may go unused, and the app may
 # not spell chain names or amount precision itself.
-SOURCE_SCANS := scripts/unreachable-exports.sh scripts/unused-strings.sh \
-	scripts/swift-shell-literals.sh
+SOURCE_SCANS := scripts/unreachable-exports.py scripts/unused-strings.py \
+	scripts/swift-shell-literals.py
 
 lint:
 	python3 -B scripts/test-source-scan.py
-	@set -e; for scan in $(SOURCE_SCANS); do echo "$$scan"; $$scan; done
+	@set -e; for scan in $(SOURCE_SCANS); do echo "$$scan"; python3 -B $$scan; done
 
 check-ui:
-	scripts/check-design-tokens.sh
+	python3 -B scripts/check-design-tokens.py
 
 # No sysdiagnose: a failing test's own output says what failed, and the
 # collection can wait out a ten-minute timeout on a simulator another tool is
