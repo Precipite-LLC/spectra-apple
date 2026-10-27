@@ -1,5 +1,60 @@
 # Changelog
 
+## Beta 240: Move send composer requests onto SendFlowState
+
+- **The send composer's requests live on `SendFlowState`**
+  (`SendFlowState.swift`, `SendFlowState+Preview.swift`, `SendSession.swift`;
+  before: `@State` tasks in the view, with a polling loop)
+  - Recipient resolution and quoting start when the form changes and typing
+    pauses, run only while the composer is on screen, and adopt only the
+    latest answer.
+  - A quote is current only for the form it answered.
+  - A refused recipient offers Retry only when the network could not be
+    reached or read.
+- **Core decides the next step** (`SendNextStep+Presentation.swift` replaces
+  `SendExecutionAction.swift`; `SendSession.swift`, `StakingState.swift`,
+  `StakingTransactionView.swift`)
+  - Every staged send and staking transaction arrives with core's
+    `SendProgress`, which names its next step (sign, broadcast, retry, done),
+    whether staking repair is allowed and the review warnings.
+  - The signing confirmation carries every warning and states the fee and
+    whether it is an upper bound.
+- **A scanned payment code fills the amount and memo it asks for**
+  (`SendFlowState`, new `SendQRScannerSheet.swift`): read by core against the
+  network and the asset.
+- **Wallet tool sheets share one build-and-review form** (new
+  `WalletOperationSheet.swift`; the access-key, approval, coin-object, MWEB,
+  network-account, NFT, shielded, token-account, token-storage and trust-line
+  views).
+- **Copy feedback, address shortening and the recipient field each have one
+  implementation** (`CopyButton.swift`, `Store+AddressPresentation.swift`
+  `shortAddress`, `AddressEntryRow`).
+- **One screen per file**: `DashboardViews.swift` splits into `DashboardView`,
+  `AssetGroupDetailView`, `AppNoticesView`, `PinnedAssetsView` and
+  `PortfolioWalletSelectionView`; `WalletFlowViews.swift` into
+  `WalletDetailView`, `WalletAdvancedDetailsView`, `WalletCardView` and
+  `WalletDerivationOptionsView`; `SendPrimarySectionsView.swift` and
+  `SendFlowViews.swift` into `SendView`, `SendFromPage`, `SendRecipientPage`,
+  `SendAmountPage`, `SendAssetContextView`, `SendRecipientIdentityView` and
+  `SendComposerPresentation`; plus `QRCodeImage`, `TransactionStatusBadge`,
+  `ActivityItemSheet`.
+- Tests: 8 new, 13 removed
+  - Composer requests 2: a quote adopted for a form it did not answer; an
+    off-screen composer scheduling requests.
+  - Next step 2: a step core did not name running; staking repair offered
+    before core allows it.
+  - Signing confirmation 3: the summary rounding the amount, cutting the
+    recipient, dropping a warning, or omitting the fee or its bound.
+  - Transfer terms 1: token-term warnings worded with other than core's
+    amounts (replaces four per-term tests).
+  - Removed: the Swift next-action tests, which core now owns.
+- Docs: `IOS-UI.md` examples; `OPEN-ITEMS.md` (the iOS technical-debt items
+  removed).
+- Total: 68 .swift files changed (20 new, 4 deleted), +3139 −3192 lines; data
+  and config files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`; test functions 154 → 149.
+
 ## Beta 239: Port source scan scripts to Python
 
 - **Source scans are Python** (`scripts/unreachable-exports.py`,

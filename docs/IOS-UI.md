@@ -170,8 +170,9 @@ Shared values and helpers live in:
 
 ## Examples in the app
 
-- [DashboardViews.swift](../app/Dashboard/DashboardViews.swift): top-level tab,
-  hero cards and asset detail rows.
+- [DashboardView.swift](../app/Dashboard/DashboardView.swift) and
+  [AssetGroupDetailView.swift](../app/Dashboard/AssetGroupDetailView.swift):
+  top-level tab, hero cards and asset detail rows.
 - [ReceiveFlowViews.swift](../app/Receive/ReceiveFlowViews.swift): business detail layout.
 - [ChainWikiViews.swift](../app/Wiki/ChainWikiViews.swift): compact interactive cards.
 - [HistoryView.swift](../app/History/HistoryView.swift) and
