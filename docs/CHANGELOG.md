@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta 241: Reorganise AGENTS.md; add check-ui to make verify
+
+- **`AGENTS.md` is reorganised** into Rule 0 (with what it does not license,
+  now including "Widening a change unasked"), Docs (a table of which doc
+  covers what, and how to keep them true), Architecture, Funds and keys, a
+  Verification table matched to the kind of change, and the Swift, resource
+  and icon conventions; no test is expected to fail.
+- **`make verify` adds `check-ui`** (`Makefile`).
+- **`Store+AddressPresentation.swift` and `Store+Formatting.swift` are renamed
+  `AddressPresentation.swift` and `DisplayFormatting.swift`**; behaviour
+  unchanged.
+- Docs: `AGENTS.md`; `README.md` (chain support, tests and scripts);
+  `IOS-UI.md`; `OPEN-ITEMS.md`; `scripts/README.md`.
+- Total: 2 .swift files changed, +0 −0 lines; data and config files:
+  `Makefile`; test functions unchanged at 149.
+
 ## Beta 240: Move send composer requests onto SendFlowState
 
 - **The send composer's requests live on `SendFlowState`**

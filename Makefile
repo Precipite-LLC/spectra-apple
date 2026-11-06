@@ -20,7 +20,7 @@ export SPECTRA
 # ── Verification ────────────────────────────────────────────────────
 # `verify` runs the full gate for major changes described in AGENTS.md.
 # `test-ios` needs Xcode and a simulator.
-verify: lint test-ios
+verify: lint check-ui test-ios
 
 # Source scans: nothing exported or shipped may go unused, and the app may
 # not spell chain names or amount precision itself.

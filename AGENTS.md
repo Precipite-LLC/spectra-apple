@@ -4,10 +4,13 @@ Do not git commit or push unless I said so.
 
 ## Rule 0
 
-Rule 0 outranks every other rule here: **change behaviour, or remove
-functionality, when doing so makes the system simpler or more correct.**
-Preserving existing behaviour is not the goal. When the code as it stands and
-the code as it should be disagree, write the second and delete the first.
+**Change behaviour, or remove functionality, when doing so makes the system
+simpler or more correct.** Preserving existing behaviour is not the goal. When
+the code as it stands and the code as it should be disagree, write the second
+and delete the first.
+
+Rule 0 outranks any reason to keep something as it is: precedent, callers, an
+existing test. It does not suspend the other rules in this file.
 
 - **Fix an inconsistency instead of preserving it.** If twenty chains do one
   thing and three do another, pick the right one for all of them. Do not write
@@ -21,19 +24,36 @@ the code as it should be disagree, write the second and delete the first.
 
 What it does not license:
 
-- **Guessing at the safe side.** For funds, keys and addresses, refuse early,
-  validate before storing and derive rather than trust caller input.
+- **Guessing about funds, keys or addresses.** Refuse early, validate before
+  storing and derive rather than trust caller input.
 - **Dropping scope quietly.** Removing a feature is a decision stated in the
   change, not an omission to notice later.
+- **Widening a change unasked.** Fix what the task touches. Report an oddity
+  elsewhere instead of folding it in.
 
 If you find yourself writing "preserved exactly" or a test that asserts
 today's oddity, stop and fix the oddity instead.
 
-## Architecture
+## Docs
 
-`docs/ARCHITECTURE.md` in spectra-core, the core's repository, explains ownership
-and the boundary rules; [docs/OPEN-ITEMS.md](docs/OPEN-ITEMS.md) holds
-remaining work.
+Read the one that covers what you are changing:
+
+| Doc | Covers |
+|---|---|
+| [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii |
+| [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining work |
+| [scripts/README.md](scripts/README.md) | Build, source-scan and icon tools |
+| Core's `docs/` | Core's architecture, chain support and FFI boundary |
+
+Keep them true:
+
+- A change that alters what a doc says updates that doc in the same change: a
+  script in `scripts/README.md`.
+- A doc states what is true now. History belongs in git, and a file or symbol
+  is named only while it exists.
+- `OPEN-ITEMS.md` holds remaining work only. Delete an item when it is done.
+
+## Architecture
 
 - Core owns domain state and decisions; Swift renders and forwards. New domain
   logic belongs in core, and its rules are tested there, without a platform.
@@ -41,32 +61,41 @@ remaining work.
   restart would be a bug, core owns it.
 - Prefer deleting unnecessary Swift code over moving it into core.
 
+## Funds and keys
+
+- No test broadcasts to a real chain, and a live endpoint probe stays
+  read-only.
+
 ## Verification
 
-Match verification to the scope and risk of the change. Small, localized edits
-(such as copy, styling, resources or documentation) need only relevant targeted
-checks; do not run the full suite by default. Run the full suite for major
-changes, such as broad refactors, core domain behaviour, persistence, funds/key
-handling or cross-platform/FFI integration changes, unless the user says otherwise:
+Match verification to the scope and risk of the change, and report which checks
+actually ran.
 
-```sh
-make verify
-```
+| Change | Run |
+|---|---|
+| Docs, copy, resources | Only what the edit can affect |
+| Swift views, design tokens, icons | `make check-ui`, plus the target covering any logic touched |
+| A localized code change | The target that covers it |
+| Broad refactors, core domain behaviour, persistence, funds or keys, FFI and cross-platform changes | `make verify`, unless I say otherwise |
 
-That is `make lint test-ios` — the unused-code source scans, which read the
-core checkout `SPECTRA` names, then `xcodebuild test` on an iPhone simulator. Run
-a single one by name when iterating. Report which checks actually ran.
+`make verify` is `make lint check-ui test-ios`: the source scans, which read
+the core checkout `SPECTRA` names, the design-token check, and
+`xcodebuild test` on an iPhone simulator. The Makefile holds the exact commands.
+Run a single target by name when iterating. When another task is building the same Xcode
+project, give yours its own directory with
+`make test-ios IOS_TEST_DERIVED_DATA=<dir>`.
+
 `test-ios` needs Xcode and a simulator.
 
-No iOS test is expected to fail,
-including `ethereumTestNetworksExposeExpectedContextsAndEndpoints`.
+No test is expected to fail. Treat a failure as real even when it looks
+unrelated to the change, and report it; do not write it off as flaky or
+pre-existing without evidence.
 
 ## Platform constraints
 
-- Check APIs, syntax and generated bindings against **UniFFI 0.31 and Swift 6**
+- Check APIs, syntax and generated bindings against **UniFFI 0.31.2 and Swift 6**
   before changing FFI or Swift code. See core's `docs/FFI-BOUNDARY.md`.
-- Never hand-edit `app/generated/`. Change the Rust API and regenerate the
-  bindings.
+- Never hand-edit `app/generated/`. Change the Rust API and rebuild.
 - [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
 - The app targets **iOS 26** (the deployment target in the Xcode project) in
@@ -98,43 +127,46 @@ including `ethereumTestNetworksExposeExpectedContextsAndEndpoints`.
   across the module. `Info.plist` is excluded from the group's membership,
   since the build reads it through `INFOPLIST_FILE`. The Live Activity
   extension is in `extensions/`, the tests in `tests/`.
-- Name flow extensions `AppState+<Domain>.swift`, topic extensions/free functions
-  `Store+<Topic>.swift`, and other files after their type. Split growing topics
-  into siblings rather than moving code into unrelated files.
-- Never combine `withCheckedContinuation` and `withObservationTracking` in a
-  long-lived observation loop: cancellation does not resume the continuation
-  and can retain `self`. Use `didSet` with a debounced, cancellable `Task` and
-  `Task.sleep` instead.
+- Name an extension file `<Type>+<Topic>.swift` (`AppState+SendFlow.swift`,
+  `SendFlowState+Preview.swift`), a file of free functions or of extensions
+  across several types after its topic, and any other file after its type.
+  Split growing topics into siblings rather than moving code into unrelated
+  files.
+- Do not build an observation loop from `withObservationTracking` and
+  `withCheckedContinuation`: cancellation does not resume the continuation and
+  can retain `self`. Debounce a reaction with a stored, cancellable `Task`
+  around `Task.sleep`, as `SendFlowState.scheduleRecipientResolution` does.
 - Tests use Swift Testing (`@Test`, `#expect`, `#require`), not XCTest. Tests
-  run in parallel, so a test that touches process-wide state (the Keychain,
-  the network runtime, windows) must stay correct alongside the others or sit
-  in a `.serialized` suite. A test that needs an `AppState` uses
-  `@Suite(.isolatedAppState)` and conforms to `IsolatedAppStateSuite`.
+  run in parallel, and `.serialized` orders only a suite's own tests, not that
+  suite against the others. A test touching process-wide state (the Keychain,
+  the network runtime, windows) must stay correct alongside every other suite;
+  tests that contend for it belong in one `.serialized` suite. A test that needs
+  an `AppState` uses `@Suite(.isolatedAppState)` and conforms to
+  `IsolatedAppStateSuite`.
 
 ## Resources
 
 `resources/` is the app target's synchronized group, and Xcode copies such a
 group in **flat**: every file under it lands at the bundle's resource root,
 whatever directory it sat in. `resources/strings/RuntimeStrings.en.json` ships
-as `RuntimeStrings.en.json`.
-
-Two rules follow, and both have already been broken once:
+as `RuntimeStrings.en.json`. Two rules follow:
 
 - **Nothing but a runtime resource belongs here.** Anything under `resources/`
   ships, read or not. Build-time inputs go elsewhere — icon sources in
   `icons/`, the translator glossary in `docs/LocalizationGlossary.json`.
-- **The file name is the only disambiguator.** Keep `resources/` flat, and put
-  the locale in the name (`RuntimeStrings.zh-Hans.json`). Per-locale
-  subdirectories look like they separate files and do not: drop the suffix
-  trusting the directory and the files silently overwrite each other in the
-  bundle.
+- **A file name must be unique across the whole tree.** A directory such as
+  `strings/` groups files for people and scripts; it does not separate them in
+  the bundle. Put the locale in the name (`RuntimeStrings.zh-Hans.json`):
+  per-locale subdirectories with one shared name would silently overwrite each
+  other.
 
 ## Icons
 
 Edit SVG sources, never `app/Assets.xcassets/` by hand. Keep
 sources out of `resources/`; iOS renders the generated asset catalog.
 
-After adding or editing icons, export:
+After adding or editing icons, export. This needs ImageMagick for app icons
+(`brew install imagemagick`):
 
 ```sh
 scripts/export-swift-icons.sh

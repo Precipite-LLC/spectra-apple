@@ -31,8 +31,10 @@ the app renders its results and forwards user intent.
   first. Read first.
 - [Open items](docs/OPEN-ITEMS.md): remaining work and known limitations.
 - Core's `docs/ARCHITECTURE.md`: design decisions and ownership boundaries.
-- Core's `docs/FFI-BOUNDARY.md`: UniFFI 0.31 and Swift 6 integration.
+- Core's `docs/CHAIN-SUPPORT.md`: what each network supports and refuses.
+- Core's `docs/FFI-BOUNDARY.md`: UniFFI 0.31.2 and Swift 6 integration.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules.
+- [Scripts](scripts/README.md): the tools behind the Makefile.
 
 The app builds core from a spectra-core checkout: set `SPECTRA` to its path. Core
 builds with the current stable Rust; `rustup update` keeps it current.
@@ -47,8 +49,7 @@ in; never hand-edit `app/generated/` — change the Rust API and rebuild.
 
 ### Verification
 
-Two targets gate a change, and `make verify` runs both; `make check-ui`
-is a separate check run by hand:
+Three targets gate a change, and `make verify` runs all of them:
 
 ```sh
 make verify
@@ -57,8 +58,8 @@ make verify
 | Target | What it runs |
 |---|---|
 | `make lint` | unused-code source scans, which read the core checkout |
-| `make test-ios` | `xcodebuild test` on an iPhone simulator |
 | `make check-ui` | the design-token check |
+| `make test-ios` | `xcodebuild test` on an iPhone simulator |
 
 `test-ios` needs Xcode and a simulator.
 

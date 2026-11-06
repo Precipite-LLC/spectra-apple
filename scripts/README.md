@@ -4,7 +4,7 @@ This directory contains build and source-check tools. Use the Makefile for
 routine work:
 
 ```sh
-make verify       # Source scans and iOS simulator tests
+make verify       # Source scans, UI checks and iOS simulator tests
 make check-ui     # UI design tokens
 ```
 
@@ -21,8 +21,8 @@ These source scans help identify problems. They read core's source in
 the checkout `SPECTRA` names. Review findings for dynamic calls and
 other cases a scan cannot resolve. Each scan is a Python script run as
 `python3 -B scripts/<scan>.py` from any directory; it prints its findings and
-a count, and exits non-zero when it found anything. `make lint` runs every scan below except `check-design-tokens.py`, which `make check-ui`
-runs.
+a count, and exits non-zero when it found anything. `make lint` runs every scan
+below except `check-design-tokens.py`, which `make check-ui` runs.
 
 | File | Purpose |
 |---|---|
@@ -38,6 +38,8 @@ a call graph. An unrelated method with the same name can hide an unused method;
 review these candidates manually even when the scan passes.
 
 ## Icons
+
+Exporting app icons needs ImageMagick (`brew install imagemagick`).
 
 | File | Purpose |
 |---|---|
