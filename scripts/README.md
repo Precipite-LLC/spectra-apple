@@ -17,9 +17,10 @@ make check-ui     # UI design tokens
 
 ## Code and resource checks
 
-These source scans help identify problems. They read core's source in
-the checkout `SPECTRA` names. Review findings for dynamic calls and
-other cases a scan cannot resolve. Each scan is a Python script run as
+These source scans help identify problems. They read source, core's in the
+checkout `SPECTRA` names, and compile nothing.
+Review findings for dynamic calls and other cases a scan cannot resolve. Each
+scan is a Python script run as
 `python3 -B scripts/<scan>.py` from any directory; it prints its findings and
 a count, and exits non-zero when it found anything. `make lint` runs every scan
 below except `check-design-tokens.py`, which `make check-ui` runs.

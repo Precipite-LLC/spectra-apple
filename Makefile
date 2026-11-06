@@ -3,8 +3,8 @@ SHELL := /bin/bash
 XCODE_PROJECT := Spectra.xcodeproj
 XCODE_SCHEME ?= Spectra
 IOS_SIM_DEST ?= generic/platform=iOS Simulator
-# The first available iPhone simulator, unless one is named.
-IOS_TEST_DEST ?= platform=iOS Simulator,name=$(shell xcrun simctl list --json devices available | python3 -c "import json, sys; print(next(d['name'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')))")
+# The first available iPhone simulator, unless a UDID is given.
+IOS_TEST_SIM ?= $(shell xcrun simctl list --json devices available | python3 -c "import json, sys; print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')))")
 # Optional isolation when another task is building the same Xcode project.
 IOS_TEST_DERIVED_DATA ?=
 
@@ -22,8 +22,9 @@ export SPECTRA
 # `test-ios` needs Xcode and a simulator.
 verify: lint check-ui test-ios
 
-# Source scans: nothing exported or shipped may go unused, and the app may
-# not spell chain names or amount precision itself.
+# Source scans: nothing exported or shipped may go unused, and the app may not
+# spell chain names or amount precision itself. They read source, core's in
+# SPECTRA, and compile nothing.
 SOURCE_SCANS := scripts/unreachable-exports.py scripts/unused-strings.py \
 	scripts/swift-shell-literals.py
 
@@ -37,9 +38,14 @@ check-ui:
 # No sysdiagnose: a failing test's own output says what failed, and the
 # collection can wait out a ten-minute timeout on a simulator another tool is
 # attached to, even after every test passed.
+#
+# Booted first, because xcodebuild shuts down a simulator it booted itself and
+# booting one again costs about 40 seconds a run. It stays up between runs;
+# `xcrun simctl shutdown all` gives its memory back.
 test-ios:
+	xcrun simctl bootstatus "$(IOS_TEST_SIM)" -b > /dev/null
 	xcodebuild test -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" \
-		-destination "$(IOS_TEST_DEST)" -collect-test-diagnostics never \
+		-destination "platform=iOS Simulator,id=$(IOS_TEST_SIM)" -collect-test-diagnostics never \
 		$(if $(IOS_TEST_DERIVED_DATA),-derivedDataPath "$(IOS_TEST_DERIVED_DATA)")
 
 # ── Builds ──────────────────────────────────────────────────────────

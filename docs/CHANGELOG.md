@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 242: Boot simulator before iOS tests
+
+- **`make test-ios` boots its simulator first and keeps it up** (`Makefile`
+  `IOS_TEST_SIM`, a UDID; before: a name, and xcodebuild booted and shut it
+  down each run).
+- **The bindings generator builds unoptimized** (`scripts/build-ios.sh`;
+  before: `--release`).
+- Total: no .swift files changed; data and config files: `Makefile`,
+  `scripts/build-ios.sh`; test functions unchanged at 149.
+
 ## Beta 241: Reorganise AGENTS.md; add check-ui to make verify
 
 - **`AGENTS.md` is reorganised** into Rule 0 (with what it does not license,

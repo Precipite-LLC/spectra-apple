@@ -76,7 +76,7 @@ actually ran.
 | Docs, copy, resources | Only what the edit can affect |
 | Swift views, design tokens, icons | `make check-ui`, plus the target covering any logic touched |
 | A localized code change | The target that covers it |
-| Broad refactors, core domain behaviour, persistence, funds or keys, FFI and cross-platform changes | `make verify`, unless I say otherwise |
+| Broad refactors, funds or keys, FFI and cross-platform changes | `make verify`, unless I say otherwise |
 
 `make verify` is `make lint check-ui test-ios`: the source scans, which read
 the core checkout `SPECTRA` names, the design-token check, and
