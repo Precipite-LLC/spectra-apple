@@ -4,7 +4,7 @@ This directory contains build and source-check tools. Use the Makefile for
 routine work:
 
 ```sh
-make verify       # Source scans, UI checks and iOS simulator tests
+make verify       # Source scans, UI checks, iOS simulator and Mac tests
 make check-ui     # UI design tokens
 ```
 
@@ -12,8 +12,8 @@ make check-ui     # UI design tokens
 
 | File | Purpose |
 |---|---|
-| `build-ios.sh` | Run by the Xcode “Build Rust Core” phase: compiles core, from the checkout `SPECTRA` names, as a static library for the device or the arm64 simulator and generates the Swift bindings from it, replacing a binding only when its text changed so an edit that leaves the FFI as it was recompiles no Swift. |
-| `ios-rust-build-env.sh` | Sourced by build scripts to set a consistent minimum iOS version and clear incompatible iOS build caches when that version changes. |
+| `build-apple.sh` | Run by the Xcode “Build Rust Core” phase: compiles core, from the checkout `SPECTRA` names, as a static library for the device, the arm64 simulator or the Mac and generates the Swift bindings from it, replacing a binding only when its text changed so an edit that leaves the FFI as it was recompiles no Swift. |
+| `apple-rust-build-env.sh` | Sourced by build scripts to set a consistent minimum iOS or macOS version and clear that platform's incompatible build caches when the version changes. |
 
 ## Code and resource checks
 
@@ -44,7 +44,7 @@ Exporting app icons needs ImageMagick (`brew install imagemagick`).
 
 | File | Purpose |
 |---|---|
-| `export-swift-icons.sh` | Converts and synchronizes `icons/appicon/` and core's `icons/crypto/`, in the checkout `SPECTRA` names, into the Xcode asset catalog, rendering app icons as PNGs. |
+| `export-swift-icons.sh` | Converts and synchronizes `icons/appicon/` and core's `icons/crypto/`, in the checkout `SPECTRA` names, into the Xcode asset catalog, rendering app icons as PNGs: each source at 1024 points for iOS, and the light one again in the Mac's shape and sizes. |
 
 After editing icon sources, run:
 

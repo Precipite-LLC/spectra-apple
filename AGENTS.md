@@ -40,7 +40,7 @@ Read the one that covers what you are changing:
 
 | Doc | Covers |
 |---|---|
-| [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii |
+| [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii, and what the Mac app does differently |
 | [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining work |
 | [scripts/README.md](scripts/README.md) | Build, source-scan and icon tools |
 | Core's `docs/` | Core's architecture, chain support and FFI boundary |
@@ -78,14 +78,17 @@ actually ran.
 | A localized code change | The target that covers it |
 | Broad refactors, funds or keys, FFI and cross-platform changes | `make verify`, unless I say otherwise |
 
-`make verify` is `make lint check-ui test-ios`: the source scans, which read
-the core checkout `SPECTRA` names, the design-token check, and
-`xcodebuild test` on an iPhone simulator. The Makefile holds the exact commands.
+`make verify` is `make lint check-ui test-ios test-mac`: the source scans,
+which read the core checkout `SPECTRA` names, the design-token check, and
+`xcodebuild test` on an iPhone simulator and on macOS. The Makefile holds the
+exact commands. `test-mac` needs the Mac app signed with its keychain access
+group (Xcode's automatic signing, with a Mac development profile for the
+team): its Keychain tests use the real data protection keychain.
 Run a single target by name when iterating. When another task is building the same Xcode
 project, give yours its own directory with
 `make test-ios IOS_TEST_DERIVED_DATA=<dir>`.
 
-`test-ios` needs Xcode and a simulator.
+`test-ios` and `test-mac` need Xcode.
 
 No test is expected to fail. Treat a failure as real even when it looks
 unrelated to the change, and report it; do not write it off as flaky or
@@ -98,8 +101,12 @@ pre-existing without evidence.
 - Never hand-edit `app/generated/`. Change the Rust API and rebuild.
 - [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
-- The app targets **iOS 26** (the deployment target in the Xcode project) in
-  the **Swift 6** language mode. Write for that floor with the current idiom:
+- The app targets **iOS 26** and **macOS 26** (the deployment targets in the
+  Xcode project) from one target and one set of sources, in the **Swift 6**
+  language mode. A view names a platform through the helpers in
+  `PlatformChrome.swift`; `#if os(macOS)` belongs where the platform itself
+  differs (AppKit views, the camera, the pasteboard), not in a page's layout.
+  A change to shared Swift is built for both: `make ios` and `make mac`. Write for that floor with the current idiom:
   no `#available` checks or fallbacks for older releases, `@Observable` rather
   than `ObservableObject`/`@Published`, `NavigationStack` rather than
   `NavigationView`, and async/await rather than completion handlers or GCD

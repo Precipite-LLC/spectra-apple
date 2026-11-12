@@ -1,5 +1,59 @@
 # Changelog
 
+## Beta 243: Run the app on macOS from one target
+
+- **The app runs on macOS from the same target and sources**
+  (`app/Spectra.macOS.entitlements`, Mac app icons in `AppIcon.appiconset`;
+  `README.md`, `IOS-UI.md` "macOS")
+  - Views name the platform through `PlatformChrome.swift`
+    (`inlineNavigationTitle`, `clearNavigationBar`, `hidesTabBar`,
+    `.barLeading`/`.barTrailing`, `pageSheet`, `pageRefreshable` with a
+    Refresh button and ⌘R on the Mac, `formRowButtonStyle`); `#if os(macOS)`
+    is kept for AppKit views, the camera and the pasteboard (`PlatformImage`,
+    `PlatformPasteboard`, `MacInputTraits`, `TextFocus`).
+  - One window with the tabs as a sidebar, ⌘, opening settings; pages stop at
+    `SpectraLayout.pageMaxWidth`; forms grouped and fields unbezelled.
+  - The Mac app is away, and auto-lock locks, when it is hidden, minimized,
+    the display sleeps or the session is switched (`SceneCover.swift`; losing
+    focus is not leaving).
+  - Battery state for core's refresh policy comes from `DeviceBattery.swift`.
+  - A window showing a secret is marked unshareable (`SecretShield.swift`).
+  - A copied secret stays off Universal Clipboard and is cleared after a
+    minute unless something else was copied (`SecretPasteboard.swift`).
+  - Seed words and addresses are AppKit text views with typing aids off
+    (`SecretWordField.swift`, `AddressInput.swift`).
+  - The QR scanner uses the Mac camera (`SendQRScannerSheet.swift`).
+  - Sharing opens the system menu (`ActivityItemSheet.swift`).
+  - No send Live Activity on a Mac: a send is followed by its notification
+    alone (`PlatformNotifications+SendLiveActivity.swift`,
+    `SendLiveActivityAttributes.swift`).
+- **The Keychain is used through the Security framework directly**
+  (`SecureStores.swift`)
+  - Every item names the data protection keychain; items stay accessible when
+    a passcode (a Mac login password) is set, this device only.
+  - Failures report the `OSStatus` (`KeychainStoreError.keychain`).
+  - The KeychainAccess Swift package is removed.
+- **New targets `make test-mac`, `make mac`, `make macr`** (`Makefile`):
+  `test-mac` needs the app signed with its keychain access group.
+- **Core builds for the Mac too** (`scripts/build-ios.sh` becomes
+  `build-apple.sh`; `apple-rust-build-env.sh` replaces
+  `ios-rust-build-env.sh`).
+- **`scripts/export-swift-icons.sh` also writes the light icon in the Mac's
+  shape and sizes.**
+- **Render tests share a window helper that works on both platforms**
+  (`tests/RenderWindow.swift`).
+- **The Live Activity and shell-boundary tests are nested in their suites**
+  (`SendLiveActivityContentTests.swift`, `ShellBoundaryTests.swift`).
+- Docs: `IOS-UI.md` "macOS" and the chrome, flow and sheet rules; `AGENTS.md`
+  (iOS 26 and macOS 26 from one target, `PlatformChrome.swift`, `test-mac`);
+  `README.md` (the Mac app, signing); `OPEN-ITEMS.md` (walk the Mac flows by
+  hand, review default-styled buttons); `scripts/README.md`.
+- Total: 102 .swift files changed (7 new), +2199 −1010 lines; data and config
+  files: `app/Assets.xcassets/` (8), `scripts/` (4), `resources/strings/`
+  (3), `Spectra.xcodeproj/` (2), `Makefile`,
+  `app/` (1); dependencies: removed KeychainAccess 4.2.2 (Swift package,
+  `Package.resolved`); test functions unchanged at 149.
+
 ## Beta 242: Boot simulator before iOS tests
 
 - **`make test-ios` boots its simulator first and keeps it up** (`Makefile`
