@@ -2,9 +2,10 @@
 # Build the Rust core for the iOS or macOS app and generate its Swift bindings.
 #
 # Run by the Xcode "Build Rust Core" phase, which supplies PROJECT_TEMP_DIR,
-# CONFIGURATION and PLATFORM_NAME. Puts libspectra_core.a where the app
-# target's LIBRARY_SEARCH_PATHS look for it, then generates app/generated/
-# from that same library, so the bindings always describe what the app links.
+# CONFIGURATION and PLATFORM_NAME. Builds core from the checkout SPECTRA names,
+# puts libspectra_core.a where the app target's LIBRARY_SEARCH_PATHS look for
+# it, then generates app/generated/ from that same library, so the bindings
+# always describe what the app links.
 # Simulators and Macs are arm64 only; the project excludes x86_64 to match.
 #
 # This is the only writer of app/generated/, and it patches nothing: a
@@ -59,7 +60,15 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ ! -f "${CORE_ROOT}/core/Cargo.toml" ]]; then
+  echo "error: no core checkout at ${CORE_ROOT}" >&2
+  echo "hint: set SPECTRA to a spectra-core checkout" >&2
+  exit 1
+fi
+
 source "${REPO_ROOT}/scripts/apple-rust-build-env.sh"
+
+cd "${CORE_ROOT}"
 
 if command -v rustup >/dev/null 2>&1; then
   rustup target add "${TARGET}" >/dev/null 2>&1 || true

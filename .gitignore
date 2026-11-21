@@ -12,3 +12,4 @@ __pycache__/
 
 # UniFFI-generated Swift bindings (regenerated from the Rust core)
 app/generated/
+

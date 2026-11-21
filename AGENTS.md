@@ -2,37 +2,20 @@
 
 Do not git commit or push unless I said so.
 
-## Rule 0
+## Repositories
 
-**Change behaviour, or remove functionality, when doing so makes the system
-simpler or more correct.** Preserving existing behaviour is not the goal. When
-the code as it stands and the code as it should be disagree, write the second
-and delete the first.
+This repository is the iOS and macOS app. The Rust core and the CLI are the
+`spectra-core` repository, a separate checkout whose path the `SPECTRA` variable
+gives. Read its `AGENTS.md` too: Rule 0, the architecture rules and
+Funds and keys there apply to everything here, and its paths are relative to
+that checkout.
 
-Rule 0 outranks any reason to keep something as it is: precedent, callers, an
-existing test. It does not suspend the other rules in this file.
-
-- **Fix an inconsistency instead of preserving it.** If twenty chains do one
-  thing and three do another, pick the right one for all of them. Do not write
-  a test that pins the split in place.
-- **Delete a feature that is not worth its complexity**, and say so.
-- **Collapse two models of one thing**, even when both have callers.
-- **Change a stored shape, an id format or a schema outright.** Spectra is
-  prelaunch with no existing users: change storage formats, schemas, keychain
-  keys and serialized structures directly, without migration or
-  backward-compatibility shims.
-
-What it does not license:
-
-- **Guessing about funds, keys or addresses.** Refuse early, validate before
-  storing and derive rather than trust caller input.
-- **Dropping scope quietly.** Removing a feature is a decision stated in the
-  change, not an omission to notice later.
-- **Widening a change unasked.** Fix what the task touches. Report an oddity
-  elsewhere instead of folding it in.
-
-If you find yourself writing "preserved exactly" or a test that asserts
-today's oddity, stop and fix the oddity instead.
+- The Xcode build compiles core from that checkout, so an edit there reaches
+  the app on the next build. The source scans and the icon export read the same
+  checkout.
+- Nothing here records which core commit the app builds against: it builds
+  whatever the checkout holds. Land a core change in spectra-core, pushed, before
+  the app change that needs it.
 
 ## Docs
 
@@ -41,30 +24,18 @@ Read the one that covers what you are changing:
 | Doc | Covers |
 |---|---|
 | [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii, and what the Mac app does differently |
-| [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining work |
-| [scripts/README.md](scripts/README.md) | Build, source-scan and icon tools |
-| Core's `docs/` | Core's architecture, chain support and FFI boundary |
+| [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md) | How the app builds core and generates its Swift bindings |
+| [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining app work |
+| [scripts/README.md](scripts/README.md) | Build, source-scan and icon-export tools |
+| Core's `docs/` | Core's architecture, chain support, FFI boundary and open items |
 
 Keep them true:
 
 - A change that alters what a doc says updates that doc in the same change: a
-  script in `scripts/README.md`.
+  script in `scripts/README.md`, a design rule in `IOS-UI.md`.
 - A doc states what is true now. History belongs in git, and a file or symbol
   is named only while it exists.
 - `OPEN-ITEMS.md` holds remaining work only. Delete an item when it is done.
-
-## Architecture
-
-- Core owns domain state and decisions; Swift renders and forwards. New domain
-  logic belongs in core, and its rules are tested there, without a platform.
-- Swift may hold view state, not authoritative domain state. If losing data on
-  restart would be a bug, core owns it.
-- Prefer deleting unnecessary Swift code over moving it into core.
-
-## Funds and keys
-
-- No test broadcasts to a real chain, and a live endpoint probe stays
-  read-only.
 
 ## Verification
 
@@ -76,17 +47,18 @@ actually ran.
 | Docs, copy, resources | Only what the edit can affect |
 | Swift views, design tokens, icons | `make check-ui`, plus the target covering any logic touched |
 | A localized code change | The target that covers it |
-| Broad refactors, funds or keys, FFI and cross-platform changes | `make verify`, unless I say otherwise |
+| Broad refactors, FFI and cross-platform changes, or a core change the app depends on | All four targets, and core's own for what changed in the core checkout, unless I say otherwise |
 
-`make verify` is `make lint check-ui test-ios test-mac`: the source scans,
-which read the core checkout `SPECTRA` names, the design-token check, and
-`xcodebuild test` on an iPhone simulator and on macOS. The Makefile holds the
-exact commands. `test-mac` needs the Mac app signed with its keychain access
-group (Xcode's automatic signing, with a Mac development profile for the
-team): its Keychain tests use the real data protection keychain.
-Run a single target by name when iterating. When another task is building the same Xcode
-project, give yours its own directory with
-`make test-ios IOS_TEST_DERIVED_DATA=<dir>`.
+The four targets are `make lint`, `check-ui`, `test-ios` and `test-mac`: the
+source scans, which read the core checkout; the design-token check;
+and `xcodebuild test` on an iPhone simulator and on macOS. No target runs
+them all: each is run by name. The Makefile holds the exact commands.
+`test-mac` needs the Mac app signed with its keychain access group (Xcode's
+automatic signing, with a Mac development profile for the team): its Keychain
+tests use the real data protection keychain. When another task is building the
+same Xcode project, give yours its own directory with
+`make test-ios IOS_TEST_DERIVED_DATA=<dir>`. Core's targets run in its
+checkout: `make -C "$SPECTRA" lint`, and so on.
 
 `test-ios` and `test-mac` need Xcode.
 
@@ -97,8 +69,10 @@ pre-existing without evidence.
 ## Platform constraints
 
 - Check APIs, syntax and generated bindings against **UniFFI 0.31.2 and Swift 6**
-  before changing FFI or Swift code. See core's `docs/FFI-BOUNDARY.md`.
-- Never hand-edit `app/generated/`. Change the Rust API and rebuild.
+  before changing FFI or Swift code. See [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md)
+  and core's `docs/FFI-BOUNDARY.md`.
+- Never hand-edit `app/generated/`. Change the Rust API in the core
+  checkout and rebuild.
 - [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
 - The app targets **iOS 26** and **macOS 26** (the deployment targets in the
@@ -169,21 +143,21 @@ as `RuntimeStrings.en.json`. Two rules follow:
 
 ## Icons
 
-Edit SVG sources, never `app/Assets.xcassets/` by hand. Keep
-sources out of `resources/`; iOS renders the generated asset catalog.
+Never edit `app/Assets.xcassets/` by hand: `scripts/export-swift-icons.sh`
+generates its icons from two sources.
 
-After adding or editing icons, export. This needs ImageMagick for app icons
-(`brew install imagemagick`):
+- `icons/appicon/` holds the 1024-point app icon sources. They export as
+  1024×1024 PNGs to `AppIcon.appiconset`; keep that destination name. Exporting
+  them needs ImageMagick (`brew install imagemagick`).
+- The crypto icons are core's library, `icons/crypto/` in the core checkout,
+  with its rules in spectra-core's `AGENTS.md`. They export to the matching `crypto` asset
+  group, without a namespace.
+
+After editing either, export:
 
 ```sh
 scripts/export-swift-icons.sh
 ```
-
-- `crypto/` is core's icon library, in `icons/` of the core checkout, where
-  its style rules are. It exports to the matching `crypto` asset
-  group, without a namespace. Keep source and asset group names aligned.
-- `icons/appicon/` holds the app icon. Its 1024-point sources export as
-  1024×1024 PNGs to `AppIcon.appiconset`; keep that destination name.
 
 ## CHANGELOG
 

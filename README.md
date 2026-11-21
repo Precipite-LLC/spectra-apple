@@ -1,4 +1,4 @@
-# Spectra
+# Spectra for iOS and macOS
 
 Spectra is a prelaunch, multi-chain self-custodial crypto wallet focused on
 custody, payments, recovery and staking. It aims to be approachable for everyday
@@ -23,32 +23,39 @@ upsells.
 ## Development
 
 This repository is the native SwiftUI app for iOS and macOS. The Rust wallet
-core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core), a
-separate repository. Core owns domain state and decisions;
-the app renders its results and forwards user intent.
+core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core),
+a separate repository. Core owns domain state and
+decisions; the app renders its results and forwards user intent.
 
-- [AGENTS.md](AGENTS.md): the rules for working in this repository, Rule 0
-  first. Read first.
-- [Open items](docs/OPEN-ITEMS.md): remaining work and known limitations.
-- Core's `docs/ARCHITECTURE.md`: design decisions and ownership boundaries.
-- Core's `docs/CHAIN-SUPPORT.md`: what each network supports and refuses.
-- Core's `docs/FFI-BOUNDARY.md`: UniFFI 0.31.2 and Swift 6 integration.
+- [AGENTS.md](AGENTS.md): the rules for working in this repository. Core's
+  `AGENTS.md` applies too, Rule 0 first. Read first.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules, and
   what the Mac does differently.
+- [Swift bindings](docs/SWIFT-BINDINGS.md): how the app builds core and
+  generates its bindings.
+- [Open items](docs/OPEN-ITEMS.md): remaining app work. Core's are in
+  its `docs/OPEN-ITEMS.md`.
 - [Scripts](scripts/README.md): the tools behind the Makefile.
 
-The app builds core from a spectra-core checkout: set `SPECTRA` to its path. Core
-builds with the current stable Rust; `rustup update` keeps it current.
+### Building
 
-### The iOS and macOS app
+Clone both repositories:
+
+```sh
+git clone https://github.com/Precipite-LLC/spectra-core.git
+git clone https://github.com/Precipite-LLC/spectra-apple.git
+```
+
+and set `SPECTRA` to the path of the spectra-core checkout. The build needs the
+current stable Rust; `rustup update` keeps it current.
 
 Open `Spectra.xcodeproj`, pick an iPhone or My Mac as the destination and
 build: one target and one set of sources make both apps. The Xcode “Build Rust
-Core” phase runs `scripts/build-apple.sh`, which compiles the Rust core for the
-device, the arm64 simulator or the Mac and generates `app/generated/` from it,
-so the app needs no separate step. Simulators and Macs are arm64 only. The
-Swift bindings are **not** checked in; never hand-edit `app/generated/` —
-change the Rust API and rebuild.
+Core” phase runs `scripts/build-apple.sh`, which compiles the Rust core in
+that checkout for the device, the arm64 simulator or the Mac and generates
+`app/generated/` from it, so the app needs no separate step. Simulators
+and Macs are arm64 only. The Swift bindings are **not** checked in; never
+hand-edit `app/generated/` — change the Rust API and rebuild.
 
 The Mac app is sandboxed and keeps its secrets in the data protection keychain,
 which macOS opens only to an app signed with its keychain access group. Xcode's
@@ -57,20 +64,18 @@ unsigned or ad-hoc build runs, and is refused the Keychain.
 
 ### Verification
 
-Four targets gate a change, and `make verify` runs all of them:
-
-```sh
-make verify
-```
+Four targets gate a change, each run by name; [AGENTS.md](AGENTS.md#verification)
+says which a change needs:
 
 | Target | What it runs |
 |---|---|
-| `make lint` | unused-code source scans, which read the core checkout |
+| `make lint` | the source scans, which read the core checkout |
 | `make check-ui` | the design-token check |
 | `make test-ios` | `xcodebuild test` on an iPhone simulator |
 | `make test-mac` | `xcodebuild test` on macOS, the app signed for its Keychain |
 
-`test-ios` and `test-mac` need Xcode.
+`test-ios` and `test-mac` need Xcode. Core's own
+targets run in its checkout: `make -C "$SPECTRA" lint`, and so on.
 
 ## License
 

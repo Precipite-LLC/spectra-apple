@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 244: Remove make verify; add Swift bindings guide
+
+- **`make verify` is removed** (`Makefile`, `AGENTS.md`, `README.md`): the
+  targets are each run by name, and AGENTS.md says which a change needs.
+- Docs: `AGENTS.md`; `README.md`;
+  `scripts/README.md`; `SWIFT-BINDINGS.md` (new: building core, regenerating
+  bindings, callers, common errors).
+- Total: 3 .swift files changed, +3 −3 lines; data and config files:
+  `Makefile`; test
+  functions unchanged at 149.
+
 ## Beta 243: Run the app on macOS from one target
 
 - **The app runs on macOS from the same target and sources**

@@ -5,7 +5,8 @@
 #                             light icon again in the Mac's shape and sizes)
 #   <spectra-core>/icons/crypto/ → crypto/             (SVG imageset, no namespace)
 #
-# <spectra-core> is the core checkout SPECTRA names.
+# The crypto library is core's, in the spectra-core checkout SPECTRA names, where
+# it is normalized and checked against the catalog's artwork names.
 #
 # Rules (crypto):
 #   - Creates a new .imageset for every SVG not yet in the catalog.

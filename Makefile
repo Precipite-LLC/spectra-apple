@@ -17,12 +17,12 @@ MAC_DEST ?= platform=macOS,arch=arm64
 override SPECTRA := $(if $(SPECTRA),$(abspath $(SPECTRA)))
 export SPECTRA
 
-.PHONY: verify lint check-ui test-ios test-mac ios iosr mac macr clean
+.PHONY: lint check-ui test-ios test-mac ios iosr mac macr clean
 
 # ── Verification ────────────────────────────────────────────────────
-# `verify` runs the full gate for major changes described in AGENTS.md.
-# `test-ios` and `test-mac` need Xcode.
-verify: lint check-ui test-ios test-mac
+# Four targets, each run by name: lint, check-ui, test-ios and test-mac.
+# AGENTS.md says which a change needs. test-ios and test-mac need Xcode. Core's own targets run in its
+# checkout: `make -C <spectra-core> lint`, and so on.
 
 # Source scans: nothing exported or shipped may go unused, and the app may not
 # spell chain names or amount precision itself. They read source, core's in
@@ -71,5 +71,6 @@ mac:
 macr:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Release -destination "$(MAC_DEST)" build
 
+# The Rust side builds into DerivedData, which Clean Build Folder clears.
 clean:
 	rm -rf app/generated/
