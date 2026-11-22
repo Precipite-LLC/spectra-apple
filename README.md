@@ -23,39 +23,42 @@ upsells.
 ## Development
 
 This repository is the native SwiftUI app for iOS and macOS. The Rust wallet
-core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core),
-a separate repository. Core owns domain state and
-decisions; the app renders its results and forwards user intent.
+core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core). Core
+owns domain state and decisions; the app renders its results and forwards user
+intent.
 
-- [AGENTS.md](AGENTS.md): the rules for working in this repository. Core's
-  `AGENTS.md` applies too, Rule 0 first. Read first.
+- [AGENTS.md](AGENTS.md): the rules for working in this repository, with
+  spectra-core's `AGENTS.md`, Rule 0 first. Read first.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules, and
   what the Mac does differently.
-- [Swift bindings](docs/SWIFT-BINDINGS.md): how the app builds core and
-  generates its bindings.
+- [Swift bindings](docs/SWIFT-BINDINGS.md): the core package the app links,
+  and how `make core` builds it.
 - [Open items](docs/OPEN-ITEMS.md): remaining app work. Core's are in
-  its `docs/OPEN-ITEMS.md`.
+  spectra-core's `docs/OPEN-ITEMS.md`.
 - [Scripts](scripts/README.md): the tools behind the Makefile.
 
 ### Building
 
-Clone both repositories:
+Clone [spectra-core](https://github.com/Precipite-LLC/spectra-core) anywhere. Nothing
+here assumes where that checkout is: `make` takes it as `SPECTRA=<path>`,
+absolute or relative to this repository's root, from the command line or the
+environment, and what needs it refuses without it. Build the core package:
 
 ```sh
-git clone https://github.com/Precipite-LLC/spectra-core.git
-git clone https://github.com/Precipite-LLC/spectra-apple.git
+make core SPECTRA=<spectra-core>
 ```
 
-and set `SPECTRA` to the path of the spectra-core checkout. The build needs the
-current stable Rust; `rustup update` keeps it current.
+It compiles the Rust core in that checkout for the iPhone, the arm64 simulator
+and the Mac, and writes `SpectraCore/`: a local Swift package of the static
+libraries and the Swift bindings generated from them, which the app links.
+Xcode compiles no Rust, so run `make core` again after changing core. It needs
+the current stable Rust; `rustup update` keeps it current. The package is **not** checked in; never hand-edit it.
+A Release build needs `make core PROFILE=release`.
+[Swift bindings](docs/SWIFT-BINDINGS.md) has the rest.
 
 Open `Spectra.xcodeproj`, pick an iPhone or My Mac as the destination and
-build: one target and one set of sources make both apps. The Xcode “Build Rust
-Core” phase runs `scripts/build-apple.sh`, which compiles the Rust core in
-that checkout for the device, the arm64 simulator or the Mac and generates
-`app/generated/` from it, so the app needs no separate step. Simulators
-and Macs are arm64 only. The Swift bindings are **not** checked in; never
-hand-edit `app/generated/` — change the Rust API and rebuild.
+build: one target and one set of sources make both apps. Simulators and Macs
+are arm64 only.
 
 The Mac app is sandboxed and keeps its secrets in the data protection keychain,
 which macOS opens only to an app signed with its keychain access group. Xcode's
@@ -69,13 +72,13 @@ says which a change needs:
 
 | Target | What it runs |
 |---|---|
-| `make lint` | the source scans, which read the core checkout |
+| `make lint SPECTRA=<spectra-core>` | the source scans, which read that core checkout |
 | `make check-ui` | the design-token check |
 | `make test-ios` | `xcodebuild test` on an iPhone simulator |
 | `make test-mac` | `xcodebuild test` on macOS, the app signed for its Keychain |
 
-`test-ios` and `test-mac` need Xcode. Core's own
-targets run in its checkout: `make -C "$SPECTRA" lint`, and so on.
+`test-ios` and `test-mac` need Xcode. Core's own targets run in its checkout:
+`make -C <spectra-core> lint`, and so on.
 
 ## License
 

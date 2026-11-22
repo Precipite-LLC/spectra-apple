@@ -5,14 +5,18 @@ Do not git commit or push unless I said so.
 ## Repositories
 
 This repository is the iOS and macOS app. The Rust core and the CLI are the
-`spectra-core` repository, a separate checkout whose path the `SPECTRA` variable
-gives. Read its `AGENTS.md` too: Rule 0, the architecture rules and
-Funds and keys there apply to everything here, and its paths are relative to
-that checkout.
+`spectra-core` repository. Its `AGENTS.md` applies here too: read it before a
+change that touches core or what the app shows of it. Rule 0, the architecture
+rules and Funds and keys there apply to everything here.
 
-- The Xcode build compiles core from that checkout, so an edit there reaches
-  the app on the next build. The source scans and the icon export read the same
-  checkout.
+- Nothing here assumes where a spectra-core checkout is. `make` and the icon export
+  take it as `SPECTRA`, absolute or relative to this repository's root, from
+  the command line or the environment: `make core SPECTRA=<path>`. What needs
+  it refuses without it.
+- Xcode compiles no Rust. `make core` builds core from that checkout into the
+  `SpectraCore/` package the app links, so a core edit reaches the app
+  once `make core` runs; every Makefile build and test target runs it first.
+  The source scans and the icon export read the same checkout.
 - Nothing here records which core commit the app builds against: it builds
   whatever the checkout holds. Land a core change in spectra-core, pushed, before
   the app change that needs it.
@@ -24,10 +28,10 @@ Read the one that covers what you are changing:
 | Doc | Covers |
 |---|---|
 | [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii, and what the Mac app does differently |
-| [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md) | How the app builds core and generates its Swift bindings |
+| [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md) | The core package the app links: how `make core` builds it and its Swift bindings |
 | [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining app work |
-| [scripts/README.md](scripts/README.md) | Build, source-scan and icon-export tools |
-| Core's `docs/` | Core's architecture, chain support, FFI boundary and open items |
+| [scripts/README.md](scripts/README.md) | Source-scan and icon-export tools |
+| spectra-core's `docs/` | Core's architecture, chain support, FFI boundary and open items |
 
 Keep them true:
 
@@ -50,7 +54,7 @@ actually ran.
 | Broad refactors, FFI and cross-platform changes, or a core change the app depends on | All four targets, and core's own for what changed in the core checkout, unless I say otherwise |
 
 The four targets are `make lint`, `check-ui`, `test-ios` and `test-mac`: the
-source scans, which read the core checkout; the design-token check;
+source scans, which read the core checkout `SPECTRA` names; the design-token check;
 and `xcodebuild test` on an iPhone simulator and on macOS. No target runs
 them all: each is run by name. The Makefile holds the exact commands.
 `test-mac` needs the Mac app signed with its keychain access group (Xcode's
@@ -58,9 +62,7 @@ automatic signing, with a Mac development profile for the team): its Keychain
 tests use the real data protection keychain. When another task is building the
 same Xcode project, give yours its own directory with
 `make test-ios IOS_TEST_DERIVED_DATA=<dir>`. Core's targets run in its
-checkout: `make -C "$SPECTRA" lint`, and so on.
-
-`test-ios` and `test-mac` need Xcode.
+checkout: `make -C <spectra-core> lint`, and so on.
 
 No test is expected to fail. Treat a failure as real even when it looks
 unrelated to the change, and report it; do not write it off as flaky or
@@ -70,9 +72,9 @@ pre-existing without evidence.
 
 - Check APIs, syntax and generated bindings against **UniFFI 0.31.2 and Swift 6**
   before changing FFI or Swift code. See [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md)
-  and core's `docs/FFI-BOUNDARY.md`.
-- Never hand-edit `app/generated/`. Change the Rust API in the core
-  checkout and rebuild.
+  and spectra-core's `docs/FFI-BOUNDARY.md`.
+- Never hand-edit `SpectraCore/`. Change the Rust API in the core
+  checkout and run `make core`. A Swift file that uses core says `import SpectraCore`.
 - [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
   typography, color, layout and corner radii.
 - The app targets **iOS 26** and **macOS 26** (the deployment targets in the
@@ -149,14 +151,14 @@ generates its icons from two sources.
 - `icons/appicon/` holds the 1024-point app icon sources. They export as
   1024×1024 PNGs to `AppIcon.appiconset`; keep that destination name. Exporting
   them needs ImageMagick (`brew install imagemagick`).
-- The crypto icons are core's library, `icons/crypto/` in the core checkout,
-  with its rules in spectra-core's `AGENTS.md`. They export to the matching `crypto` asset
+- The crypto icons are core's library in spectra-core's `icons/crypto/`, with its
+  rules in spectra-core's `AGENTS.md`. They export to the matching `crypto` asset
   group, without a namespace.
 
 After editing either, export:
 
 ```sh
-scripts/export-swift-icons.sh
+SPECTRA=<spectra-core checkout> scripts/export-swift-icons.sh
 ```
 
 ## CHANGELOG

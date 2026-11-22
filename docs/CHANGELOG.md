@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 245: Link core as a prebuilt SpectraCore Swift package
+
+- **The app links core as a `SpectraCore/` Swift package that
+  `make core` builds; Xcode compiles no Rust** (`Makefile` `core`,
+  `SPECTRA`, `PROFILE`, `PLATFORMS`;
+  `Spectra.xcodeproj/project.pbxproj`)
+  - `make core` runs core's `scripts/build-apple-package.sh` on the checkout
+    `SPECTRA` names, stamped with the app's minimum iOS and macOS versions
+    from the project; every build and test target runs it first.
+  - The package holds core as an XCFramework, its FFI header as its own
+    module, and the generated bindings as the `SpectraCore` module; every
+    Swift file that uses core says `import SpectraCore`, and conformances on
+    core types are `@retroactive`.
+  - A Release build refuses a dev package.
+  - The source scans and the icon export read the same checkout; each
+    refuses to run without `SPECTRA`, as `make core` does.
+  - `scripts/build-apple.sh` and `apple-rust-build-env.sh` are deleted.
+- Docs: `SWIFT-BINDINGS.md` ("The core package", "Changing the Rust API",
+  common errors); `AGENTS.md` "Repositories"; `README.md`; `OPEN-ITEMS.md`;
+  `scripts/README.md`.
+- Total: 166 .swift files changed, +198 −31 lines; data and config files:
+  `scripts/` (5), `.gitignore`, `Makefile`,
+  `Spectra.xcodeproj/` (1); test functions unchanged at 149.
+
 ## Beta 244: Remove make verify; add Swift bindings guide
 
 - **`make verify` is removed** (`Makefile`, `AGENTS.md`, `README.md`): the

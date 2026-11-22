@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Syncs the icon sources into app/Assets.xcassets/:
 #
-#   icons/appicon/          → AppIcon.appiconset/ (SVG → 1024×1024 PNG, and the
-#                             light icon again in the Mac's shape and sizes)
-#   <spectra-core>/icons/crypto/ → crypto/             (SVG imageset, no namespace)
+#   icons/appicon/         → AppIcon.appiconset/ (SVG → 1024×1024 PNG, and the
+#                            light icon again in the Mac's shape and sizes)
+#   <spectra-core>/icons/crypto/ → crypto/            (SVG imageset, no namespace)
 #
-# The crypto library is core's, in the spectra-core checkout SPECTRA names, where
-# it is normalized and checked against the catalog's artwork names.
+# The crypto library is core's, in the spectra-core checkout SPECTRA names (absolute
+# or relative to this repository's root), where it is normalized and checked
+# against the catalog's artwork names.
 #
 # Rules (crypto):
 #   - Creates a new .imageset for every SVG not yet in the catalog.
@@ -25,10 +26,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-CORE_ROOT="$(cd "$REPO_ROOT" && cd "${SPECTRA:?set SPECTRA to a spectra-core checkout}" && pwd)"
 
 APPICON_SRC="$REPO_ROOT/icons/appicon"
-CRYPTO_SRC="$CORE_ROOT/icons/crypto"
+if [[ -z "${SPECTRA:-}" ]]; then
+  echo "error: the crypto icons are core's: set SPECTRA to a spectra-core checkout" >&2
+  exit 2
+fi
+CRYPTO_SRC="$(cd "$REPO_ROOT" && cd "$SPECTRA" && pwd)/icons/crypto"
 
 APPICON_DEST="$REPO_ROOT/app/Assets.xcassets/AppIcon.appiconset"
 CRYPTO_DEST="$REPO_ROOT/app/Assets.xcassets/crypto"

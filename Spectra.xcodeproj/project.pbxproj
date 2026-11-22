@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		93C0DE012F80000100AAA001 /* SpectraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 93C0DE032F80000100AAA001 /* SpectraCore */; };
 		91C100012F70000100AAA001 /* SpectraLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 91C100032F70000100AAA001 /* SpectraLiveActivityExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -104,6 +105,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				93C0DE012F80000100AAA001 /* SpectraCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,7 +156,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9074916E2F56D1E600D098D2 /* Build configuration list for PBXNativeTarget "Spectra" */;
 			buildPhases = (
-				92A5D0013B01000100A1B2C3 /* Build Rust Core */,
+				93C0DE042F80000100AAA001 /* Check Core Package */,
 				9074915F2F56D1E500D098D2 /* Sources */,
 				907491602F56D1E500D098D2 /* Frameworks */,
 				907491612F56D1E500D098D2 /* Resources */,
@@ -172,6 +174,7 @@
 			);
 			name = Spectra;
 			packageProductDependencies = (
+				93C0DE032F80000100AAA001 /* SpectraCore */,
 			);
 			productName = Spectra;
 			productReference = 907491632F56D1E500D098D2 /* Spectra.app */;
@@ -253,6 +256,9 @@
 			);
 			mainGroup = 9074915A2F56D1E500D098D2;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "SpectraCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 907491642F56D1E500D098D2 /* Products */;
 			projectDirPath = "";
@@ -290,7 +296,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		92A5D0013B01000100A1B2C3 /* Build Rust Core */ = {
+		93C0DE042F80000100AAA001 /* Check Core Package */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -299,19 +305,16 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(SRCROOT)/SpectraCore/build-inputs",
 			);
-			name = "Build Rust Core";
+			name = "Check Core Package";
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_core.a",
-				"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_core.a",
-				"$(PROJECT_TEMP_DIR)/spectra-rust/apple/macos/libspectra_core.a",
-				"$(SRCROOT)/app/generated/spectra_core.swift",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "\"${SRCROOT}/scripts/build-apple.sh\"\n";
+			shellScript = "# A Release build ships the core it links, so it takes a release package.\nif [[ \"${CONFIGURATION}\" == Release ]] && ! grep -qx profile=release \"${SRCROOT}/SpectraCore/build-inputs\"; then\n  echo \"error: a Release build needs the release core package: run make core PROFILE=release\" >&2\n  exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -498,10 +501,6 @@
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/app/generated",
-				);
 				INFOPLIST_FILE = app/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -511,35 +510,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
-				);
-				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
-				);
-				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/macos",
-				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = "$(inherited)";
-				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_core.a",
-				);
-				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_core.a",
-				);
-				"OTHER_LDFLAGS[sdk=macosx*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/macos/libspectra_core.a",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.precipite.spectra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -548,7 +519,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -567,10 +537,6 @@
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/app/generated",
-				);
 				INFOPLIST_FILE = app/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -580,35 +546,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device",
-				);
-				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator",
-				);
-				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(inherited)",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/macos",
-				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = "$(inherited)";
-				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-device/libspectra_core.a",
-				);
-				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/ios-simulator/libspectra_core.a",
-				);
-				"OTHER_LDFLAGS[sdk=macosx*]" = (
-					"$(inherited)",
-					"-force_load",
-					"$(PROJECT_TEMP_DIR)/spectra-rust/apple/macos/libspectra_core.a",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.precipite.spectra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -617,7 +555,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -643,7 +580,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spectra.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spectra";
@@ -669,7 +605,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/app/generated";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spectra.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spectra";
@@ -770,6 +705,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "SpectraCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = SpectraCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		93C0DE032F80000100AAA001 /* SpectraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SpectraCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9074915B2F56D1E500D098D2 /* Project object */;
 }

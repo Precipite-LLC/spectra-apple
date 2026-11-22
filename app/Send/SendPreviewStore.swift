@@ -1,6 +1,7 @@
 import Foundation
+import SpectraCore
 
-// Preview types are UniFFI-generated from `spectra/core/src/send/`. What is left here
+// Preview types are UniFFI-generated from spectra-core's `core/src/send/`. What is left here
 // is the composer's hold on the latest quote.
 
 @MainActor
