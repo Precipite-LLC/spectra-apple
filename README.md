@@ -23,37 +23,46 @@ upsells.
 ## Development
 
 This repository is the native SwiftUI app for iOS and macOS. The Rust wallet
-core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core). Core
-owns domain state and decisions; the app renders its results and forwards user
-intent.
+core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core), which
+the app links as a package built there. Core owns domain state and decisions;
+the app renders its results and forwards user intent.
 
 - [AGENTS.md](AGENTS.md): the rules for working in this repository, with
   spectra-core's `AGENTS.md`, Rule 0 first. Read first.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules, and
   what the Mac does differently.
 - [Swift bindings](docs/SWIFT-BINDINGS.md): the core package the app links,
-  and how `make core` builds it.
+  and how to build it.
 - [Open items](docs/OPEN-ITEMS.md): remaining app work. Core's are in
   spectra-core's `docs/OPEN-ITEMS.md`.
 - [Scripts](scripts/README.md): the tools behind the Makefile.
 
 ### Building
 
-Clone [spectra-core](https://github.com/Precipite-LLC/spectra-core) anywhere. Nothing
-here assumes where that checkout is: `make` takes it as `SPECTRA=<path>`,
-absolute or relative to this repository's root, from the command line or the
-environment, and what needs it refuses without it. Build the core package:
+The app links the core package that
+[spectra-core](https://github.com/Precipite-LLC/spectra-core) builds. Clone spectra-core
+anywhere and, in that checkout, build it:
 
 ```sh
-make core SPECTRA=<spectra-core>
+make apple
 ```
 
-It compiles the Rust core in that checkout for the iPhone, the arm64 simulator
-and the Mac, and writes `SpectraCore/`: a local Swift package of the static
-libraries and the Swift bindings generated from them, which the app links.
-Xcode compiles no Rust, so run `make core` again after changing core. It needs
-the current stable Rust; `rustup update` keeps it current. The package is **not** checked in; never hand-edit it.
-A Release build needs `make core PROFILE=release`.
+It compiles the Rust core for the iPhone, the arm64 simulator and the Mac, and
+writes `target/SpectraCore/`: a local Swift package of the static libraries and
+the Swift bindings generated from them. It needs the current stable Rust;
+`rustup update` keeps it current.
+
+Copy `target/SpectraCore/` to the root of this repository, keeping its
+modification times: drag it in Finder, or
+
+```sh
+cp -Rp <spectra-core>/target/SpectraCore .
+```
+
+replacing any copy already here. A copy with new times works, but makes Xcode
+recompile every Swift file. Xcode compiles no Rust, so rebuild and copy the
+package again after changing core. The package is **not** checked in; never
+hand-edit it. A Release build needs `make apple PROFILE=release`.
 [Swift bindings](docs/SWIFT-BINDINGS.md) has the rest.
 
 Open `Spectra.xcodeproj`, pick an iPhone or My Mac as the destination and

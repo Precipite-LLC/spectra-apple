@@ -13,7 +13,8 @@
 #   - Creates a new .imageset for every SVG not yet in the catalog.
 #   - Updates the SVG inside an existing .imageset when the source has changed.
 #   - Removes .imageset folders that no longer have a matching source SVG.
-#   - Removes the asset group when its source directory has no SVGs.
+#   - Refuses a source with no SVGs: that is a wrong SPECTRA, not an empty
+#     library, and syncing it would remove every icon.
 #
 # Rules (appicon):
 #   - Converts each SVG to a 1024×1024 PNG using ImageMagick.
@@ -33,6 +34,10 @@ if [[ -z "${SPECTRA:-}" ]]; then
   exit 2
 fi
 CRYPTO_SRC="$(cd "$REPO_ROOT" && cd "$SPECTRA" && pwd)/icons/crypto"
+if ! compgen -G "$CRYPTO_SRC/*.svg" >/dev/null; then
+  echo "error: no icons in $CRYPTO_SRC: SPECTRA must name a spectra-core checkout" >&2
+  exit 2
+fi
 
 APPICON_DEST="$REPO_ROOT/app/Assets.xcassets/AppIcon.appiconset"
 CRYPTO_DEST="$REPO_ROOT/app/Assets.xcassets/crypto"
@@ -91,14 +96,6 @@ JSON
 sync_svg_group() {
   local src="$1" dest="$2" label="$3"
   local added=0 updated=0 removed=0
-
-  if ! compgen -G "$src/*.svg" >/dev/null; then
-    if [[ -d "$dest" ]]; then
-      rm -rf "$dest"
-      echo "  [$label] removed empty group"
-    fi
-    return
-  fi
 
   ensure_group_contents "$dest"
 

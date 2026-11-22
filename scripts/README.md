@@ -4,13 +4,12 @@ This directory contains the app's source-check and icon-export tools. Use the
 Makefile for routine work:
 
 ```sh
-make core SPECTRA=<spectra-core>      # The core package the app links
-make lint SPECTRA=<spectra-core>      # The source scans, which read core
-make check-ui                    # UI design tokens
+make lint SPECTRA=<spectra-core>  # The source scans, which read core
+make check-ui                # UI design tokens
 ```
 
 Core's own tools are in spectra-core's `scripts/`, among them
-`build-apple-package.sh`, which `make core` runs to build the package.
+`build-apple-package.sh`, which builds the package the app links.
 
 ## Code and resource checks
 

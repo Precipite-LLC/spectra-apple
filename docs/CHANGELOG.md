@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 247: Build the core package in spectra-core
+
+- **The core package is built in spectra-core and copied here** (`Makefile`,
+  `Spectra.xcodeproj`; `AGENTS.md`, `README.md`, `SWIFT-BINDINGS.md`)
+  - `make core` and `make clean` are gone, and no build or test target
+    builds core first.
+  - spectra-core's `make apple` writes `target/SpectraCore/`, which a developer
+    copies to this repository's root keeping modification times (`cp -Rp`,
+    `ditto` or a Finder drag), so Xcode recompiles no Swift when the FFI is
+    unchanged.
+  - The Release-build check names `make apple PROFILE=release` (before:
+    `make core PROFILE=release`).
+- **The icon export refuses a crypto library with no SVGs**
+  (`scripts/export-swift-icons.sh`; before: it removed the asset group).
+- Docs: `AGENTS.md` "Repositories"; `README.md`; `SWIFT-BINDINGS.md`;
+  `scripts/README.md`.
+- Total: no .swift files changed; data and config files: `scripts/` (1),
+  `.gitignore`, `Makefile`, `Spectra.xcodeproj/` (1); test functions unchanged
+  at 149.
+
 ## Beta 245: Link core as a prebuilt SpectraCore Swift package
 
 - **The app links core as a `SpectraCore/` Swift package that

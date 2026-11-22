@@ -10,31 +10,13 @@ IOS_TEST_DERIVED_DATA ?=
 # Macs are arm64 only, as the project's simulators are.
 MAC_DEST ?= platform=macOS,arch=arm64
 
-# SPECTRA is the core checkout, absolute or relative to this repository's root.
-# Nothing here assumes where it is: the core package is built from it, and the
-# source scans and icon export read it.
+# The app links SpectraCore/, the package spectra-core's `make apple` builds, copied
+# here by hand. Nothing here builds core or assumes where its checkout is: what
+# reads core's source takes SPECTRA, a spectra-core checkout, absolute or relative to
+# this repository's root.
 export SPECTRA
-# The core package the app links. PROFILE is dev or release, and PLATFORMS a
-# subset of `ios ios-sim macos`.
-PROFILE ?= dev
-PLATFORMS ?= ios ios-sim macos
-CORE_PACKAGE := SpectraCore
-# A setting's values in the project; the package is built for the app's
-# minimums, and the build script refuses anything but one value.
-project_setting = $(shell sed -n 's/.*$(1) = \([0-9][0-9.]*\);.*/\1/p' "$(XCODE_PROJECT)/project.pbxproj" | sort -u)
 
-.PHONY: core lint check-ui test-ios test-mac ios iosr mac macr clean
-
-# ── Core package ────────────────────────────────────────────────────
-# Builds core from SPECTRA into SpectraCore/, which is ignored output.
-# Xcode compiles no Rust: run this after changing core. A run that finds
-# nothing changed takes seconds, so every build target below runs it first.
-core:
-	@test -n "$(SPECTRA)" || { echo "error: the core package is built from core: pass SPECTRA=<spectra-core checkout>" >&2; exit 2; }
-	IPHONEOS_DEPLOYMENT_TARGET="$(call project_setting,IPHONEOS_DEPLOYMENT_TARGET)" \
-	MACOSX_DEPLOYMENT_TARGET="$(call project_setting,MACOSX_DEPLOYMENT_TARGET)" \
-	PROFILE="$(PROFILE)" PLATFORMS="$(PLATFORMS)" \
-		"$(SPECTRA)/scripts/build-apple-package.sh" "$(CORE_PACKAGE)"
+.PHONY: lint check-ui test-ios test-mac ios iosr mac macr
 
 # ── Verification ────────────────────────────────────────────────────
 # Four targets, each run by name: lint, check-ui, test-ios and test-mac.
@@ -62,7 +44,7 @@ check-ui:
 # Booted first, because xcodebuild shuts down a simulator it booted itself and
 # booting one again costs about 40 seconds a run. It stays up between runs;
 # `xcrun simctl shutdown all` gives its memory back.
-test-ios: core
+test-ios:
 	xcrun simctl bootstatus "$(IOS_TEST_SIM)" -b > /dev/null
 	xcodebuild test -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" \
 		-destination "platform=iOS Simulator,id=$(IOS_TEST_SIM)" -collect-test-diagnostics never \
@@ -72,27 +54,19 @@ test-ios: core
 # keychain access group — Xcode's automatic signing, with a Mac development
 # profile for the team — because the Keychain tests use the real data
 # protection keychain, which refuses an app without one.
-test-mac: core
+test-mac:
 	xcodebuild test -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" \
 		-destination "$(MAC_DEST)" -collect-test-diagnostics never
 
 # ── Builds ──────────────────────────────────────────────────────────
-# A Release build ships the core it links, so it builds a release package.
-iosr macr: PROFILE = release
-
-ios: core
+ios:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Debug -destination "$(IOS_SIM_DEST)" build
 
-iosr: core
+iosr:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Release -destination "$(IOS_SIM_DEST)" build
 
-mac: core
+mac:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Debug -destination "$(MAC_DEST)" build
 
-macr: core
+macr:
 	xcodebuild -project "$(XCODE_PROJECT)" -scheme "$(XCODE_SCHEME)" -configuration Release -destination "$(MAC_DEST)" build
-
-# The package only. Its Rust build stays in the core checkout's target/apple/,
-# which `make -C <spectra-core> clean` clears.
-clean:
-	rm -rf "$(CORE_PACKAGE)"
