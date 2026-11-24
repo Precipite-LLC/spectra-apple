@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 251: Add TON comment field and sixteen network icons
+
+- **A TON payment takes a comment** (`app/Send/SendPaymentMemoField.swift`
+  `PaymentMemoKind.comment`): the memo field core offers on TON is titled
+  Comment and types text; "Comment", core's comment length rule and its
+  refusal of a scanned code with a message body are translated.
+- **Sixteen network icons** (`app/Assets.xcassets/crypto/`: `0g`, `arc`,
+  `chiliz`, `flare`, `kaia`, `katana`, `kava`, `manta`, `megaeth`, `merlin`,
+  `metis`, `peaq`, `robinhood`, `somnia`, `stable`, `xdc`), exported from
+  core's library for the sixteen EVM mainnets core adds.
+- Tests: 0 new; `SendPaymentMemoTests` also guards TON's memo kinds.
+- Total: 4 .swift files changed, +9 −7 lines; resource files:
+  `resources/strings/` (3), `app/Assets.xcassets/crypto/` (16 new); test
+  functions unchanged at 153.
+
 ## Beta 250: Consolidate models and mask balances on more pages
 
 - **Builds, tests and screenshots use one iOS simulator alone**
