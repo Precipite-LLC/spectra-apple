@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 253: Give the Live Activity extension the app's version
+
+- **The Live Activity extension's version follows the app's**
+  (`extensions/SpectraLiveActivityExtension/Info.plist`, `Spectra.xcodeproj`)
+  - The extension's `CFBundleShortVersionString` is `$(MARKETING_VERSION)`
+    (before: `1.0.0`).
+  - `MARKETING_VERSION` is a project setting every target inherits (before: set
+    on the app target alone).
+- **The source scans match a test module whose `#[path]` leaves its directory
+  with `..`** (`scripts/source_scan.py`; before: such a path did not equal the
+  listed file, and only a `tests/` directory in it marked the file as test
+  code). The real-file check in `scripts/test-source-scan.py` follows
+  spectra-core's substrate tests to `core/src/api/tests/substrate_json_rpc.rs`.
+- Total: no .swift files changed; config files: `Spectra.xcodeproj/` (1),
+  `scripts/source_scan.py`, `scripts/test-source-scan.py`,
+  `extensions/SpectraLiveActivityExtension/Info.plist`; tests passing in
+  `make test-ios` 153 → 153.
+
 ## Beta 252: Label fees by fee asset; add 25 icons
 
 - **A network fee is labelled with the asset it is paid in**
