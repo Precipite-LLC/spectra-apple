@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 252: Label fees by fee asset; add 25 icons
+
+- **A network fee is labelled with the asset it is paid in**
+  (`Chain.feeSymbol`; `app/Models/AmountPresentation.swift`
+  `formattedNetworkFee`, `compactNetworkFee`; `app/Send/SendNetworkStep.swift`):
+  core's `ChainEntry.fee_symbol`, VTHO on VeChainThor (before: the coin's
+  symbol, VET).
+- **The new import formats and derivation profiles have titles**
+  (`WalletSecretFormat.title`, `DerivationProfile.title`): Algorand's 25-word
+  mnemonic, Tezos's `edsk` key, a Stark key, Hedera's DER key, and the ECDSA
+  and EVM profiles, in all three languages.
+- **Twenty-five icons** (`app/Assets.xcassets/crypto/`: `akash`, `algorand`,
+  `allora`, `astar`, `babylon`, `band`, `celestia`, `cosmos`, `digibyte`,
+  `dydx`, `dymension`, `ecash`, `filecoin`, `fractalbitcoin`, `hedera`,
+  `injective`, `kusama`, `osmosis`, `qtum`, `saga`, `starknet`, `terra`,
+  `tezos`, `vechain`, `vtho`), exported from core's library: 24 of the 25
+  mainnets core adds (Kava's icon was already there) and VTHO.
+- **The named-account hint names no NEAR term**
+  (`app/Wallets/WalletSecretStep.swift`): the import checks that the key
+  controls the account (before: "one of its full-access keys"), as Hedera's
+  named accounts also use the field.
+- **Core's 35 new sentences are translated** (`resources/strings/`): the
+  refusals and import messages of the 25 mainnets core adds, and the text
+  memo's per-network length.
+- **A test no longer carries a removed test's doc comment**
+  (`tests/AppStateTests.swift`
+  `aRenameThatLandsAfterADeleteDoesNotResurrectTheWallet`; before: the
+  comment of `aWalletAnswersForItsOwnChainsAndNoOthers`, removed in Beta
+  248).
+- Tests: 0 new; `ImportMethodTests` also guards Hedera offering no created
+  phrase.
+- Docs: `CHANGELOG.md` (the sections from Beta 244 to Beta 251, matched to
+  their commits).
+- Total: 24 .swift files changed, +52 −41 lines; data and resource files:
+  `resources/strings/` (3), `app/Assets.xcassets/crypto/` (25 new); tests passing
+  in `make test-ios` 153 → 153.
+
 ## Beta 251: Add TON comment field and sixteen network icons
 
 - **A TON payment takes a comment** (`app/Send/SendPaymentMemoField.swift`
