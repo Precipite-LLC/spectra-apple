@@ -1,5 +1,117 @@
 # Changelog
 
+## Beta 248: Adopt core's WalletState model
+
+- **Send warnings no longer word three address-format cases**
+  (`app/Models/DisplayFormatting.swift` `HighRiskSendWarning.localizedText`):
+  core's enum no longer has `nonEvmOnEvm`, `ethOnUtxo` or
+  `foreignAddressFormat`, and their strings are removed in all three
+  languages.
+- **Derivation overrides reach core exactly as typed**
+  (`app/Wallets/WalletImportDraft.swift` `resolvedDerivationOverrides`): the
+  passphrase and HMAC key go in a `WalletDerivationOverrides` directly, and
+  core reads a blank one as none (before: through core's
+  `parseWalletDerivationInput`).
+- **Tests put wallets in core through its import**
+  (`tests/AppStateTests.swift` `importWalletForTesting`,
+  `tests/RefreshPlannerTests.swift`; before: an `upsertWallet` state command
+  with a `WalletState` built by `WalletView.walletState()`, deleted from
+  `tests/CoreModelsTestSupport.swift`)
+  - A wallet is imported from a phrase core generates in the chain's format;
+    the watch round-trip test watches an address derived that way, and the
+    refresh test a fixed EVM address.
+  - The send composer test hands its funded wallet to the snapshot as view
+    state.
+  - No test sends `mergeBuiltInTokens`; the token screens test reads
+    `appState()`.
+- **`AGENTS.md`'s Git rule says to tidy the CHANGELOG before a commit.**
+- **An export counts as reached only by production Swift**
+  (`scripts/unreachable-exports.py`; `docs/SWIFT-BINDINGS.md` "Callers")
+  - The CLI's calls no longer keep an export alive: core's CLI links core as
+    Rust.
+  - The allowlist adds `tor_status`, which the Tor test reads because a
+    test's `AppState` installs no `RefreshObserver`, and drops two names no
+    longer in core.
+  - Tests stop calling exports only they reached: the pinned-assets test
+    drops its `dashboardPinOptions` read, the pending-sweep bridge test is
+    removed, and the colour test lists `listAllBuiltinTokenDeployments`.
+- **A wallet is core's `WalletState`, with one `address`** (before:
+  `WalletView` with a slot-keyed `addresses` map, read through
+  `address(on:)`; `Chain.addressSlot` is removed)
+  - The wallet detail, message and send confirmation read `wallet.address`.
+  - A wallet's path is named from `wallet.derivationProfile` (before:
+    `derivationProfileOfPath`).
+- **A transaction's direction, submission and history source are the
+  record's** (`app/Models/CoreModels.swift`, `AmountPresentation.swift`)
+  - The badge colour, amount sign and colour read `direction`, and the
+    detail timeline and Live Activity read `submitted` (before: core exports
+    asked per record, and the badge colour by kind, so a send of nothing was
+    red).
+  - The history source row names `historySource`'s indexer; the
+    `%@ providers` string is removed in all three languages.
+- **A staking action is confirmed and reviewed as a send is**
+  (`WalletStakingView`, `StakingTransactionView`)
+  - Its signing confirmation is
+    `sendSigningConfirmationMessage(artifact:amounts:action:)`, which adds the
+    network fee and the review warnings (before: the action, amount,
+    validator and recipient only).
+  - Its review lists core's warnings (`app/Components/ReviewWarnings.swift`,
+    shared with `SendStagesView`).
+- **Exact amounts read in the reader's decimal separator everywhere**
+  (`AmountPresentation.exactAmount(_:symbol:)`)
+  - The MWEB, shielded, network-account and coins pages format through it
+    (before: core's string with a `.`).
+  - The Monero payment proof names its chain's symbol (before: `XMR`).
+- **The token form, the phrase lengths and the chain search follow core**
+  (`AddCustomTokenView`, `TokenPreferencesState`, `WalletImportDraft`,
+  `ChainSelectionDescriptor`)
+  - A custom token sends its decimals only where its standard fixes none;
+    `decimalsRequired` reads "Enter the token's decimal places." in all
+    three languages.
+  - A created phrase's lengths are `createdPhraseLengths`.
+  - The import marks a created wallet `created` instead of asking
+    `newWalletRestoreHeight`.
+  - A chain row matches `chainMatchesSearch` or its localized name and tag
+    titles (before: its own name, symbol, keyword and tag match).
+- **Send, staking and wallet-tool pages share their stage parts**
+  (`app/Send/SendStageComponents.swift`: `SendStatusLabel`,
+  `BroadcastNodePicker`, `SubmissionResults`, `TransactionHashRow`)
+  - Each page shows core's `SendProgress.status` (before: the send page
+    worked out its title, symbol and colour three times from the stage and
+    the nodes' answers, and the staking page in a fourth way).
+  - The node picker and the submission results are one each (before:
+    written in `SendStagesView`, `StakingTransactionView` and
+    `SendArtifactStageSections`).
+  - A wallet tool's and a staking page have the picker's explanation and
+    empty-selection warning.
+  - Their transaction hash is the hash row, with its copy button (before:
+    selectable text).
+  - Each node's answer details are behind a disclosure, on a wallet tool's
+    page too (before: not shown there, and always shown on a staking page).
+  - A wallet tool's page names the status once submitted and says its
+    submitted text only until the chain settles it.
+  - A wallet tool's "Broadcast To" heading is the picker's own, and its
+    string is removed in all three languages.
+- **Two runtime strings core no longer produces are removed**
+  (`resources/strings/`) in all three languages: "Missing Aptos chain id"
+  and "Missing Aptos gas limit".
+- Tests: 2 new, 3 removed
+  - Wallet edit 1: a rename dropping the wallet's other settings, such as its
+    portfolio inclusion (replaces the test that the edit kept seeded
+    holdings).
+  - Wallet tool stages 1: a tool's stage sections that select nodes or change
+    the transaction when drawn.
+  - The pending-sweep async bridge test and the EVM family address test are
+    removed: what they reached is core's, and core tests it.
+- Docs: `AGENTS.md` "Git", "Docs" (table, "Keep them
+  true"); `SWIFT-BINDINGS.md` "Callers"; `IOS-UI.md`
+  "Additional constraints"; `scripts/README.md` (`unreachable-exports.py`).
+- Total: 63 .swift files changed (2 new), +543 −549 lines; data and config
+  files: `resources/strings/RuntimeStrings.en.json`,
+  `resources/strings/RuntimeStrings.zh-Hans.json`,
+  `resources/strings/RuntimeStrings.zh-Hant.json`,
+  `scripts/unreachable-exports.py`; test functions 149 → 148.
+
 ## Beta 247: Build the core package in spectra-core
 
 - **The core package is built in spectra-core and copied here** (`Makefile`,
