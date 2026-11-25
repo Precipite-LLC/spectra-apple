@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 256: Add CHANGELOG and Total rules to AGENTS.md
+
+- Docs: `AGENTS.md` "CHANGELOG" (many changes, many sub-items; how a
+  behaviour-keeping refactor was shown goes under `Measured:`; Measurements;
+  a dependency in `Total:` only when one was added or removed).
+- Total: No code changed.
+
 ## Beta 254: Add thirty-four token icons
 
 - **Thirty-four icons** (`app/Assets.xcassets/crypto/`: `1inch`, `apecoin`,
