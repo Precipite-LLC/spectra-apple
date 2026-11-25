@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 254: Add thirty-four token icons
+
+- **Thirty-four icons** (`app/Assets.xcassets/crypto/`: `1inch`, `apecoin`,
+  `asi`, `axieinfinity`, `bat`, `cbeth`, `cetus`, `compound`, `crvusd`,
+  `decentraland`, `deepbook`, `eigen`, `gala`, `gmx`, `gnosis`,
+  `helium`, `immutable`, `jito`, `just`, `nexo`, `notcoin`, `quant`, `render`,
+  `safe`, `sandbox`, `sun`, `synthetix`, `thegraph`,
+  `trustwallet`, `virtuals`, `walrus`, `wbeth`, `weeth`, `wormhole`), exported
+  from core's library: 34 of the 44 tokens core's catalog adds (the other
+  ten name no artwork).
+- Total: no .swift files changed; resource files: `app/Assets.xcassets/crypto/`
+  (34 new); tests not run (`make check-ui` passing).
+
 ## Beta 253: Give the Live Activity extension the app's version
 
 - **The Live Activity extension's version follows the app's**
