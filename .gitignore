@@ -10,6 +10,6 @@ xcuserdata/
 # Python bytecode
 __pycache__/
 
-# The core package, copied from spectra-core's target/SpectraCore/
-/SpectraCore/
+# The core package, copied from spectra-core's target/core-apple/
+/core-apple/
 

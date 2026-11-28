@@ -257,7 +257,7 @@
 			mainGroup = 9074915A2F56D1E500D098D2;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "SpectraCore" */,
+				93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "core-apple" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 907491642F56D1E500D098D2 /* Products */;
@@ -305,7 +305,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/SpectraCore/build-inputs",
+				"$(SRCROOT)/core-apple/build-inputs",
 			);
 			name = "Check Core Package";
 			outputFileListPaths = (
@@ -314,7 +314,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "# A Release build ships the core it links, so it takes a release package.\nif [[ \"${CONFIGURATION}\" == Release ]] && ! grep -qx profile=release \"${SRCROOT}/SpectraCore/build-inputs\"; then\n  echo \"error: a Release build needs the release core package: run make apple PROFILE=release in spectra-core and copy its target/SpectraCore here\" >&2\n  exit 1\nfi\n";
+			shellScript = "# A Release build ships the core it links, so it takes a release package.\nif [[ \"${CONFIGURATION}\" == Release ]] && ! grep -qx profile=release \"${SRCROOT}/core-apple/build-inputs\"; then\n  echo \"error: a Release build needs the release core package: run make apple PROFILE=release in spectra-core and copy its target/core-apple here\" >&2\n  exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -707,9 +707,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "SpectraCore" */ = {
+		93C0DE022F80000100AAA001 /* XCLocalSwiftPackageReference "core-apple" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = SpectraCore;
+			relativePath = "core-apple";
 		};
 /* End XCLocalSwiftPackageReference section */
 
