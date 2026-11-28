@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 259: Replace Aerodrome's icon with Aero's; remove Blast's
+
+- **AERO draws Aero's token mark** (`app/Assets.xcassets/crypto/`:
+  `aero.imageset` replaces `aerodrome.imageset`; spectra-core's catalog lists the
+  Aero token in place of the legacy Aerodrome AERO)
+- **Blast's and USDB's icons are removed** (`app/Assets.xcassets/crypto/`:
+  `blast.imageset`, `usdb.imageset`; spectra-core no longer catalogues Blast,
+  which shut its L2 down on 2026-11-04)
+- Total: no .swift files changed; resource files:
+  `app/Assets.xcassets/crypto/` (1 new, 3 removed); `make lint`,
+  `check-ui` and `make test-mac` (146) passing; tests passing in `make
+  test-ios` 153 → 153.
+
 ## Beta 258: Sync string tables with a script
 
 - **The string tables are spectra-core's, synced by a script**
