@@ -28,7 +28,12 @@ struct WalletSecretStep: View {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) { walletSecretStepSection }
             }
         }
-        .pageSheet(isPresented: $isShowingDerivationOptions) {
+        .toolbar {
+            if hasDerivationOptions {
+                ToolbarItem(placement: .barTrailing) { derivationOptionsButton }
+            }
+        }
+        .navigationDestination(isPresented: $isShowingDerivationOptions) {
             WalletDerivationOptionsView(draft: draft)
         }
         .pageSheet(isPresented: $isFindingUsedAccounts) {
@@ -139,18 +144,18 @@ struct WalletSecretStep: View {
         }
         return (AppLocalization.string("Looks like a valid private key."), "checkmark.seal.fill", .green.opacity(0.92))
     }
-    /// Creating a wallet shows its phrase in one card. Importing a phrase
-    /// shows the entry, then the one way into everything a default already
-    /// answers; importing a private key shows the key.
+    /// Creating a wallet shows its phrase in one card, importing a phrase
+    /// shows the entry, and importing a private key shows the key. Everything
+    /// a default already answers for a phrase is behind the toolbar's
+    /// Advanced Options, and named under the phrase once changed.
     @ViewBuilder
     private var walletSecretStepSection: some View {
         if isCreateMode {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                 createWalletSeedPhraseSection
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                derivationOptionsLink
             }
             .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+            customizedDerivationOptionsNotice
         } else if isPrivateKeyImportMode {
             privateKeyImportFields
                 .secretShield()
@@ -164,13 +169,13 @@ struct WalletSecretStep: View {
                 .secretShield()
                 .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                 .keyboardAnchor()
+            customizedDerivationOptionsNotice
             if draft.asksRestoreHeight { RestoreHeightCard(draft: draft) }
             DerivationAccountCard(draft: draft) { findUsedAccountsButton }
             JunctionPathCard(draft: draft)
             namedAccountCard
             tonWalletVersionCard
             WalletAddressPreviewCard(store: store, draft: draft)
-            advancedCard
         }
     }
     /// Restoring, the phrase may have been used on another account or wallet
@@ -276,9 +281,9 @@ struct WalletSecretStep: View {
         .frame(minHeight: 44)
         .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
     }
-    /// The derivation options the sheet has moved off their defaults, by
-    /// name. The entry to the sheet is deliberately quiet, so it says when
-    /// something behind it changes which addresses the seed derives.
+    /// The derivation options Advanced Options has moved off their defaults,
+    /// by name. Its toolbar button is deliberately quiet, so the page says
+    /// when something behind it changes which addresses the seed derives.
     private var customizedDerivationOptionNames: [String] {
         var names: [String] = []
         if isCreateMode, let shortest = draft.createdLengths.first, draft.selectedSeedPhraseWordCount != Int(shortest.wordCount) {
@@ -304,55 +309,37 @@ struct WalletSecretStep: View {
         return AppLocalization.format(
             "import_flow.advanced_customized_format", list.string(from: names) ?? names.joined(separator: ", "))
     }
-    /// The import's Advanced entry, as a row in its own card. Says what is
-    /// in effect when nothing was changed, and what was changed otherwise.
-    private var advancedCard: some View {
-        let summary = derivationOptionsSummary
-        let verdict = draft.seedEntry.verdict
-        let inEffect: String =
-            if verdict.isValid, let language = verdict.language {
-                AppLocalization.format(
-                    "import_flow.advanced_in_effect_format", Int(verdict.wordCount), AppLocalization.string(language.name))
-            } else {
-                AppLocalization.string("import_flow.advanced_seed_subtitle")
-            }
-        return Button {
+    /// A phrase has derivation options, created or entered; a private key
+    /// and the backup check have none.
+    private var hasDerivationOptions: Bool { !showsBackupVerification && !isPrivateKeyImportMode }
+    /// The way into Advanced Options, in the navigation bar: in the warning
+    /// colour once something there was changed.
+    private var derivationOptionsButton: some View {
+        Button {
             isShowingDerivationOptions = true
         } label: {
-            HStack(spacing: SpectraLayout.Space.m) {
-                Image(systemName: "slider.horizontal.3").font(.body.weight(.semibold))
-                    .foregroundStyle(summary == nil ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.spectraWarning))
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("import_flow.advancedTitle")).font(.body.weight(.semibold)).foregroundStyle(Color.primary)
-                    Text(summary ?? inEffect).font(.caption)
-                        .foregroundStyle(summary == nil ? Color.secondary : .spectraWarning)
-                }
-                Spacer(minLength: SpectraLayout.Space.s)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .spectraRowPadding()
-            .contentShape(Rectangle())
+            Image(systemName: "slider.horizontal.3")
+                .foregroundStyle(
+                    derivationOptionsSummary == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.spectraWarning))
         }
-        .buttonStyle(.plain)
-        .spectraCardFill()
+        .accessibilityLabel(AppLocalization.string("import_flow.advancedTitle"))
     }
-    private var derivationOptionsLink: some View {
-        let summary = derivationOptionsSummary
-        return Button {
-            isShowingDerivationOptions = true
-        } label: {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Image(systemName: "slider.horizontal.3").font(.footnote.weight(.semibold))
-                    .foregroundStyle(summary == nil ? Color.secondary : .spectraWarning)
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("import_flow.advancedTitle")).font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
-                    Text(summary ?? AppLocalization.string("import_flow.advancedSubtitle")).font(.caption2)
-                        .foregroundStyle(summary == nil ? Color.secondary : .spectraWarning)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
-            }.padding(.vertical, SpectraLayout.Space.xs).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    /// What was changed under Advanced Options, under the phrase, and the way
+    /// back to it: the bar's button alone would not say that the seed now
+    /// derives other addresses.
+    @ViewBuilder
+    private var customizedDerivationOptionsNotice: some View {
+        if let summary = derivationOptionsSummary {
+            Button {
+                isShowingDerivationOptions = true
+            } label: {
+                Label(summary, systemImage: "slider.horizontal.3")
+                    .font(.footnote.weight(.medium)).foregroundStyle(.spectraWarning)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 

@@ -47,7 +47,8 @@ struct AssetGroupDetailView: View {
     }
 }
 /// Send and Receive for this asset, from the wallets that can: Send opens on
-/// a wallet holding it, Receive on one whose network it lives on.
+/// a wallet holding it, Receive on the address of the one wallet on a network
+/// it lives on, or on the wallet list when several are.
 private struct AssetMoveButtons: View {
     let store: AppState
     let assetGroup: DashboardAssetGroup
@@ -60,13 +61,13 @@ private struct AssetMoveButtons: View {
         }
         return nil
     }
-    private var receiveWalletId: String? {
+    private var receiveWalletIds: [String] {
         let chains = Set(assetGroup.holdings.map(\.coin.chainId))
-        return store.receiveEnabledWallets.first { chains.contains($0.chainId) }?.id
+        return store.receiveEnabledWallets.filter { chains.contains($0.chainId) }.map(\.id)
     }
     var body: some View {
         let send = sendTarget
-        let receive = receiveWalletId
+        let receive = receiveWalletIds
         GlassEffectContainer(spacing: SpectraLayout.Space.s) {
             HStack(spacing: SpectraLayout.Space.s) {
                 Button {
@@ -78,11 +79,11 @@ private struct AssetMoveButtons: View {
                 }.buttonStyle(.glass).disabled(send == nil)
                 Button {
                     spectraHaptic(.medium)
-                    if let receive { store.beginReceive(walletId: receive) }
+                    store.beginReceive(walletId: receive.count == 1 ? receive[0] : nil)
                 } label: {
                     Label(AppLocalization.string("Receive"), systemImage: "arrow.down.left")
                         .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.m)
-                }.buttonStyle(.glass).tint(.accentColor).disabled(receive == nil)
+                }.buttonStyle(.glass).tint(.accentColor).disabled(receive.isEmpty)
             }
         }
     }

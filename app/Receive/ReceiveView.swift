@@ -2,15 +2,17 @@ import Foundation
 import SpectraCore
 import SwiftUI
 
-/// Receive starts on the wallet list; choosing a wallet pushes its address,
-/// so the navigation bar's back button and swipe return to the list.
+/// Receive opens on the address of the wallet `beginReceive` chose: the one
+/// the opening page named — a wallet's own page names it — or the only one
+/// that can receive. Otherwise it starts on the wallet list, and choosing a
+/// wallet pushes its address, so the navigation bar's back button and swipe
+/// return to the list.
 struct ReceiveView: View {
     @Bindable var store: AppState
     @State private var isShowingAddress = false
 
     var body: some View {
-        // One wallet leaves nothing to choose: `beginReceive` selected it.
-        if store.receiveEnabledWallets.count == 1 {
+        if store.receiveFlow.opensOnAddress {
             ReceiveAddressView(store: store)
         } else {
             walletList

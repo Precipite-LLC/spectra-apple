@@ -126,9 +126,7 @@ struct NewAddressBookContactView: View {
             // wraps rather than scrolling out of sight, and can be pasted or
             // scanned as on the send page.
             if let chain {
-                AddressEntryRow(title: addressPrompt, text: $address, chain: chain)
-                    .padding(SpectraLayout.Space.m)
-                    .spectraInputFieldStyle()
+                AddressEntryRow(title: addressPrompt, text: $address, chain: chain, isOnCard: true)
                     .foregroundStyle(Color.primary)
             }
 

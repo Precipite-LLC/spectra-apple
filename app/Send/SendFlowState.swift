@@ -45,9 +45,6 @@ final class SendFlowState {
     /// this wallet has never sent to, one with no history on chain.
     var destinationWarnings: [String] = []
     var destinationInfoMessage: String? = nil
-    /// Core's resolution of the recipient as typed, once it has answered
-    /// for the address in the field now.
-    private(set) var resolvedRecipient: SendDestinationResolution?
     /// Why core turned the recipient as typed down.
     private(set) var recipientProblem: SendRecipientProblem?
     private(set) var isResolvingRecipient = false
@@ -217,17 +214,25 @@ final class SendFlowState {
         RecipientKey(walletId: walletId, holdingKey: holdingKey, address: address)
     }
 
-    @ObservationIgnored private var resolvedRecipientKey: RecipientKey?
+    /// Core's resolution and the form it answered, as one observed value:
+    /// a view that asked for the recipient while it was unresolved — the
+    /// composer's Next button — is told when the answer lands.
+    private struct ResolvedRecipient: Equatable {
+        let key: RecipientKey
+        let resolution: SendDestinationResolution
+    }
+
+    private var resolvedRecipient: ResolvedRecipient?
 
     /// Core's resolution of the recipient, if it answered for the field as
     /// it reads now.
     var currentRecipient: SendDestinationResolution? {
-        resolvedRecipientKey == recipientKey ? resolvedRecipient : nil
+        guard let resolvedRecipient, resolvedRecipient.key == recipientKey else { return nil }
+        return resolvedRecipient.resolution
     }
 
     private func clearRecipientResolution() {
         resolvedRecipient = nil
-        resolvedRecipientKey = nil
         recipientProblem = nil
         isResolvingRecipient = false
     }
@@ -284,8 +289,7 @@ final class SendFlowState {
             do {
                 let resolution = try await bridge.ready().resolveSendDestination(chainId: chain, input: key.address)
                 guard !Task.isCancelled, recipientKey == key else { return }
-                resolvedRecipient = resolution
-                resolvedRecipientKey = key
+                resolvedRecipient = ResolvedRecipient(key: key, resolution: resolution)
             } catch {
                 guard !Task.isCancelled, recipientKey == key else { return }
                 recipientProblem = SendRecipientProblem(error)

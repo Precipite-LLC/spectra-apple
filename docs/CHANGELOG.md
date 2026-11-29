@@ -1,5 +1,63 @@
 # Changelog
 
+## Beta 265: Fix send Next button; open Receive on address
+
+- **The send composer's Next turns on as soon as core accepts the recipient**
+  (`SendFlowState.currentRecipient`; before: the form a resolution answered
+  was kept unobserved beside it, so the composer, which read the recipient
+  while it was unresolved, never heard the answer, and Next stayed disabled
+  beside "Valid address for this network" until something else redrew it)
+- **Receive from a wallet's page opens on that wallet's address**
+  (`AppState.beginReceive`, `ReceiveFlowState.opensOnAddress`, `ReceiveView`;
+  before: with several wallets, the list asking which wallet to receive into)
+  - An asset's Receive opens on the address of the one wallet on its
+    networks, and on the wallet list when several are (`AssetGroupDetailView`;
+    before: the list whenever several wallets could receive anything).
+- **A recipient field's buttons sit under it** (`AddressEntryRow`; the send
+  composer, a contact and the wallet tools that send)
+  - The field takes the whole width, with Paste, Scan and Contacts as
+    capsules of one height on a line below: Paste the system control, filled
+    in the accent, and Scan and Contacts glass (before: a filled paste circle
+    and plain scan and contact icons beside the field, on its first line).
+  - Scan and Contacts show dimmed where there is no camera or no saved
+    contact on the network (before: hidden); the contact page still offers
+    no Contacts button.
+  - On a card the row boxes the field itself (`isOnCard`) and the buttons sit
+    under the box (before: the send composer and the contact page boxed the
+    whole row, buttons included).
+- **The recipient card's label starts at the card's padding while the address
+  names no wallet or contact** (`SendRecipientPage`,
+  `SendRecipientIdentityView`; before: the identity row's empty container
+  took a spacing step above the label)
+- **A seed phrase's Advanced Options is a page pushed from the navigation
+  bar's slider button** (`WalletSecretStep`, `WalletDerivationOptionsView`;
+  before: a sheet with Done, opened from a card under the import's entry or
+  a row in the new phrase's card)
+  - The button takes the warning colour once an option is changed, and
+    "Customized: …" under the phrase names what was changed and opens the
+    page (before: the card or row said so, and named the length and wordlist
+    in effect otherwise).
+  - A revealed new phrase is covered again on return from the page, as on
+    leaving the step any other way (before: it stayed revealed under the
+    sheet).
+- **Add Wallet's setup pages and Send's steps show their title alone**
+  (`WalletSetupPage.title(mode:)` in place of `WalletSetupPageCopy`,
+  `SendFromPage`, `SendRecipientPage`; before: a line under each title that
+  restated it or what the form below asks)
+- **String tables synced from spectra-core** (`resources/strings/`: the three
+  Advanced card subtitles and the 13 page subtitles removed)
+- Tests: 2 new
+  - send composer 1: a recipient resolved after a view read it unresolved
+    never reaching that view.
+  - receive flow 1: a named or only wallet opening on the wallet list, or an
+    unnamed one of several opening on an address.
+- Docs: `IOS-UI.md` (Sheets and refresh, Addresses); `AGENTS.md` (Platform
+  constraints: a pushed page rather than a sheet).
+- Total: 17 .swift files changed (1 new), +292 −224 lines; resource files:
+  `resources/strings/` (3 tables); dependencies unchanged; `make lint` and
+  `check-ui` passing; tests passing in `make test-ios` 108 → 110; `make mac`
+  builds; `make test-mac` not run.
+
 ## Beta 264: Reorder pinned assets by drag and search
 
 - **Pinned Assets lists the pins in Home's order, and a search pins more**

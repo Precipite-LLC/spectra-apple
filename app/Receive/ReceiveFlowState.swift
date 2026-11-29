@@ -5,6 +5,9 @@ import Foundation
 @Observable
 final class ReceiveFlowState {
     var walletId: String = ""
+    /// The wallet was chosen before the flow opened, so the flow opens on its
+    /// address rather than on the list, and Back leaves the flow.
+    var opensOnAddress = false
     var holdingKey: String = ""
     var resolvedAddress: String = ""
     var error: String?
@@ -24,6 +27,7 @@ final class ReceiveFlowState {
     func reset() {
         clearAddress()
         walletId = ""
+        opensOnAddress = false
         holdingKey = ""
         isPresented = false
     }

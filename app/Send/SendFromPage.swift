@@ -11,7 +11,7 @@ struct SendFromPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            FlowPageHeading(title: AppLocalization.string("Choose an asset to send"), subtitle: AppLocalization.string("Choose an asset from your wallet."))
+            FlowPageHeading(title: AppLocalization.string("Choose an asset to send"))
             // Both cards headed alike: a title over its rows.
             SpectraRowSection(title: AppLocalization.string("Sending wallet")) {
                 walletRow.spectraRowPadding()

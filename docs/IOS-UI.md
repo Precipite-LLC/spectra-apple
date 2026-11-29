@@ -62,7 +62,10 @@ Official references:
   `.hidesTabBar()`, and Back in a multi-step flow is a step back, never the
   whole flow.
 - **Sheets and refresh:** a sheet is a `.pageSheet`, and a page that reads
-  again on the user's request is `.pageRefreshable`.
+  again on the user's request is `.pageRefreshable`. A form's options behind
+  its defaults — a seed phrase's Advanced Options — are a page pushed from a
+  toolbar button, not a sheet, and the form names under its field what was
+  changed there.
 - **Secrets:** a recovery phrase or a private key on screen sits behind
   `.secretShield()` and marks its text `.privacySensitive()`: blurred while
   the screen is captured, with a warning after a screenshot. A seed word is
@@ -77,7 +80,12 @@ Official references:
   amount being typed, or one a review asks a person to sign.
 - **Addresses:** a recipient field is an `AddressEntryRow` — typed, pasted,
   scanned (read by core against the network) or picked from the contacts —
-  on every page that asks for one. A tool sheet that sends closes with
+  on every page that asks for one: the field at full width, and under it
+  Paste, Scan and Contacts as capsules of one height — Paste the system's
+  `PasteButton`, filled in the accent (it takes no other style, and pastes
+  without iOS asking leave), Scan and Contacts `.glass`, dimmed rather than
+  hidden where there is no camera or no saved contact. A tool sheet that
+  sends closes with
   `sendSheetDismissal`: Cancel until a node has accepted, then Done.
 - **Disclosures:** every `DisclosureGroup` takes `.disclosureGroupStyle(.spectra)`:
   the label with a turning chevron, and what it reveals at full width. The

@@ -8,79 +8,52 @@ import SwiftUI
 /// payment URI yields its address and a code for another network is refused
 /// rather than pasted in.
 ///
-/// It is the row's content, in a `Form` row or on a card, and its buttons are
-/// borderless so a list row does not fire them all at once.
+/// The field takes the whole width, and Paste, Scan and Contacts sit on a
+/// line of their own under it, capsules of one height: a button that cannot
+/// be used here — no camera, no saved contact on `chain` — is dimmed rather
+/// than gone, so the row keeps its shape. Paste is the system
+/// control, which reads the clipboard without iOS asking leave to paste and
+/// draws itself filled in the accent whatever style it is given; Scan and
+/// Contacts are glass beside it, as a secondary action sits beside a primary
+/// one. On a card the field is boxed and the buttons sit under the box; in a
+/// `Form` row the row is the box. The buttons are styled, so a list row does
+/// not fire them all at once.
 struct AddressEntryRow: View {
     let title: String
     @Binding var text: String
     let chain: Chain
-    /// Saved recipients on `chain`; none hides the contacts menu.
-    var contacts: [AddressBookEntry] = []
+    /// Saved recipients on `chain`, where the page offers them: none saved
+    /// dims the contacts menu, and `nil` — a contact's own address — leaves
+    /// it out.
+    var contacts: [AddressBookEntry]? = nil
     /// Reads a scanned code into the address it names. The default reads the
     /// address alone; the send composer reads the whole payment request.
     var readScan: (@MainActor (String) throws -> String)? = nil
+    /// Draws the field's own box, for a card; a `Form` row needs none.
+    var isOnCard = false
     @State private var isFocused = false
     @State private var isScanning = false
     @State private var scanProblem: String?
 
     var body: some View {
-        // No maximum line count: a long address remains visible at every
-        // Dynamic Type size instead of scrolling inside a small field.
-        HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
-            AddressInput(text: $text, isFocused: $isFocused, prompt: title)
-                .onChange(of: text) { _, address in
-                    // A multi-line field takes Return as a newline; here it
-                    // means done, and no address holds one.
-                    guard address.contains(where: \.isNewline) else { return }
-                    text = address.filter { !$0.isNewline }
-                    isFocused = false
-                }
-                // A text view's own width is its text's: empty, none.
-                .frame(maxWidth: .infinity, alignment: .leading)
-            // The system control reads the clipboard only on the user's tap,
-            // so iOS does not ask permission to paste.
-            PasteButton(payloadType: String.self) { pasted in
-                guard let value = pasted.first else { return }
-                text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                isFocused = false
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            if isOnCard {
+                field
+                    .padding(SpectraLayout.Space.m)
+                    .frame(minHeight: 44)
+                    .spectraInputFieldStyle()
+            } else {
+                field
             }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.circle)
-            .controlSize(.small)
-            if QRCodeScannerView.isSupported {
-                Button {
-                    if QRCodeScannerView.isAvailable {
-                        isFocused = false
-                        isScanning = true
-                    } else {
-                        scanProblem = AppLocalization.string(
-                            "QR scanning is unavailable right now. Check camera permission and try again.")
-                    }
-                } label: {
-                    Image(systemName: "qrcode.viewfinder").frame(minWidth: 32, minHeight: 32)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(AppLocalization.string("Scan QR Code"))
+            // One line while the buttons fit beside each other, a column at
+            // the largest text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SpectraLayout.Space.s) { buttons }
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.s) { buttons }
             }
-            if !contacts.isEmpty {
-                Menu {
-                    ForEach(contacts) { contact in
-                        Button {
-                            text = contact.address
-                            isFocused = false
-                        } label: {
-                            // The list is this network's already; the address
-                            // tells two contacts of one name apart.
-                            Text(contact.name)
-                            Text(verbatim: shortAddress(contact.address))
-                        }
-                    }
-                } label: {
-                    Image(systemName: "person.crop.circle").frame(minWidth: 32, minHeight: 32)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(AppLocalization.string("Contacts"))
-            }
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
         }
         .pageSheet(isPresented: $isScanning) {
             SendQRScannerSheet { payload in
@@ -95,6 +68,63 @@ struct AddressEntryRow: View {
             Button(AppLocalization.string("OK"), role: .cancel) {}
         } message: {
             if let scanProblem { Text(verbatim: scanProblem) }
+        }
+    }
+
+    /// No maximum line count: a long address remains visible at every
+    /// Dynamic Type size instead of scrolling inside a small field.
+    private var field: some View {
+        AddressInput(text: $text, isFocused: $isFocused, prompt: title)
+            .onChange(of: text) { _, address in
+                // A multi-line field takes Return as a newline; here it
+                // means done, and no address holds one.
+                guard address.contains(where: \.isNewline) else { return }
+                text = address.filter { !$0.isNewline }
+                isFocused = false
+            }
+            // A text view's own width is its text's: empty, none.
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        // The system control reads the clipboard only on the user's tap,
+        // so iOS does not ask permission to paste.
+        PasteButton(payloadType: String.self) { pasted in
+            guard let value = pasted.first else { return }
+            text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            isFocused = false
+        }
+        Button {
+            if QRCodeScannerView.isAvailable {
+                isFocused = false
+                isScanning = true
+            } else {
+                scanProblem = AppLocalization.string(
+                    "QR scanning is unavailable right now. Check camera permission and try again.")
+            }
+        } label: {
+            Label(AppLocalization.string("Scan"), systemImage: "qrcode.viewfinder")
+        }
+        .disabled(!QRCodeScannerView.isSupported)
+        .accessibilityLabel(AppLocalization.string("Scan QR Code"))
+        if let contacts {
+            Menu {
+                ForEach(contacts) { contact in
+                    Button {
+                        text = contact.address
+                        isFocused = false
+                    } label: {
+                        // The list is this network's already; the address
+                        // tells two contacts of one name apart.
+                        Text(contact.name)
+                        Text(verbatim: shortAddress(contact.address))
+                    }
+                }
+            } label: {
+                Label(AppLocalization.string("Contacts"), systemImage: "person.crop.circle")
+            }
+            .disabled(contacts.isEmpty)
         }
     }
 }

@@ -49,62 +49,32 @@ extension SetupFlow {
     static let editWallet = SetupFlow(pages: [.walletName])
 }
 
-/// What a page calls itself: the heading and the line under it.
-struct WalletSetupPageCopy {
-    let title: String
-    let subtitle: String
-}
-
 extension WalletSetupPage {
-    /// Page wording. Exhaustive so every new page must supply a title.
+    /// What the page calls itself, its heading alone: what it asks for is
+    /// the form under it. Exhaustive so every new page must supply one.
     ///
     /// The page alone does not decide what it is called — "seed phrase" reads
     /// as *record* one when creating a wallet and *enter* one when importing —
-    /// so the copy resolver takes the mode alongside the page.
-    func copy(mode: WalletDraftMode) -> WalletSetupPageCopy {
+    /// so the title takes the mode alongside the page.
+    func title(mode: WalletDraftMode) -> String {
         switch self {
         case .walletName:
-            if mode == .edit {
-                return WalletSetupPageCopy(title: AppLocalization.string("import_flow.editWalletTitle"), subtitle: AppLocalization.string("import_flow.editWalletSubtitle"))
-            }
-            if mode.takesWalletPassword {
-                return WalletSetupPageCopy(
-                    title: AppLocalization.string("import_flow.name_your_wallet"),
-                    subtitle: AppLocalization.string("import_flow.name_and_password_hint"))
-            }
-            return WalletSetupPageCopy(
-                title: AppLocalization.string("import_flow.name_your_wallet"),
-                subtitle: AppLocalization.string("import_flow.wallet_name_hint"))
+            AppLocalization.string(mode == .edit ? "import_flow.editWalletTitle" : "import_flow.name_your_wallet")
         case .backupVerification:
-            return WalletSetupPageCopy(
-                title: AppLocalization.string("import_flow.backupVerificationTitle"), subtitle: AppLocalization.string("import_flow.backupVerificationSubtitle"))
+            AppLocalization.string("import_flow.backupVerificationTitle")
         case .watchAddresses:
-            if mode == .setup(.watchAccountXpub) {
-                return WalletSetupPageCopy(
-                    title: AppLocalization.string("Watch Account"),
-                    subtitle: AppLocalization.string("Enter the account's extended public key."))
+            switch mode {
+            case .setup(.watchAccountXpub): AppLocalization.string("Watch Account")
+            case .setup(.watchMultisig): AppLocalization.string("Watch Multisig")
+            case .setup(.watchViewKey): AppLocalization.string("Watch with View Key")
+            default: AppLocalization.string("import_flow.watchAddressesTitle")
             }
-            if mode == .setup(.watchMultisig) {
-                return WalletSetupPageCopy(
-                    title: AppLocalization.string("Watch Multisig"),
-                    subtitle: AppLocalization.string("Enter the account's descriptor: wsh(sortedmulti(…)) with each key's origin."))
-            }
-            if mode == .setup(.watchViewKey) {
-                return WalletSetupPageCopy(
-                    title: AppLocalization.string("Watch with View Key"),
-                    subtitle: AppLocalization.string("Enter the wallet's primary address and its private view key."))
-            }
-            return WalletSetupPageCopy(
-                title: AppLocalization.string("import_flow.watchAddressesTitle"), subtitle: AppLocalization.string("import_flow.watchAddressesSubtitle"))
         case .seedPhrase:
-            if mode == .setup(.importPrivateKey) {
-                return WalletSetupPageCopy(
-                    title: AppLocalization.string("import_flow.enterPrivateKeyTitle"), subtitle: AppLocalization.string("import_flow.privateKeySubtitle"))
+            switch mode {
+            case .setup(.importPrivateKey): AppLocalization.string("import_flow.enterPrivateKeyTitle")
+            case .setup(.createPhrase): AppLocalization.string("import_flow.recordSeedPhraseTitle")
+            default: AppLocalization.string("import_flow.enterSeedPhraseTitle")
             }
-            let isCreating = mode == .setup(.createPhrase)
-            return WalletSetupPageCopy(
-                title: isCreating ? AppLocalization.string("import_flow.recordSeedPhraseTitle") : AppLocalization.string("import_flow.enterSeedPhraseTitle"),
-                subtitle: isCreating ? AppLocalization.string("import_flow.saveRecoveryPhraseSubtitle") : AppLocalization.string("import_flow.enterRecoveryPhraseSubtitle"))
         }
     }
 }

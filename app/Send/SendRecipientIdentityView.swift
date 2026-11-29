@@ -45,6 +45,9 @@ struct SendRecipientIdentityView: View {
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
+                // Its own gap to what follows: with no holder the container
+                // is empty and must add no space.
+                .padding(.bottom, SpectraLayout.Space.m)
             }
         }
         .task(id: LookupIdentity(walletId: store.sendFlow.walletId, chain: chain, address: address, addressBook: store.addressBook.entries)) {

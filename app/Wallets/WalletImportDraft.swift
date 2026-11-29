@@ -45,7 +45,7 @@ final class WalletImportDraft {
     var derivationAccount: UInt32 = 0
     /// A path typed under Advanced. When set it replaces the profile's.
     var customDerivationPath: String = ""
-    // Power-user derivation overrides (Advanced Options sheet). Each field is
+    // Power-user derivation overrides (the Advanced Options page). Each field is
     // the exact text typed; core reads a blank one as no override.
     var overridePassphrase: String = ""
     /// A new wallet's passphrase, typed again. Nothing else can catch a typo

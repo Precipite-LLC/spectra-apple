@@ -1,5 +1,7 @@
 import Foundation
+import Observation
 import SpectraCore
+import Synchronization
 import Testing
 @testable import Spectra
 
@@ -136,4 +138,32 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
         #expect(!flow.isResolvingRecipient && flow.currentRecipient == nil && flow.recipientProblem == nil)
         #expect(!flow.isPreparingPreview && flow.previewError == nil)
     }
+
+    /// A view that read the recipient before core answered is told when the
+    /// answer lands: the composer's Next button reads nothing else that
+    /// changes, and stayed disabled beside a valid address.
+    @Test func aResolvedRecipientReachesAViewThatReadItUnresolved() async throws {
+        let flow = makeState().sendFlow
+        let ether = AssetHolding.fixture(name: "Ethereum", symbol: "ETH", chainId: .ethereum, amount: "1")
+        flow.selectedHolding = { ether }
+        flow.isPresented = true
+        defer { flow.close() }
+        flow.address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        let told = ChangeFlag()
+        let unresolved = withObservationTracking { flow.currentRecipient } onChange: { told.set() }
+        #expect(unresolved == nil)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while flow.currentRecipient == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(flow.currentRecipient != nil)
+        #expect(told.isSet)
+    }
+}
+
+/// Set from an observation's change handler, which may run on any thread.
+private final class ChangeFlag: Sendable {
+    private let value = Mutex(false)
+    func set() { value.withLock { $0 = true } }
+    var isSet: Bool { value.withLock { $0 } }
 }

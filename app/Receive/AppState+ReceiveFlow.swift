@@ -2,16 +2,14 @@ import Foundation
 import SpectraCore
 import SwiftUI
 extension AppState {
-    /// Open on `walletId`, or with no wallet selected unless there is only
-    /// one to choose.
+    /// Open on `walletId`'s address, or on the only wallet's when one can
+    /// receive; otherwise on the list of wallets, none selected.
     func beginReceive(walletId: String? = nil) {
         let wallets = receiveEnabledWallets
         guard !wallets.isEmpty else { return }
-        if let walletId, wallets.contains(where: { $0.id == walletId }) {
-            receiveFlow.walletId = walletId
-        } else {
-            receiveFlow.walletId = wallets.count == 1 ? wallets[0].id : ""
-        }
+        let chosen = wallets.first { $0.id == walletId } ?? (wallets.count == 1 ? wallets[0] : nil)
+        receiveFlow.walletId = chosen?.id ?? ""
+        receiveFlow.opensOnAddress = chosen != nil
         syncReceiveAssetSelection()
         receiveFlow.isPresented = true
     }

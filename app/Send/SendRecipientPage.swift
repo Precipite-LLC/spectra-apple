@@ -13,7 +13,7 @@ struct SendRecipientPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             SendAssetContextView(store: store)
-            FlowPageHeading(title: AppLocalization.string("Who are you sending to?"), subtitle: AppLocalization.string("Enter an address or choose a saved contact."))
+            FlowPageHeading(title: AppLocalization.string("Who are you sending to?"))
             VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                 toCard
                 Label(AppLocalization.string("Check the full address. A valid address does not verify the recipient's identity."), systemImage: "info.circle")
@@ -26,20 +26,22 @@ struct SendRecipientPage: View {
 
     private var toCard: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            SendRecipientIdentityView(
-                store: store, chain: presentation.selectedCoin?.chainId,
-                address: flow.currentRecipient?.address ?? flow.address)
-            sendComposerSectionLabel(AppLocalization.string("Recipient address"))
+            // The identity row is an empty container until core names the
+            // holder, so it sits with the label in an unspaced stack and
+            // carries its own gap below: in the spaced stack, its empty
+            // container would add a gap over the label.
+            VStack(alignment: .leading, spacing: 0) {
+                SendRecipientIdentityView(
+                    store: store, chain: presentation.selectedCoin?.chainId,
+                    address: flow.currentRecipient?.address ?? flow.address)
+                sendComposerSectionLabel(AppLocalization.string("Recipient address"))
+            }
 
             if let coin = presentation.selectedCoin {
                 AddressEntryRow(
                     title: AppLocalization.string("Recipient address"), text: Bindable(flow).address,
                     chain: coin.chainId, contacts: presentation.addressBookEntries,
-                    readScan: flow.applyScannedPayment)
-                    .padding(.horizontal, SpectraLayout.Space.m)
-                    .padding(.vertical, SpectraLayout.Space.m)
-                    .frame(minHeight: 44)
-                    .spectraInsetFill(cornerRadius: SpectraLayout.Radius.inner)
+                    readScan: flow.applyScannedPayment, isOnCard: true)
             }
 
             if let chain = presentation.selectedCoin?.chainId,

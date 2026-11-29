@@ -22,7 +22,7 @@ struct SetupView: View {
         setupPage = page ?? draft.setupFlow.pages.first ?? .walletName
     }
     private var isEditingWallet: Bool { draft.isEditingWallet }
-    private var pageCopy: WalletSetupPageCopy { setupPage.copy(mode: draft.mode) }
+    private var pageTitle: String { setupPage.title(mode: draft.mode) }
     private var nextPageInFlow: WalletSetupPage? { draft.setupFlow.next(after: setupPage) }
     /// Whether this page's part of the form is complete enough to leave it.
     /// Pages before it were complete when they were left.
@@ -123,10 +123,8 @@ struct SetupView: View {
                     stepIndicator
                 }
             }
-            Text(pageCopy.title).font(.largeTitle.weight(.bold)).foregroundStyle(Color.primary)
+            Text(pageTitle).font(.largeTitle.weight(.bold)).foregroundStyle(Color.primary)
                 .lineLimit(3).minimumScaleFactor(0.7).allowsTightening(true).fixedSize(horizontal: false, vertical: true)
-            Text(pageCopy.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     /// "Step 2 of 3", with a segment per page: where this page sits in the flow.

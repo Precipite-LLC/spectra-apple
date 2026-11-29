@@ -3,30 +3,27 @@ import SwiftUI
 
 /// Everything about a seed wallet that has a working default: a new phrase's
 /// length, the account and path it derives, and the passphrase and HMAC
-/// overrides. A sheet over the secret step rather than a page of the setup
-/// flow, so the linear flow never routes through it and most people never
-/// open it.
+/// overrides. A page the secret step pushes from its toolbar rather than a
+/// page of the setup flow, so the linear flow never routes through it and
+/// most people never open it; Back returns to the phrase with every choice
+/// kept.
 struct WalletDerivationOptionsView: View {
     @Bindable var draft: WalletImportDraft
-    @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
+        ZStack {
+            SpectraBackdrop().ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                if !draft.isCreateMode {
-                    SeedPhraseReadingSection(entry: draft.seedEntry)
-                        .padding([.horizontal, .top], SpectraLayout.Space.l)
-                } else {
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                    if draft.isCreateMode {
                         NewPhraseLengthSection(draft: draft)
                         DerivationAccountCard(draft: draft)
                         JunctionPathCard(draft: draft)
+                    } else {
+                        SeedPhraseReadingSection(entry: draft.seedEntry)
                     }
-                    .padding([.horizontal, .top], SpectraLayout.Space.l)
-                }
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    Text(AppLocalization.string("Control the derivation path this wallet uses."))
-                        .font(.subheadline).foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                        Text(AppLocalization.string("Control the derivation path this wallet uses."))
+                            .font(.subheadline).foregroundStyle(.secondary)
                         // Starts at the chosen profile's path; an edit makes it
                         // custom, and Reset returns to the profile.
                         if let profilePath = draft.profileDerivationPath {
@@ -40,15 +37,15 @@ struct WalletDerivationOptionsView: View {
                         }
                         PowerUserOverridesSection(draft: draft)
                     }
-                }.padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill().padding(SpectraLayout.Space.l)
-            }
-            .navigationTitle(AppLocalization.string("import_flow.advancedTitle")).inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .barTrailing) {
-                    Button(AppLocalization.string("Done")) { dismiss() }
+                    .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                 }
+                .spectraScreenPadding()
             }
+            .scrollDismissesKeyboard(.interactively)
         }
+        .navigationTitle(AppLocalization.string("import_flow.advancedTitle"))
+        .inlineNavigationTitle()
+        .hidesTabBar()
     }
 }
 
