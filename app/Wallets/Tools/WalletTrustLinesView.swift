@@ -66,8 +66,9 @@ struct WalletTrustLinesView: View {
             HStack {
                 Text(verbatim: line.code).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Spacer()
-                Text(verbatim: AmountPresentation.localizedDecimal(line.balance))
-                    .font(.subheadline).monospacedDigit().lineLimit(1)
+                BalanceText(
+                    text: AmountPresentation.localizedDecimal(line.balance), isHidden: store.preferences.hideBalances
+                ).font(.subheadline).monospacedDigit().lineLimit(1)
             }
             Text(verbatim: line.issuer).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)

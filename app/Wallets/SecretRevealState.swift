@@ -1,7 +1,8 @@
 import Foundation
 
-/// Transient secret presentation. A dismissed screen, or one the app left for
-/// the background, cannot adopt a late reveal.
+/// Transient secret presentation — a seed phrase, an exported key. A
+/// dismissed screen, or one the app left for the background, cannot adopt a
+/// late reveal.
 ///
 /// An inactive scene is not one the app left: the Face ID or passcode sheet a
 /// reveal asks for makes the scene inactive, and its answer can arrive before
@@ -9,11 +10,11 @@ import Foundation
 /// then the app's snapshot cover is over the screen, so nothing is visible.
 @MainActor
 @Observable
-final class SeedPhraseRevealState {
+final class SecretRevealState<Secret> {
     var isShowingPasswordPrompt = false
-    var isShowingPhraseSheet = false
+    var isShowingSecret = false
     var passwordInput = ""
-    private(set) var phrase = ""
+    private(set) var revealed: Secret?
     var errorMessage: String?
     private(set) var isRevealing = false
     @ObservationIgnored private var requestId = UUID() // Binds results and cleanup to one reveal.
@@ -21,7 +22,7 @@ final class SeedPhraseRevealState {
     @ObservationIgnored private var isSceneActive = true // Completion reads live lifecycle state.
     /// An answer that arrived while the scene was inactive, shown when it is active.
     @ObservationIgnored private var pending: PendingOutcome?
-    private enum PendingOutcome { case phrase, error(String) }
+    private enum PendingOutcome { case revealed, error(String) }
 
     func activate(sceneIsActive: Bool = true) {
         isVisible = true
@@ -46,7 +47,7 @@ final class SeedPhraseRevealState {
         guard isVisible, let outcome = pending else { return }
         pending = nil
         switch outcome {
-        case .phrase: isShowingPhraseSheet = true
+        case .revealed: isShowingSecret = true
         case .error(let message): errorMessage = message
         }
     }
@@ -54,9 +55,9 @@ final class SeedPhraseRevealState {
     func clearPresentation() {
         pending = nil
         isShowingPasswordPrompt = false
-        isShowingPhraseSheet = false
+        isShowingSecret = false
         passwordInput = ""
-        phrase = ""
+        revealed = nil
         errorMessage = nil
     }
 
@@ -66,22 +67,22 @@ final class SeedPhraseRevealState {
         clearPresentation()
     }
 
-    func clearPhrase() { phrase = "" }
+    func clearSecret() { revealed = nil }
 
     /// `nil` means the request no longer belongs to a visible screen.
     func reveal(canPresent: @MainActor () -> Bool,
-                operation: @MainActor () async throws -> String) async -> Bool? {
+                operation: @MainActor () async throws -> Secret) async -> Bool? {
         guard isVisible, isSceneActive, !isRevealing, canPresent(), !Task.isCancelled else { return nil }
         let request = requestId
         isRevealing = true
         defer { if requestId == request { isRevealing = false } }
         do {
-            let revealed = try await operation()
+            let secret = try await operation()
             guard requestId == request, isVisible, !Task.isCancelled, canPresent() else { return nil }
-            phrase = revealed
+            revealed = secret
             passwordInput = ""
             errorMessage = nil
-            if isSceneActive { isShowingPhraseSheet = true } else { pending = .phrase }
+            if isSceneActive { isShowingSecret = true } else { pending = .revealed }
             return true
         } catch {
             guard requestId == request, isVisible, !Task.isCancelled, canPresent() else { return nil }

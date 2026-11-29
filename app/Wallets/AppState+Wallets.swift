@@ -9,7 +9,7 @@ extension AppState {
     func revealSeedPhrase(for wallet: WalletState, password: String? = nil) async throws -> String {
         if let failure = await authenticate(.secretMaterial,
             reason: AppLocalization.format("Authenticate to view seed phrase for %@", wallet.name)) {
-            throw SeedPhraseRevealError.authenticationFailed(failure)
+            throw SecretRevealError.authenticationFailed(failure)
         }
         let supplied = password.flatMap { $0.isEmpty ? nil : $0 }
         let service = try bridge.service()
@@ -21,11 +21,21 @@ extension AppState {
         }.value
         switch reveal {
         case .phrase(let phrase): return phrase
-        case .notStored: throw SeedPhraseRevealError.unavailable
-        case .passwordRequired: throw SeedPhraseRevealError.passwordRequired
-        case .incorrectPassword: throw SeedPhraseRevealError.invalidPassword
-        case .passwordNotRequired: throw SeedPhraseRevealError.passwordNotRequired
+        case .notStored: throw SecretRevealError.unavailable
+        case .passwordRequired: throw SecretRevealError.passwordRequired
+        case .incorrectPassword: throw SecretRevealError.invalidPassword
+        case .passwordNotRequired: throw SecretRevealError.passwordNotRequired
         }
+    }
+
+    /// One of `wallet`'s keys, written as other wallets import it, after
+    /// device authentication.
+    func exportWalletKey(for wallet: WalletState, kind: WalletKeyKind, password: String?) async throws -> WalletKeyExport {
+        if let failure = await authenticate(.secretMaterial,
+            reason: AppLocalization.format("Authenticate to export a key of %@", wallet.name)) {
+            throw SecretRevealError.authenticationFailed(failure)
+        }
+        return try await bridge.ready().exportWalletKey(walletId: wallet.id, kind: kind, password: password)
     }
 }
 

@@ -60,15 +60,36 @@ import SwiftUI
         func updateNSView(_ view: MarkerView, context: Context) {}
 
         final class MarkerView: NSView {
-            /// What the window allowed before this view arrived, restored
-            /// when it leaves.
-            private var previous: (window: NSWindow, sharingType: NSWindow.SharingType)?
+            /// Each shielded window's markers, and what it allowed before the
+            /// first: a window is shareable again only once its last marker
+            /// leaves, in whatever order they go (two pages in a transition
+            /// each hold one).
+            private static var shields: [ObjectIdentifier: (markers: Int, allowed: NSWindow.SharingType)] = [:]
+            private weak var shielded: NSWindow?
 
             override func viewWillMove(toWindow newWindow: NSWindow?) {
                 super.viewWillMove(toWindow: newWindow)
-                if let previous { previous.window.sharingType = previous.sharingType }
-                previous = newWindow.map { ($0, $0.sharingType) }
-                newWindow?.sharingType = .none
+                if let shielded { Self.release(shielded) }
+                shielded = newWindow
+                if let newWindow { Self.hold(newWindow) }
+            }
+
+            private static func hold(_ window: NSWindow) {
+                let id = ObjectIdentifier(window)
+                let shield = shields[id]
+                shields[id] = ((shield?.markers ?? 0) + 1, shield?.allowed ?? window.sharingType)
+                window.sharingType = .none
+            }
+
+            private static func release(_ window: NSWindow) {
+                let id = ObjectIdentifier(window)
+                guard let shield = shields[id] else { return }
+                if shield.markers > 1 {
+                    shields[id] = (shield.markers - 1, shield.allowed)
+                } else {
+                    shields[id] = nil
+                    window.sharingType = shield.allowed
+                }
             }
         }
     }

@@ -98,10 +98,10 @@ struct SendView: View {
         .task(id: currentStep) {
             if currentStep == .from { await store.sendFlow.loadSavedArtifacts() }
         }
-        .onDisappear {
-            sendWalletPassword = ""
-            store.sendFlow.invalidateSession()
-        }
+        // Out of sight is not closed: on a Mac another tab hides the composer
+        // and brings it back as it was, a broadcast send on its outcome page
+        // rather than its form ready to build again. Closing it resets it.
+        .onDisappear { sendWalletPassword = "" }
         .onChange(of: store.sendFlow.isShowingHighRiskConfirmation) { _, showing in
             if !showing { sendWalletPassword = "" }
         }

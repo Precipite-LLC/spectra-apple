@@ -7,6 +7,8 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var store: AppState
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
+    /// Why a protection the user turned off is still on.
+    @State private var protectionFailure: String?
     private let biometry = DeviceBiometry.current
     private enum Route: Hashable {
         case addressBook
@@ -97,20 +99,22 @@ struct SettingsView: View {
     }
 
     /// Locking and confirming sends both ask the device owner, so neither
-    /// does anything while the device check is off.
+    /// does anything while the device check is off. Turning any of the three
+    /// off asks the device owner first.
     private var securitySection: some View {
         let isProtected = store.preferences.useDeviceAuthentication
         return SpectraRowSection(
             title: AppLocalization.string("Security & Privacy"),
-            footer: isProtected ? nil : AppLocalization.format("settings.security.off_footer_format", biometry.name),
+            footer: protectionFailure
+                ?? (isProtected ? nil : AppLocalization.format("settings.security.off_footer_format", biometry.name)),
             dividerInset: dividerInset
         ) {
-            Toggle(isOn: preferenceBinding(\.useDeviceAuthentication)) {
+            Toggle(isOn: protectionBinding(\.useDeviceAuthentication)) {
                 rowTitle(AppLocalization.format("Use %@", biometry.name), systemImage: biometry.symbol)
             }.spectraRowPadding()
-            settingsToggle(AppLocalization.string("Auto Lock"), systemImage: "lock.rotation", isOn: preferenceBinding(\.useAutoLock))
+            settingsToggle(AppLocalization.string("Auto Lock"), systemImage: "lock.rotation", isOn: protectionBinding(\.useAutoLock))
                 .disabled(!isProtected)
-            Toggle(isOn: preferenceBinding(\.authenticateSends)) {
+            Toggle(isOn: protectionBinding(\.authenticateSends)) {
                 rowTitle(AppLocalization.format("Confirm Sends with %@", biometry.name), systemImage: "checkmark.shield")
             }.spectraRowPadding().disabled(!isProtected)
             Button {
@@ -170,6 +174,16 @@ struct SettingsView: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         SpectraRowSection(title: title, dividerInset: dividerInset, content: content)
+    }
+
+    /// A protection's switch: it moves once the device owner allows it.
+    private func protectionBinding(_ keyPath: ReferenceWritableKeyPath<AppUserPreferences, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { store.preferences[keyPath: keyPath] },
+            set: { isOn in
+                Task { protectionFailure = await store.setDeviceProtection(keyPath, isOn: isOn) }
+            }
+        )
     }
 
     private func preferenceBinding(_ keyPath: ReferenceWritableKeyPath<AppUserPreferences, Bool>) -> Binding<Bool> {

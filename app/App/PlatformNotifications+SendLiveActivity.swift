@@ -128,8 +128,9 @@
         ) -> SendTransactionLiveActivityAttributes.ContentState {
             sendLiveActivityContentState(
                 for: transaction, phase: phase,
-                amountText: amounts.formattedAssetAmountValue(
-                    transaction.amount, deploymentId: transaction.deploymentId))
+                amountText: preferences.hideBalances
+                    ? hiddenBalanceMask
+                    : amounts.formattedAssetAmountValue(transaction.amount, deploymentId: transaction.deploymentId))
         }
 
         /// A broadcast was accepted and the transaction is waiting on the chain.

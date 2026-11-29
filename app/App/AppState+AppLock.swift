@@ -25,6 +25,21 @@ extension AppState {
         if failure == nil { isAppLocked = false }
     }
 
+    /// Turn one of the protections device authentication gives — the check
+    /// itself, Auto Lock, Confirm Sends — on or off. Off asks the device owner
+    /// first and stays on unless they pass, so whoever holds the unlocked
+    /// device cannot switch off what guards signing, deleting and resetting;
+    /// on asks nothing. `nil` once the preference is as asked; otherwise why
+    /// it is not.
+    func setDeviceProtection(_ protection: ReferenceWritableKeyPath<AppUserPreferences, Bool>, isOn: Bool) async -> String? {
+        if !isOn, preferences[keyPath: protection],
+           let failure = await authenticate(.unlock, reason: AppLocalization.string("Authenticate to turn off a security setting")) {
+            return failure
+        }
+        preferences[keyPath: protection] = isOn
+        return nil
+    }
+
     /// `nil` when the action may proceed; otherwise why it may not. The caller
     /// shows the reason in its own flow — an unlock failure is not a send error.
     func authenticate(_ action: DeviceAuthenticationAction, reason: String) async -> String? {

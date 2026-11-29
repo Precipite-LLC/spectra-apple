@@ -266,7 +266,7 @@ final class AppState {
         let commands = StateCommandQueue(bridge: bridge)
         self.diagnostics = diagnostics
         self.stateCommands = commands
-        self.notifications = PlatformNotifications(bridge: bridge, diagnostics: diagnostics)
+        self.notifications = PlatformNotifications(bridge: bridge, diagnostics: diagnostics, preferences: preferences)
         self.sendFlow = SendFlowState(bridge: bridge)
         self.addressBook = AddressBookState(commands: commands)
         self.tokenPreferences = TokenPreferencesState(commands: commands, diagnostics: diagnostics)

@@ -86,7 +86,7 @@ extension ResetScope {
 }
 
 extension AppState {
-    enum SeedPhraseRevealError: LocalizedError {
+    enum SecretRevealError: LocalizedError {
         case unavailable
         case authenticationFailed(String)
         case passwordRequired

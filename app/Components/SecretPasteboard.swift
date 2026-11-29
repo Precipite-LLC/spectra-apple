@@ -10,16 +10,28 @@ import UniformTypeIdentifiers
 let secretPasteboardLifetime: Duration = .seconds(60)
 
 #if os(macOS)
-    /// Put a secret — a seed phrase — on the pasteboard for this Mac only and
-    /// for a minute. `.currentHostOnly` keeps it off Universal Clipboard, so
-    /// it never reaches the user's other devices. A Mac pasteboard has no
-    /// expiration of its own, so the secret is cleared here once the minute
-    /// passes, unless something else was copied since; an app quit within
-    /// that minute leaves it for the next copy to replace.
+    /// nspasteboard.org's markers on a copied secret: clipboard managers
+    /// show a concealed item masked and keep a transient one out of their
+    /// history.
+    let secretPasteboardMarkers: [NSPasteboard.PasteboardType] = [
+        NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"),
+        NSPasteboard.PasteboardType("org.nspasteboard.TransientType"),
+    ]
+
+    /// Put a secret — a seed phrase, a private or spend key — on the
+    /// pasteboard for this Mac only and for a minute, marked concealed and
+    /// transient (`secretPasteboardMarkers`). `.currentHostOnly` keeps it off
+    /// Universal Clipboard, so it never reaches the user's other devices. A
+    /// Mac pasteboard has no expiration of its own, so the secret is cleared
+    /// here once the minute passes, unless something else was copied since;
+    /// an app quit within that minute leaves it for the next copy to replace.
     @MainActor
     func copySecretToPasteboard(_ secret: String, pasteboard: NSPasteboard = .general) {
         pasteboard.prepareForNewContents(with: .currentHostOnly)
-        pasteboard.setString(secret, forType: .string)
+        let item = NSPasteboardItem()
+        item.setString(secret, forType: .string)
+        for marker in secretPasteboardMarkers { item.setData(Data(), forType: marker) }
+        pasteboard.writeObjects([item])
         let written = pasteboard.changeCount
         Task { @MainActor in
             try? await Task.sleep(for: secretPasteboardLifetime)

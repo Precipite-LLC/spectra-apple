@@ -26,25 +26,31 @@ extension WalletKeyKind {
 
 /// A wallet's keys, as other wallets import them. Core lists what this
 /// wallet can export and writes each in its network's encoding; every export
-/// is shown after device authentication, and a copy stays on this device for
-/// a minute.
+/// is shown after device authentication, only on a screen still on show
+/// (`SecretRevealState`), and a copy stays on this device for a minute.
 struct WalletKeyExportView: View {
     let store: AppState
     let wallet: WalletState
     @Environment(\.scenePhase) private var scenePhase
-    @State private var kinds: [WalletKeyKind] = []
+    /// `nil` until core has listed them, or while that read failed.
+    @State private var kinds: [WalletKeyKind]?
+    @State private var listingError: String?
     @State private var password = ""
-    @State private var shown: WalletKeyExport?
+    @State private var reveal = SecretRevealState<WalletKeyExport>()
     @State private var didCopy = false
-    @State private var error: String?
-    @State private var isWorking = false
 
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
     var body: some View {
         Form {
+            if let listingError {
+                Section {
+                    Text(listingError).foregroundStyle(.red)
+                    Button(AppLocalization.string("Retry")) { Task { await loadKinds() } }
+                }
+            }
             Section {
-                ForEach(kinds, id: \.self) { kind in
+                ForEach(kinds ?? [], id: \.self) { kind in
                     Button {
                         Task { await export(kind) }
                     } label: {
@@ -52,7 +58,7 @@ struct WalletKeyExportView: View {
                             Text(kind.title).foregroundStyle(Color.primary)
                             Text(kind.subtitle).font(.caption).foregroundStyle(.secondary)
                         }
-                    }.disabled(isWorking || (needsPassword && password.isEmpty))
+                    }.disabled(reveal.isRevealing || (needsPassword && password.isEmpty))
                 }
             } footer: {
                 Text(AppLocalization.string("Anyone with a private or spend key controls this wallet's funds; anyone with a view or account key sees all of its activity."))
@@ -63,45 +69,55 @@ struct WalletKeyExportView: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
                 }
             }
-            if let error {
+            if let error = reveal.errorMessage {
                 Section { Text(error).foregroundStyle(.red) }
             }
         }
         .navigationTitle(WalletAction.exportKeys.title).inlineNavigationTitle()
-        .task {
-            kinds = (try? await store.bridge.ready().walletKeyExports(walletId: wallet.id)) ?? []
-        }
+        .task { await loadKinds() }
         .onChange(of: scenePhase) { _, phase in
+            reveal.setSceneIsActive(phase == .active)
+            // Native authentication may briefly make the scene inactive.
+            // Leaving the app invalidates the request as well as what it shows.
             if phase == .background {
                 password = ""
-                shown = nil
+                reveal.invalidate()
             }
         }
+        .onChange(of: store.wallet(for: wallet.id) != nil) { _, walletStillExists in
+            if !walletStillExists { reveal.invalidate() }
+        }
+        .onAppear { reveal.activate(sceneIsActive: scenePhase == .active) }
         .onDisappear {
             password = ""
-            shown = nil
+            reveal.deactivate()
         }
-        .pageSheet(item: $shown, onDismiss: { didCopy = false }) { export in
-            exportSheet(export)
+        .pageSheet(isPresented: $reveal.isShowingSecret, onDismiss: {
+            didCopy = false
+            reveal.clearSecret()
+        }) {
+            if let export = reveal.revealed { exportSheet(export) }
+        }
+    }
+
+    private func loadKinds() async {
+        listingError = nil
+        do {
+            kinds = try await store.bridge.ready().walletKeyExports(walletId: wallet.id)
+        } catch {
+            kinds = nil
+            listingError = userErrorMessage(error)
         }
     }
 
     private func export(_ kind: WalletKeyKind) async {
-        isWorking = true
-        defer { isWorking = false }
-        error = nil
-        if let failure = await store.authenticate(
-            .secretMaterial, reason: AppLocalization.format("Authenticate to export a key of %@", wallet.name)) {
-            error = failure
-            return
-        }
-        do {
-            shown = try await store.bridge.ready().exportWalletKey(
-                walletId: wallet.id, kind: kind, password: needsPassword ? password : nil)
-            password = ""
-        } catch {
-            self.error = userErrorMessage(error)
-        }
+        let supplied = needsPassword ? password : nil
+        let result = await reveal.reveal(canPresent: {
+            store.wallet(for: wallet.id) != nil
+        }, operation: {
+            try await store.exportWalletKey(for: wallet, kind: kind, password: supplied)
+        })
+        if result == true { password = "" }
     }
 
     private func exportSheet(_ export: WalletKeyExport) -> some View {
@@ -130,13 +146,9 @@ struct WalletKeyExportView: View {
             .navigationTitle(export.kind.title).inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .barTrailing) {
-                    Button(AppLocalization.string("Done")) { shown = nil }
+                    Button(AppLocalization.string("Done")) { reveal.isShowingSecret = false }
                 }
             }
         }
     }
-}
-
-extension WalletKeyExport: @retroactive Identifiable {
-    public var id: String { "\(kind)" }
 }

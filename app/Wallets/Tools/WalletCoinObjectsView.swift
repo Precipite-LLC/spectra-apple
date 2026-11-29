@@ -43,7 +43,9 @@ struct WalletCoinObjectsView: View {
                 Text(AppLocalization.format("%lld objects", count: Int(type.objects), Int(type.objects)))
                     .font(.subheadline).monospacedDigit()
             }
-            Text(verbatim: type.balance).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            BalanceText(
+                text: AmountPresentation.localizedDecimal(type.balance), isHidden: store.preferences.hideBalances
+            ).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             Text(verbatim: type.coinType).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             if type.mergeable && !wallet.signing.isWatchOnly {

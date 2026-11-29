@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// What a hidden balance shows in its place, on screen and on the lock screen.
+let hiddenBalanceMask = "••••••"
+
 /// A balance — an amount held, or what it is worth — or a mask while Hide
 /// Balances is on. The mask reads "Hidden" to VoiceOver, not six bullets.
 /// A price is public and never goes through this.
@@ -12,7 +15,7 @@ struct BalanceText: View {
 
     var body: some View {
         if isHidden {
-            Text(verbatim: phrase("••••••")).accessibilityLabel(phrase(AppLocalization.string("Hidden")))
+            Text(verbatim: phrase(hiddenBalanceMask)).accessibilityLabel(phrase(AppLocalization.string("Hidden")))
         } else {
             Text(verbatim: phrase(text))
         }

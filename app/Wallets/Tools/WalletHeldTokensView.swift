@@ -46,7 +46,10 @@ struct WalletHeldTokensView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(verbatim: token.balance).font(.subheadline).monospacedDigit()
+                BalanceText(
+                    text: AmountPresentation.localizedDecimal(token.balance),
+                    isHidden: store.preferences.hideBalances
+                ).font(.subheadline).monospacedDigit()
             }
             Text(verbatim: token.contract).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)

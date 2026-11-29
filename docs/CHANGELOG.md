@@ -1,5 +1,58 @@
 # Changelog
 
+## Beta 272: Ask device owner before turning off protections
+
+- **Turning off Use Face ID, Auto Lock or Confirm Sends asks the device
+  owner first** (`SettingsView`, `AppState.setDeviceProtection`; before: each
+  was a plain switch, so whoever held the unlocked device could turn off what
+  guards signing, deleting and resetting)
+  - A switch the device owner did not allow off stays on, and the section's
+    footer says why. Turning one on asks nothing.
+- **A send composer out of sight keeps its staged send** (`SendView`;
+  before: leaving it let the session go and kept the form, so on a Mac a
+  broadcast send came back from another tab on its Review page, ready to be
+  built, signed and broadcast again)
+- **A key export is shown only on a page still on screen and in the
+  foreground** (`WalletKeyExportView`, `AppState.exportWalletKey`; before: an
+  export finishing after the page was left, or after the app went to the
+  background, was shown on return)
+  - `SeedPhraseRevealState` is `SecretRevealState<Secret>`, which the seed
+    phrase reveal and the key export share, and `SeedPhraseRevealError` is
+    `SecretRevealError`.
+  - An export whose wallet is deleted meanwhile is not shown, and one on
+    screen closes when its wallet goes.
+  - A failed read of the keys a wallet exports shows its error and Retry
+    (before: an empty list).
+- **A Mac window is shareable again only once its last secret leaves**
+  (`SecretShield`; before: each secret's marker restored the sharing it had
+  found, so the first of two to leave made the window capturable while the
+  other was still on screen)
+- **A secret copied on a Mac is marked concealed and transient**
+  (`copySecretToPasteboard`: `org.nspasteboard.ConcealedType` and
+  `TransientType` on the item, so clipboard managers mask it and keep it out
+  of their history)
+- **Hide Balances covers notifications, the send Live Activity and three
+  wallet tools** (`PlatformNotifications`, `WalletHeldTokensView`,
+  `WalletCoinObjectsView`, `WalletTrustLinesView`)
+  - A large-movement notification states only the percentage while balances
+    are hidden (before: the value too).
+  - A send Live Activity started or finished while balances are hidden shows
+    the mask in place of the amount.
+  - Held tokens and Sui coin objects show their balance with the reader's
+    decimal separator, and all three tools as `BalanceText` (before: always
+    shown, the first two as core wrote them).
+- **String tables synced from spectra-core** (`resources/strings/`: "Authenticate
+  to turn off a security setting", "Your portfolio rose by %@ since the last
+  sync." and "Your portfolio fell by %@ since the last sync.", new)
+- Tests: 0 new
+  - Updated: secret pasteboard also guards against a Mac copy without the
+    concealed and transient markers.
+  - Renamed: `SeedPhraseRevealStateTests` is `SecretRevealStateTests`.
+- Total: 19 .swift files changed (0 new, 2 renamed), +234 −123 lines;
+  resource files: `resources/strings/` (3 tables); dependencies unchanged;
+  `make lint` and `check-ui` passing; tests passing in `make test-ios` 111 →
+  111; `make test-mac` 106 → 106.
+
 ## Beta 270: Remove a retired endpoint string
 
 - **String tables synced from spectra-core** (`resources/strings/`: "Endpoint is

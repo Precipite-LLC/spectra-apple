@@ -4,9 +4,9 @@ import Testing
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
-struct SeedPhraseRevealStateTests {
+struct SecretRevealStateTests {
     @Test func hiddenScreenRejectsLatePhraseAndOldCleanupCannotFinishNewReveal() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         let oldGate = SuspensionGate<String>()
         let currentGate = SuspensionGate<String>()
@@ -15,8 +15,8 @@ struct SeedPhraseRevealStateTests {
         }
         await oldGate.reached()
         state.deactivate()
-        #expect(state.phrase.isEmpty)
-        #expect(!state.isShowingPhraseSheet)
+        #expect(state.revealed == nil)
+        #expect(!state.isShowingSecret)
         state.activate()
         state.passwordInput = "new password"
         let current = Task {
@@ -25,23 +25,23 @@ struct SeedPhraseRevealStateTests {
         await currentGate.reached()
         oldGate.resume("obsolete secret")
         #expect(await old.value == nil)
-        #expect(state.phrase.isEmpty)
-        #expect(!state.isShowingPhraseSheet)
+        #expect(state.revealed == nil)
+        #expect(!state.isShowingSecret)
         #expect(state.isRevealing, "Old cleanup must not finish the new request")
         #expect(state.passwordInput == "new password")
         currentGate.resume("current secret")
         #expect(await current.value == true)
-        #expect(state.phrase == "current secret")
-        #expect(state.isShowingPhraseSheet)
+        #expect(state.revealed == "current secret")
+        #expect(state.isShowingSecret)
         #expect(!state.isRevealing)
         #expect(state.passwordInput.isEmpty)
         state.invalidate()
-        #expect(state.phrase.isEmpty)
-        #expect(!state.isShowingPhraseSheet)
+        #expect(state.revealed == nil)
+        #expect(!state.isShowingSecret)
     }
 
     @Test func removedWalletRejectsCompletionWithoutRepopulatingSecret() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         var canPresent = true
         let gate = SuspensionGate<String>()
@@ -52,15 +52,15 @@ struct SeedPhraseRevealStateTests {
         canPresent = false
         gate.resume("secret of a removed wallet")
         #expect(await work.value == nil)
-        #expect(state.phrase.isEmpty)
-        #expect(!state.isShowingPhraseSheet)
+        #expect(state.revealed == nil)
+        #expect(!state.isShowingSecret)
         #expect(state.errorMessage == nil)
     }
 
     /// Face ID makes the scene inactive and can answer before it is active
     /// again: the phrase waits, hidden, and is shown on return.
     @Test func anAnswerDuringFaceIDIsShownOnReturn() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         let gate = SuspensionGate<String>()
         let work = Task {
@@ -70,17 +70,17 @@ struct SeedPhraseRevealStateTests {
         state.setSceneIsActive(false)
         gate.resume("secret")
         #expect(await work.value == true)
-        #expect(!state.isShowingPhraseSheet, "nothing is presented while the scene is inactive")
+        #expect(!state.isShowingSecret, "nothing is presented while the scene is inactive")
         state.setSceneIsActive(false)
-        #expect(state.phrase == "secret", "a second inactive pass keeps the waiting answer")
+        #expect(state.revealed == "secret", "a second inactive pass keeps the waiting answer")
         state.setSceneIsActive(true)
-        #expect(state.isShowingPhraseSheet)
-        #expect(state.phrase == "secret")
+        #expect(state.isShowingSecret)
+        #expect(state.revealed == "secret")
     }
 
     /// A refusal that arrives during Face ID is said on return too.
     @Test func anErrorDuringFaceIDIsSaidOnReturn() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         let gate = SuspensionGate<Void>()
         let work = Task {
@@ -101,7 +101,7 @@ struct SeedPhraseRevealStateTests {
     /// Going to the background drops a waiting answer: nothing is shown
     /// when the app comes back.
     @Test func backgroundDropsAWaitingAnswer() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         let gate = SuspensionGate<String>()
         let work = Task {
@@ -113,12 +113,12 @@ struct SeedPhraseRevealStateTests {
         #expect(await work.value == true)
         state.invalidate()
         state.setSceneIsActive(true)
-        #expect(!state.isShowingPhraseSheet)
-        #expect(state.phrase.isEmpty)
+        #expect(!state.isShowingSecret)
+        #expect(state.revealed == nil)
     }
 
     @Test func backgroundedRequestStaysInvalidAfterReturningToActiveScene() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         state.activate()
         let gate = SuspensionGate<String>()
         let work = Task {
@@ -130,13 +130,13 @@ struct SeedPhraseRevealStateTests {
         state.setSceneIsActive(true)
         gate.resume("secret from previous foreground")
         #expect(await work.value == nil)
-        #expect(state.phrase.isEmpty)
-        #expect(!state.isShowingPhraseSheet)
+        #expect(state.revealed == nil)
+        #expect(!state.isShowingSecret)
         #expect(!state.isRevealing)
     }
 
     @Test func dismissedScreenRejectsQueuedWorkAndLateErrors() async {
-        let state = SeedPhraseRevealState()
+        let state = SecretRevealState<String>()
         var invoked = false
         #expect(await state.reveal(canPresent: { true }, operation: {
             invoked = true
@@ -157,6 +157,6 @@ struct SeedPhraseRevealStateTests {
         gate.resume()
         #expect(await work.value == nil)
         #expect(state.errorMessage == "current message")
-        #expect(state.phrase.isEmpty)
+        #expect(state.revealed == nil)
     }
 }

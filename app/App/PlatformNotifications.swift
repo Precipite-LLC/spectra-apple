@@ -8,11 +8,13 @@ import UserNotifications
 /// Core decides what is worth telling the user — a price alert, a large
 /// portfolio movement, a send reaching a terminal status — and logs it. No view
 /// reads anything here, so nothing is kept: the notification center holds its
-/// requests and ActivityKit the running activities.
+/// requests and ActivityKit the running activities. While Hide Balances is on,
+/// neither shows how much the user holds or sent.
 @MainActor
 struct PlatformNotifications {
     let bridge: WalletServiceBridge
     let diagnostics: WalletDiagnosticsState // Where a failed delivery is logged.
+    let preferences: AppUserPreferences // Hide Balances, read as each is delivered.
 
     /// Asks once; after the first answer the system replies without asking.
     /// Nothing waits on the answer: whether a notification shows is the
@@ -58,16 +60,25 @@ struct PlatformNotifications {
                 amounts.formattedFiat(notification.targetPrice, currency: notification.currency)))
     }
 
+    /// The change in value, and its share of the portfolio; the share alone
+    /// while balances are hidden.
     func deliverPortfolioMovement(_ evaluation: LargeMovementEvaluation, amounts: AmountPresentation) async {
         let percent = evaluation.ratio.formatted(.percent.precision(.fractionLength(0)).locale(AppLocalization.locale))
-        await post(
-            identifier: "portfolio-movement-\(UUID().uuidString)",
-            title: AppLocalization.string("Large portfolio movement detected"),
-            body: AppLocalization.format(
+        let body = preferences.hideBalances
+            ? AppLocalization.format(
+                evaluation.directionUp
+                    ? "Your portfolio rose by %@ since the last sync."
+                    : "Your portfolio fell by %@ since the last sync.",
+                percent)
+            : AppLocalization.format(
                 evaluation.directionUp
                     ? "Your portfolio rose by %@ (%@) since the last sync."
                     : "Your portfolio fell by %@ (%@) since the last sync.",
-                amounts.formattedFiat(evaluation.absoluteDelta, currency: evaluation.currency), percent))
+                amounts.formattedFiat(evaluation.absoluteDelta, currency: evaluation.currency), percent)
+        await post(
+            identifier: "portfolio-movement-\(UUID().uuidString)",
+            title: AppLocalization.string("Large portfolio movement detected"),
+            body: body)
     }
 
     /// Deliver native effects after the caller adopts the transaction projection.

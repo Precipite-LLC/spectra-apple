@@ -14,7 +14,7 @@ struct WalletAdvancedDetailsView: View {
     let derivationPathsText: String?
     let firstActivityDateText: String
     @Environment(\.scenePhase) private var scenePhase
-    @State private var seedReveal = SeedPhraseRevealState()
+    @State private var seedReveal = SecretRevealState<String>()
     @State private var isShowingDeleteWalletAlert: Bool = false
     private var displayedWallet: WalletState {
         store.wallet(for: wallet.id) ?? wallet
@@ -194,9 +194,9 @@ struct WalletAdvancedDetailsView: View {
                 }
             }
         }.pageSheet(
-            isPresented: $seedReveal.isShowingPhraseSheet,
+            isPresented: $seedReveal.isShowingSecret,
             onDismiss: {
-                seedReveal.clearPhrase()
+                seedReveal.clearSecret()
             }
         ) {
             NavigationStack {
@@ -210,14 +210,14 @@ struct WalletAdvancedDetailsView: View {
                             // Numbered as it was shown when created, so it is copied
                             // down in order. No Copy: Add to Another Network takes a
                             // phrase to another network without the clipboard.
-                            SeedPhraseWordGrid(words: seedReveal.phrase.split(whereSeparator: \.isWhitespace).map(String.init))
+                            SeedPhraseWordGrid(words: (seedReveal.revealed ?? "").split(whereSeparator: \.isWhitespace).map(String.init))
                         }.secretShield().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                             .padding(SpectraLayout.Space.l)
                     }
                 }.navigationTitle(AppLocalization.string("Seed Phrase")).inlineNavigationTitle().toolbar {
                     ToolbarItem(placement: .barTrailing) {
                         Button(AppLocalization.string("Done")) {
-                            seedReveal.isShowingPhraseSheet = false
+                            seedReveal.isShowingSecret = false
                         }
                     }
                 }
