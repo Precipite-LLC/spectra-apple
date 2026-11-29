@@ -7,7 +7,6 @@ import SwiftUI
 struct ContentView: View {
     let store: AppState
     @Environment(\.scenePhase) private var scenePhase
-    @State private var hasBeenActive = false
 
     /// What covers the app, if anything. The snapshot cover wins while the
     /// app is not active, whatever the lock settings, so the app switcher
@@ -38,24 +37,13 @@ struct ContentView: View {
         }
     #endif
 
-    /// The app came to the user, or went away from them.
+    /// The app came to the user, or went away from them. Launch refreshes
+    /// as a return does: the engine's first tick reads balances alone, so
+    /// history and pending sends wait for this.
     private func handleAppActivity(_ isActive: Bool) {
         store.setAppIsActive(isActive)
         guard isActive else { return }
-        // The first activation is the launch, whose refresh is the engine's
-        // first tick; only the activities left from a previous run need
-        // settling.
-        let isLaunch = !hasBeenActive
-        hasBeenActive = true
-        Task {
-            if isLaunch {
-                #if os(iOS)
-                    await store.notifications.reconcileSendLiveActivities(amounts: store.amounts)
-                #endif
-            } else {
-                await store.refreshForForegroundIfNeeded()
-            }
-        }
+        Task { await store.refreshForForegroundIfNeeded() }
     }
 
     var body: some View {

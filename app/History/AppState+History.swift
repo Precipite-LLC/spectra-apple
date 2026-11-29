@@ -16,14 +16,13 @@ extension AppState {
     /// this re-reads them.
     private func adoptHistoryRefresh(scope: HistoryRefreshScope, loadMore: Bool = false) async {
         do {
-            let results = try await self.bridge.ready().refreshHistory(
+            _ = try await self.bridge.ready().refreshHistory(
                 scope: scope, loadMore: loadMore, limit: nil, intervalSecs: 0)
             chainDiagnosticsState.diagnosticsRevision &+= 1
             await diagnostics.loadFromSQLite()
-            // Loading more always moves a cursor, even when every page was already stored.
-            if loadMore || results.contains(where: { ($0.outcome?.added ?? 0) > 0 || ($0.outcome?.updated ?? 0) > 0 }) {
-                await refreshTransactionProjection()
-            }
+            // A run changes which wallets have more history, or failed to read
+            // it, even when it stores no record.
+            await refreshTransactionProjection()
         } catch {
             appendOperationalLog(category: "History", message: String(describing: error))
         }

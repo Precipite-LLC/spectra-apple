@@ -9,8 +9,10 @@ struct HistoryPagingStateTests {
     /// flight, and the flag clears when that fetch ends.
     @Test func onePageFetchRunsAtATime() async {
         let paging = HistoryPagingState()
-        paging.adopt(walletsWithMoreHistory: ["a"])
+        paging.adopt(walletsWithMoreHistory: ["a"], walletsWithFailedHistory: ["b"])
         #expect(paging.canLoadMore(for: ["a", "b"]))
+        #expect(paging.hasFailedHistory(for: ["b"]))
+        #expect(!paging.hasFailedHistory(for: ["a"]), "core named no failed read for this wallet")
         #expect(!paging.canLoadMore(for: ["b"]), "core named no page left for this wallet")
 
         let gate = SuspensionGate<Void>()

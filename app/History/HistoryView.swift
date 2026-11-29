@@ -331,7 +331,13 @@ struct HistoryListView: View {
             return HistoryPresentationSection(group: group, rows: records.map { historyRowPresentation(for: $0, in: group) })
         }
     }
-    private var historyError: String? { pageError ?? store.historyReadError }
+    /// The store unread, the page unread, or a visible wallet's history
+    /// unread from the network: each is said instead of "No activity yet".
+    private var historyError: String? {
+        pageError ?? store.historyReadError
+            ?? (store.historyPaging.hasFailedHistory(for: historyWalletIds)
+                ? AppLocalization.string("Some history couldn't be read from the network.") : nil)
+    }
     private var filterKey: String {
         "\(selectedWalletId ?? "")|\(selectedFilter)|\(selectedSortOrder)|\(hidesSmallAmounts)|\(searchText)"
     }

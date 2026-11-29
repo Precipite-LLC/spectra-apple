@@ -1,5 +1,44 @@
 # Changelog
 
+## Beta 264: Reorder pinned assets by drag and search
+
+- **Pinned Assets lists the pins in Home's order, and a search pins more**
+  (`PinnedAssetsView`; core's `DashboardPins` and `moveDashboardAssetPin`;
+  before: every pinnable asset as a switch, the pins first by symbol)
+  - A pin is dragged into another place and swiped away to unpin; VoiceOver
+    moves it with Move Up and Move Down.
+  - A search lists every asset in symbol order with a check on the pinned
+    ones, and a tap pins or unpins it without moving the row.
+  - With nothing pinned, the page says so and points to the search.
+  - A catalog asset's row shows its symbol alone (before: with the network
+    of one of its deployments).
+  - The search field stays on screen (`.alwaysVisible`).
+- **The chain picker filters by ZK Rollup, Cosmos and Staking**
+  (`ChainTag.title`; core's `ChainTag.zkRollup`, `cosmos` and `staking`)
+- **History says when a wallet's history could not be read** (`HistoryView`,
+  `HistoryPagingState`; core's `walletsWithFailedHistory`)
+  - A visible wallet whose last read failed shows Unable to load history with
+    Retry, in place of No activity yet (before: No activity yet with Load
+    more).
+  - Load more shows only for a wallet with a page read and pages left, as
+    core now reports.
+  - Every history run re-reads the transaction snapshot (before: only one that
+    stored a record, or Load more).
+- **Launch runs a foreground refresh, as a return to the app does**
+  (`ContentView.handleAppActivity`; before: skipped since Beta 191,
+  whose engine tick reads balances alone, so history and pending sends
+  waited for a pull to refresh)
+- **String tables synced from spectra-core** (`resources/strings/`: seven sentences
+  and `Cosmos` and `ZK Rollup` new, the page's footer replaced; `Pinned
+  Assets` and `Pin Assets` reworded in Chinese)
+- Tests: 0 new
+  - history paging (`onePageFetchRunsAtATime` extended): a wallet core names
+    as failed to read not reported, or one it does not name reported.
+- Total: 10 .swift files changed, +145 −63 lines; resource files:
+  `resources/strings/` (3 tables);
+  dependencies unchanged; `make lint` and `check-ui` passing; tests passing in
+  `make test-ios` 108 → 108 and `make test-mac` 103 → 103.
+
 ## Beta 263: Add Tokens Held page to wallets
 
 - **A wallet's page has Tokens Held** (`WalletHeldTokensView` new,

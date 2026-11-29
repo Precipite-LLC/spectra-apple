@@ -39,7 +39,7 @@ extension AppState {
             receiveEnabledWallets: derived.receiveEnabledWalletIds.compactMap { walletById[$0] })
         if walletDerivedCache != cache { walletDerivedCache = cache }
         if cachedDashboardAssetGroups != snapshot.groups { cachedDashboardAssetGroups = snapshot.groups }
-        if cachedAvailableDashboardPinOptions != snapshot.pinOptions { cachedAvailableDashboardPinOptions = snapshot.pinOptions }
+        if cachedDashboardPins != snapshot.pins { cachedDashboardPins = snapshot.pins }
     }
     /// A sweep reports each wallet as core commits it. Read the portfolio at
     /// most once per interval while wallets keep landing, so balances appear
@@ -63,7 +63,9 @@ extension AppState {
             setTransactionProjection(snapshot.recentAndPending)
             replaceableSends = snapshot.replaceable
             pendingTransactionCount = snapshot.pendingCount
-            historyPaging.adopt(walletsWithMoreHistory: Set(snapshot.walletsWithMoreHistory))
+            historyPaging.adopt(
+                walletsWithMoreHistory: Set(snapshot.walletsWithMoreHistory),
+                walletsWithFailedHistory: Set(snapshot.walletsWithFailedHistory))
             let firstActivity = Dictionary(uniqueKeysWithValues: snapshot.earliest.map {
                 ($0.walletId, Date(timeIntervalSince1970: $0.earliestCreatedAtUnix))
             })

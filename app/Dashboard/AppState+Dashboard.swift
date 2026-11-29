@@ -7,6 +7,11 @@ extension AppState {
     func setDashboardAssetPinned(_ isPinned: Bool, tokenId: String) {
         sendStateCommand(.setDashboardAssetPinned(tokenId: tokenId, isPinned: isPinned))
     }
+    /// Move a pin before another pin, or to the end with `before` nil: the
+    /// order Home leads with.
+    func moveDashboardAssetPin(_ tokenId: String, before: String?) {
+        sendStateCommand(.moveDashboardAssetPin(tokenId: tokenId, before: before))
+    }
     func resetPinnedDashboardAssets() { sendStateCommand(.resetPinnedDashboardAssets) }
     /// A pricing read that failed is asked again by a refresh.
     private var retryRefresh: AppNoticeAction {

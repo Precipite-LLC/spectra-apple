@@ -245,7 +245,7 @@ final class AppState {
     // `applyQuoteProjection` is the notices' only writer.
     var fiatRatesRefreshError: String? = nil
     var quoteRefreshError: String? = nil
-    var cachedAvailableDashboardPinOptions: [DashboardPinOption] = []
+    var cachedDashboardPins = DashboardPins(pinned: [], options: [])
     var cachedDashboardAssetGroups: [DashboardAssetGroup] = []
 
     var amounts: AmountPresentation {
