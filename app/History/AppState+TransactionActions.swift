@@ -10,8 +10,11 @@ extension AppState {
             if change.statusChanged {
                 return AppLocalization.format("Status updated: %@.", change.newStatus.localizedTitle)
             }
-            if change.newStatus == .pending { return AppLocalization.string("No confirmation yet. Spectra will keep retrying automatically.") }
-            return AppLocalization.string("Transaction is confirmed.")
+            switch change.newStatus {
+            case .pending: return AppLocalization.string("No confirmation yet. Spectra will keep retrying automatically.")
+            case .confirmed: return AppLocalization.string("Transaction is confirmed.")
+            case .failed: return AppLocalization.string("The network reports this transaction as failed.")
+            }
         } catch {
             // Core logs the failed recheck.
             await diagnostics.loadFromSQLite()

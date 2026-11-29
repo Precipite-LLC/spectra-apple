@@ -1,5 +1,22 @@
 # Changelog
 
+## Beta 273: Follow wallet tool broadcasts like sends
+
+- **A wallet tool's broadcast is followed as a send's is**
+  (`SendArtifactStageSections`, `AppState.handleBroadcastCompletion`;
+  before: only the transaction projection was refreshed, so revoking an
+  approval, sending an NFT, closing an account or token accounts, merging
+  coins, refunding storage, deleting a key, changing a trust line and Zcash
+  shielded and MWEB sends started no Live Activity, asked no notification
+  permission and ran no refresh after the send)
+- **Rechecking a transaction that is still failed says so**
+  (`AppState+TransactionActions.swift`, `resources/strings/` synced from
+  spectra-core; before: "Transaction is confirmed.")
+- Total: 2 .swift files changed, +10 −5 lines; resource files:
+  `resources/strings/` (3 tables); dependencies unchanged; `make lint` and
+  `check-ui` passing; tests passing in `make test-ios` 111 → 111;
+  `make test-mac` 106 → 106.
+
 ## Beta 272: Ask device owner before turning off protections
 
 - **Turning off Use Face ID, Auto Lock or Confirm Sends asks the device

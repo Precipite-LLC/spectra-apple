@@ -46,10 +46,12 @@ struct SendArtifactStageSections: View {
                     BroadcastNodePicker(session: session)
                     Button(AppLocalization.string(progress.next.title)) {
                         Task {
-                            if await session.broadcast(submit: {
+                            // What every broadcast is followed by: the history,
+                            // the Live Activity and the refresh after a send.
+                            if let submitted = await session.broadcast(submit: {
                                 try await store.bridge.ready().broadcastSend(id: $0, endpoints: $1)
-                            }) != nil {
-                                _ = await store.refreshTransactionProjection()
+                            }) {
+                                await store.handleBroadcastCompletion(submitted)
                             }
                         }
                     }.disabled(session.isBusy || session.selectedEndpoints.isEmpty
