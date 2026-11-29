@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 270: Remove a retired endpoint string
+
+- **String tables synced from spectra-core** (`resources/strings/`: "Endpoint is
+  not one of this network's" removed; core no longer gives it, as each
+  endpoint's network is checked once, before any request goes to it)
+- Total: no Swift changed; resource files: `resources/strings/` (3 tables);
+  dependencies unchanged; `make lint` and `check-ui` passing; tests passing
+  in `make test-ios` 111 → 111; `make test-mac` 106 → 106.
+
 ## Beta 269: Note where a wallet's kept history starts
 
 - **History says where a wallet's history starts when its network's nodes
