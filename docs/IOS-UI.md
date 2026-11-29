@@ -84,7 +84,9 @@ Official references:
   Paste, Scan and Contacts as capsules of one height — Paste the system's
   `PasteButton`, filled in the accent (it takes no other style, and pastes
   without iOS asking leave), Scan and Contacts `.glass`, dimmed rather than
-  hidden where there is no camera or no saved contact. A tool sheet that
+  hidden where there is no camera or nothing to pick. In the send composer
+  the Contacts menu lists the user's other wallets on the network, from core,
+  in a "Your wallets" section over the contacts. A tool sheet that
   sends closes with
   `sendSheetDismissal`: Cancel until a node has accepted, then Done.
 - **Disclosures:** every `DisclosureGroup` takes `.disclosureGroupStyle(.spectra)`:

@@ -4,13 +4,15 @@ import SwiftUI
 /// An address typed, pasted, scanned or picked from the address book: the
 /// field every page that asks for a recipient uses — the send composer, a
 /// wallet tool's sheet, a contact — so each takes the clipboard, a QR code
-/// and a contact alike. A scanned code is read by core against `chain`, so a
+/// and a contact alike. The send composer's contacts menu also lists the
+/// user's other wallets on `chain`, in a section of their own over the
+/// contacts. A scanned code is read by core against `chain`, so a
 /// payment URI yields its address and a code for another network is refused
 /// rather than pasted in.
 ///
 /// The field takes the whole width, and Paste, Scan and Contacts sit on a
 /// line of their own under it, capsules of one height: a button that cannot
-/// be used here — no camera, no saved contact on `chain` — is dimmed rather
+/// be used here — no camera, nothing to pick on `chain` — is dimmed rather
 /// than gone, so the row keeps its shape. Paste is the system
 /// control, which reads the clipboard without iOS asking leave to paste and
 /// draws itself filled in the accent whatever style it is given; Scan and
@@ -26,6 +28,9 @@ struct AddressEntryRow: View {
     /// dims the contacts menu, and `nil` — a contact's own address — leaves
     /// it out.
     var contacts: [AddressBookEntry]? = nil
+    /// The user's other wallets on `chain`, each at the address core gave it,
+    /// where the page offers them beside the contacts.
+    var ownWallets: [OwnWalletRecipient] = []
     /// Reads a scanned code into the address it names. The default reads the
     /// address alone; the send composer reads the whole payment request.
     var readScan: (@MainActor (String) throws -> String)? = nil
@@ -110,21 +115,34 @@ struct AddressEntryRow: View {
         .accessibilityLabel(AppLocalization.string("Scan QR Code"))
         if let contacts {
             Menu {
-                ForEach(contacts) { contact in
-                    Button {
-                        text = contact.address
-                        isFocused = false
-                    } label: {
-                        // The list is this network's already; the address
-                        // tells two contacts of one name apart.
-                        Text(contact.name)
-                        Text(verbatim: shortAddress(contact.address))
+                if ownWallets.isEmpty {
+                    ForEach(contacts) { recipient(name: $0.name, address: $0.address) }
+                } else {
+                    Section(AppLocalization.string("Your wallets")) {
+                        ForEach(ownWallets, id: \.walletId) { recipient(name: $0.name, address: $0.address) }
+                    }
+                    if !contacts.isEmpty {
+                        Section(AppLocalization.string("Contacts")) {
+                            ForEach(contacts) { recipient(name: $0.name, address: $0.address) }
+                        }
                     }
                 }
             } label: {
                 Label(AppLocalization.string("Contacts"), systemImage: "person.crop.circle")
             }
-            .disabled(contacts.isEmpty)
+            .disabled(contacts.isEmpty && ownWallets.isEmpty)
+        }
+    }
+
+    private func recipient(name: String, address: String) -> some View {
+        Button {
+            text = address
+            isFocused = false
+        } label: {
+            // The list is this network's already; the address tells two
+            // recipients of one name apart.
+            Text(name)
+            Text(verbatim: shortAddress(address))
         }
     }
 }

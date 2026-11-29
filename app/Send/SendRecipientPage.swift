@@ -9,6 +9,14 @@ struct SendRecipientPage: View {
 
     private var presentation: SendComposerPresentation { SendComposerPresentation(store: store) }
     private var flow: SendFlowState { store.sendFlow }
+    /// The user's other wallets on the asset's network, which the contacts
+    /// menu offers over the contacts.
+    @State private var ownWallets: [OwnWalletRecipient] = []
+
+    private struct OwnWalletsLookup: Hashable {
+        let walletId: String
+        let chain: Chain
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
@@ -41,7 +49,14 @@ struct SendRecipientPage: View {
                 AddressEntryRow(
                     title: AppLocalization.string("Recipient address"), text: Bindable(flow).address,
                     chain: coin.chainId, contacts: presentation.addressBookEntries,
-                    readScan: flow.applyScannedPayment, isOnCard: true)
+                    ownWallets: ownWallets, readScan: flow.applyScannedPayment, isOnCard: true)
+                .task(id: OwnWalletsLookup(walletId: flow.walletId, chain: coin.chainId)) {
+                    ownWallets = []
+                    let found = try? await store.bridge.ready().ownWalletRecipients(
+                        walletId: flow.walletId, chain: coin.chainId)
+                    guard !Task.isCancelled else { return }
+                    ownWallets = found ?? []
+                }
             }
 
             if let chain = presentation.selectedCoin?.chainId,
