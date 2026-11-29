@@ -124,7 +124,7 @@ struct WalletKeyExportView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    Text(export.format.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(AppLocalization.string(export.format.note)).font(.subheadline).foregroundStyle(.secondary)
                     if !export.kind.spends {
                         QRCodeImage(address: export.value).frame(maxWidth: 220).frame(maxWidth: .infinity)
                             .padding(SpectraLayout.Space.m).background(Color.white, in: .rect(cornerRadius: SpectraLayout.Radius.inner))

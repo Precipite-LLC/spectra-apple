@@ -25,7 +25,7 @@ enum StakingTestSupport {
                     refundableDeposit: "0.00228288", lockupSeconds: nil, rewardPayoutIsDelayed: false),
                 transferTerms: nil,
                 networkFee: NetworkFee(amount: "0.000005", bound: .exact, value: nil)),
-            preparedDetails: "reviewed content", signingPayloadHex: "0102",
+            preparedFields: [PreparedField(name: "nonce", value: "7")], signingPayloadHex: "0102",
             signedPayload: stage == .signed ? "signed-content" : nil,
             transactionHash: submitted ? "exact-hash" : nil,
             attempts: submitted

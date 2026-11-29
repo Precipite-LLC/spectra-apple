@@ -251,7 +251,7 @@ struct SendStagesView: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
             Text(AppLocalization.string("Prepared transaction")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             VStack(spacing: 0) {
-                let fields = preparedFields(preparedDetails: artifact.preparedDetails)
+                let fields = artifact.preparedFields
                 ForEach(Array(fields.enumerated()), id: \.offset) { index, field in
                     if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
                     ViewThatFits(in: .horizontal) {

@@ -31,7 +31,7 @@ struct PriceAlertsView: View {
                 } else {
                     Picker(AppLocalization.string("Asset"), selection: $selectedHoldingKey) {
                         ForEach(store.portfolio) { coin in
-                            Text(AppLocalization.format("%@ on %@", coin.symbol, coin.chainName)).tag(
+                            Text(AppLocalization.format("common.assetOnChainFormat", coin.symbol, coin.chainName)).tag(
                                 coin.id)
                         }
                     }

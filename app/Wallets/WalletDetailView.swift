@@ -12,6 +12,8 @@ struct WalletDetailView: View {
     /// Core's answer to what this wallet offers; read again when the wallet
     /// or the endpoints behind its notes change.
     @State private var actions: WalletActions?
+    /// Why the actions could not be read; the ones read before stay.
+    @State private var actionsError: String?
     /// The action whose page is open.
     @State private var openedAction: WalletAction?
     /// The wallet's ENS primary name, where core finds one that resolves back.
@@ -102,6 +104,9 @@ struct WalletDetailView: View {
                 if let actions {
                     WalletEverydayActionBar(offers: actions.actions(in: .everyday), perform: perform)
                 }
+                if let actionsError {
+                    actionsErrorCard(actionsError)
+                }
                 walletHoldingsCard
                 if let walletAddress = detailPresentation.walletAddress {
                     walletAddressCard(walletAddress: walletAddress)
@@ -117,6 +122,7 @@ struct WalletDetailView: View {
             // means something; this wallet's network is what it reads.
             .pageRefreshable {
                 _ = await store.performUserInitiatedRefresh(forChain: displayedWallet.chainId)
+                await loadActions()
             }.navigationTitle(AppLocalization.string("Wallet Details")).inlineNavigationTitle()
             .clearNavigationBar()
             .toolbar {
@@ -159,16 +165,33 @@ struct WalletDetailView: View {
             }
         }
     }
+    /// Read what the wallet's page offers. A failed read keeps what the page
+    /// already offers and says why, with a retry; a wallet deleted under the
+    /// page pops it instead.
     private func loadActions() async {
         do {
             let loaded = try await store.bridge.ready().walletActions(walletId: wallet.id)
             guard !Task.isCancelled else { return }
             actions = loaded
+            actionsError = nil
         } catch {
             guard !Task.isCancelled else { return }
-            // A wallet deleted under the page has no actions; leaving pops it.
-            actions = nil
+            actionsError = userErrorMessage(error)
         }
+    }
+
+    private func actionsErrorCard(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            Label(message, systemImage: "exclamationmark.triangle.fill")
+                .font(.subheadline).foregroundStyle(.red)
+            Button(AppLocalization.string("Retry"), systemImage: "arrow.clockwise") {
+                Task { await loadActions() }
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.glass)
+        }
+        .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
+        .spectraCardFill()
     }
     /// Open what `action` does: a flow the app presents, or its own page.
     private func perform(_ action: WalletAction) {

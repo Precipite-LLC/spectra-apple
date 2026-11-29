@@ -144,6 +144,7 @@ say once what each means on either:
 | `pageSheet` | A system-sized sheet | A sheet given a page's size, since a Mac sheet is as large as its content asks |
 | `pageRefreshable` | Pull to refresh | A Refresh button in the toolbar, also ⌘R |
 | `formRowButtonStyle()` | Nothing | A plain button, where the default would draw a bezel across a `Form` row |
+| `PlatformCopy` | Copy that says tap or pull down | Copy that says click, or names the Refresh button and ⌘R |
 
 What else differs is the platform's, not the design's:
 

@@ -188,7 +188,7 @@ struct DashboardView: View {
             .accessibilityLabel(AppLocalization.string("Reading balances…"))
         } else if shown.isEmpty && smallCount == 0 {
             SpectraEmptyStateContent(
-                title: AppLocalization.string("No balances yet"), message: AppLocalization.string("Pull down to read balances again."), systemImage: "chart.pie")
+                title: AppLocalization.string("No balances yet"), message: AppLocalization.string(PlatformCopy.readBalancesAgain), systemImage: "chart.pie")
                 .padding(.horizontal, SpectraLayout.rowHorizontal).padding(.vertical, SpectraLayout.Space.m)
         } else if reading {
             Divider().opacity(SpectraLayout.dividerOpacity)

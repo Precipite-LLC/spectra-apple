@@ -13,7 +13,7 @@ struct SendSigningConfirmationTests {
             recipient: "0x2222222222222222222222222222222222222222", memo: nil,
             amount: "1.000000000000000001", asset: "token-contract", symbol: "USDC", staking: nil, operation: nil, createdAt: 0,
             reviewDigest: "digest", review: SendArtifactReview(warnings: [], staking: nil, transferTerms: nil),
-            preparedDetails: "", signingPayloadHex: "02", signedPayload: nil,
+            preparedFields: [], signingPayloadHex: "02", signedPayload: nil,
             transactionHash: nil, attempts: [], selectedEndpoints: [])
     }
 

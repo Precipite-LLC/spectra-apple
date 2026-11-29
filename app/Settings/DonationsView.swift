@@ -26,7 +26,7 @@ struct DonationsView: View {
         SpectraRowGroup(
             title: AppLocalization.string("Addresses"), data: CoreReferenceTables.donationDestinations.map(DonationRow.init),
             footer: {
-                Text(AppLocalization.string("Tap an address to copy it.")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string(PlatformCopy.copyAddress)).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, SpectraLayout.rowHorizontal).padding(.bottom, SpectraLayout.Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

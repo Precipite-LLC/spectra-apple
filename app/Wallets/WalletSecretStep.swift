@@ -66,7 +66,7 @@ struct WalletSecretStep: View {
                         spectraHaptic(.light)
                         isPhraseRevealed = true
                     } label: {
-                        Label(AppLocalization.string("Tap to Reveal"), systemImage: "eye.fill")
+                        Label(AppLocalization.string(PlatformCopy.reveal), systemImage: "eye.fill")
                             .font(.headline).padding(.horizontal, SpectraLayout.Space.l).padding(.vertical, SpectraLayout.Space.s)
                     }
                     .buttonStyle(.glassProminent)
@@ -131,7 +131,7 @@ struct WalletSecretStep: View {
     private var privateKeyFormats: String {
         guard let chain = draft.chain else { return "" }
         let option = walletSetupDescriptor(chain: chain).options.first { $0.method == .importPrivateKey }
-        return (option?.formats ?? []).map(\.title).joined(separator: " · ")
+        return (option?.formats ?? []).map { AppLocalization.string($0.note) }.joined(separator: " · ")
     }
     private var privateKeyValidationFeedback: (message: String, icon: String, color: Color)? {
         let trimmed = draft.privateKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)

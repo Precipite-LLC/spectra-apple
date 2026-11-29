@@ -27,7 +27,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
             review: SendArtifactReview(
                 warnings: [.risk(warning: .newAddress), .ownAddress], staking: nil, transferTerms: nil,
                 networkFee: NetworkFee(amount: "0.000021", bound: .estimate, value: nil)),
-            preparedDetails: "Nonce: 7\nMaximum gas: 25200", signingPayloadHex: "02",
+            preparedFields: [PreparedField(name: "nonce", value: "7"), PreparedField(name: "gas_limit", value: "25200")], signingPayloadHex: "02",
             signedPayload: stage == .prepared ? nil : "0x02…", transactionHash: hasSubmission ? hash : nil,
             attempts: hasSubmission ? [BroadcastAttempt(endpoint: "https://ethereum.example/rpc", attemptedAt: 0,
                 outcome: .accepted, transactionHash: hash, detail: "Accepted by the node.")] : [], selectedEndpoints: [])
@@ -79,7 +79,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
             reviewDigest: "reviewed-content",
             review: SendArtifactReview(warnings: [], staking: nil, transferTerms: nil,
                 networkFee: NetworkFee(amount: "0.000021", bound: .estimate, value: nil)),
-            preparedDetails: "", signingPayloadHex: "02", signedPayload: "0x02…",
+            preparedFields: [], signingPayloadHex: "02", signedPayload: "0x02…",
             transactionHash: submitted ? hash : nil,
             attempts: submitted ? [BroadcastAttempt(endpoint: "https://ethereum.example/rpc", attemptedAt: 0,
                 outcome: .accepted, transactionHash: hash, detail: "Accepted by the node.")] : [],
@@ -137,7 +137,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
             amount: "1", asset: "token", symbol: symbol,
             staking: nil, operation: nil, createdAt: 0, reviewDigest: "reviewed-content",
             review: SendArtifactReview(warnings: warnings, staking: nil, transferTerms: nil),
-            preparedDetails: "", signingPayloadHex: "", signedPayload: nil, transactionHash: nil,
+            preparedFields: [], signingPayloadHex: "", signedPayload: nil, transactionHash: nil,
             attempts: [], selectedEndpoints: [])
     }
 }

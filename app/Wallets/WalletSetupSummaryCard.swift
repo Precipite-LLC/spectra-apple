@@ -8,6 +8,8 @@ struct WalletSetupSummaryCard: View {
     let store: AppState
     let chain: Chain
     @State private var summary: WalletSetupSummary?
+    /// Why the summary could not be read; the one read before stays.
+    @State private var loadError: String?
     @State private var isAddingEndpoint = false
 
     var body: some View {
@@ -36,6 +38,19 @@ struct WalletSetupSummaryCard: View {
                 }
                 .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
             }
+            if let loadError {
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                    Label(loadError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline).foregroundStyle(.red)
+                    Button(AppLocalization.string("Retry"), systemImage: "arrow.clockwise") {
+                        Task { await reload() }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.glass)
+                }
+                .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
+                .spectraCardFill()
+            }
         }
         // Read again whenever settings change: an endpoint added, or the
         // switch below, changes whom the first refresh asks.
@@ -53,7 +68,15 @@ struct WalletSetupSummaryCard: View {
     }
 
     private func reload() async {
-        summary = try? await store.bridge.ready().walletSetupSummary(chain: chain)
+        do {
+            let loaded = try await store.bridge.ready().walletSetupSummary(chain: chain)
+            guard !Task.isCancelled else { return }
+            summary = loaded
+            loadError = nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            loadError = userErrorMessage(error)
+        }
     }
 
     /// Committed before the summary is read again, so the list shown is the

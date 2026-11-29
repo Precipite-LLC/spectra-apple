@@ -199,6 +199,7 @@ private struct MultisigSessionView: View {
     @State private var password = ""
     @State private var error: String?
     @State private var isWorking = false
+    @State private var isConfirmingDiscard = false
 
     private var signers: [WalletState] {
         account.signerWalletIds.compactMap { id in store.wallets.first { $0.id == id } }
@@ -275,6 +276,19 @@ private struct MultisigSessionView: View {
             if let error { WalletToolErrorSection(message: error) }
         }
         .navigationTitle(AppLocalization.string("Multisig Transaction")).inlineNavigationTitle()
+        .confirmationDialog(
+            AppLocalization.string("Discard Transaction"),
+            isPresented: $isConfirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(AppLocalization.string("Discard"), role: .destructive) {
+                spectraHaptic(.medium)
+                Task { await discard() }
+            }
+            Button(AppLocalization.string("Cancel"), role: .cancel) {}
+        } message: {
+            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
+        }
     }
 
     @ViewBuilder private var actions: some View {
@@ -316,7 +330,7 @@ private struct MultisigSessionView: View {
                 Label(AppLocalization.string("Share Transaction"), systemImage: "square.and.arrow.up")
             }
             if session.submittedTxid == nil {
-                Button(AppLocalization.string("Discard"), role: .destructive) { Task { await discard() } }
+                Button(AppLocalization.string("Discard"), role: .destructive) { isConfirmingDiscard = true }
                     .disabled(isWorking)
             }
         } footer: {

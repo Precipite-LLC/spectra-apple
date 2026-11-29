@@ -44,7 +44,7 @@ struct SetupView: View {
     private var primaryActionTitle: String {
         switch nextPageInFlow {
         case .backupVerification: return AppLocalization.string("import_flow.continue_to_backup_verification")
-        case .some: return AppLocalization.string("import_flow.next")
+        case .some: return AppLocalization.string("Next")
         case nil: break
         }
         switch draft.mode {
@@ -174,7 +174,7 @@ struct SetupView: View {
                         Text(AppLocalization.string("Multisig Policy")).font(.headline).foregroundStyle(Color.primary)
                         TextField(
                             walletSetupDescriptor(chain: chain).options.first { $0.method == .watchMultisig }?
-                                .formats.first?.title ?? "",
+                                .formats.first.map { AppLocalization.string($0.note) } ?? "",
                             text: $draft.descriptorInput, axis: .vertical
                         ).lineLimit(4...10)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()

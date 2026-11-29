@@ -139,3 +139,35 @@ extension ToolbarItemPlacement {
         #endif
     }
 }
+
+/// Copy that names how the reader acts on this platform: a tap or a pull on
+/// iOS, a click or the keyboard on a Mac. Each is the key of its sentence in
+/// the string tables; the caller localizes it.
+enum PlatformCopy {
+    /// Reading a page's balances again, as `pageRefreshable` offers it.
+    static var readBalancesAgain: String {
+        #if os(macOS)
+            "Click Refresh or press ⌘R to read balances again."
+        #else
+            "Pull down to read balances again."
+        #endif
+    }
+
+    /// Uncovering a secret drawn hidden.
+    static var reveal: String {
+        #if os(macOS)
+            "Click to Reveal"
+        #else
+            "Tap to Reveal"
+        #endif
+    }
+
+    /// Copying one address of a list.
+    static var copyAddress: String {
+        #if os(macOS)
+            "Click an address to copy it."
+        #else
+            "Tap an address to copy it."
+        #endif
+    }
+}

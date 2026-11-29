@@ -145,7 +145,7 @@ struct WalletSetupMethodsView: View {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(option.method.title).font(.headline).foregroundStyle(Color.primary)
                 Text(option.method.subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                Text(option.formats.map(\.title).joined(separator: " · ")).font(.caption2.weight(.medium))
+                Text(option.formats.map { AppLocalization.string($0.note) }.joined(separator: " · ")).font(.caption2.weight(.medium))
                     .foregroundStyle(.tertiary).multilineTextAlignment(.leading)
             }
             Spacer(minLength: SpectraLayout.Space.s)
@@ -190,37 +190,6 @@ extension WalletSetupMethod {
         case .watchAccountXpub: "binoculars.circle.fill"
         case .watchViewKey: "eye.square.fill"
         case .watchMultisig: "person.2.circle.fill"
-        }
-    }
-}
-
-extension WalletSecretFormat {
-    var title: String {
-        switch self {
-        case .bip39Phrase: AppLocalization.string("BIP-39 phrase, 12 to 24 words")
-        case .moneroPhrase: AppLocalization.string("Monero seed, 25 words")
-        case .polyseed: AppLocalization.string("Polyseed, 16 words")
-        case .tonMnemonic: AppLocalization.string("TON mnemonic, 24 words")
-        case .algorandMnemonic: AppLocalization.string("Algorand mnemonic, 25 words")
-        case .hexSecret32: AppLocalization.string("32-byte key in hex")
-        case .cardanoExtendedKey: AppLocalization.string("64-byte extended key in hex")
-        case .wif: AppLocalization.string("WIF")
-        case .solanaKeypair: AppLocalization.string("Base58 or JSON keypair")
-        case .stellarSecretSeed: AppLocalization.string("Secret seed (S…)")
-        case .suiPrivateKey: AppLocalization.string("suiprivkey1…")
-        case .aptosPrivateKey: AppLocalization.string("AIP-80 key (ed25519-priv-0x…)")
-        case .nearSecretKey: AppLocalization.string("Key string (ed25519:…)")
-        case .tezosSecretKey: AppLocalization.string("Secret key (edsk…)")
-        case .starknetPrivateKey: AppLocalization.string("Stark key in hex")
-        case .hederaPrivateKey: AppLocalization.string("DER key in hex (302e… or 3030…)")
-        case .address: AppLocalization.string("Addresses, one per line")
-        case .accountXpub: AppLocalization.string("Account public key")
-        case .moneroViewKey: AppLocalization.string("Private view key, 64 hex digits")
-        case .multisigDescriptor: AppLocalization.string("Output descriptor, sortedmulti(…)")
-        case .suiMultisigPublicKey: AppLocalization.string("Threshold and weighted public keys, as Sui's SDK takes them")
-        case .aptosMultiKey: AppLocalization.string("Signatures required and public keys, as Aptos's SDK takes them")
-        case .cardanoNativeScript: AppLocalization.string("Native script, as cardano-cli writes it")
-        case .substrateMultisig: AppLocalization.string("Threshold and signatory addresses")
         }
     }
 }

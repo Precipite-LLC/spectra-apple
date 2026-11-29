@@ -1,5 +1,40 @@
 # Changelog
 
+## Beta 274: Use core wording for import formats; confirm discard
+
+- **A staged transaction's fields are core's** (`SendStagesView`; before: the
+  page passed the artifact's `preparedDetails` back to core's
+  `preparedFields` to have it split into rows)
+- **Import formats are worded by core** (`AddWalletEntryView`, `SetupView`,
+  `WalletSecretStep`, `WalletKeyExportView`; `WalletSecretFormat.title` is
+  removed, which wrote each format's word counts, lengths and prefixes here)
+- **Discarding a multisig transaction asks first** (`WalletMultisigView`;
+  before: Discard deleted the session and the signatures it had collected
+  at once)
+- **A wallet page whose actions cannot be read says so** (`WalletDetailView`;
+  before: the failure removed the Send and Receive bar and every tool)
+  - The actions read before stay, and the error shows with Retry.
+  - Pulling down, or Refresh on a Mac, reads the actions again.
+- **A network's setup summary that cannot be read says so**
+  (`WalletSetupSummaryCard`; before: the card disappeared). The summary read
+  before stays, and the error shows with Retry.
+- **The Mac's copy says click** (`PlatformCopy` in `PlatformChrome.swift`;
+  `DashboardView`, `WalletSecretStep`, `DonationsView`; before: "Pull down
+  to read balances again.", "Tap to Reveal" and "Tap an address to copy it."
+  on a Mac too)
+- **The Next of the import flow is the send composer's** (`SetupView`, the
+  "Next" key; `import_flow.next` is gone)
+- **A price alert's asset picker names an asset as the alert does**
+  (`PriceAlertsView`, `common.assetOnChainFormat`; "%@ on %@" is gone)
+- **The Tor footer says explorer links open in the browser**
+  (`resources/strings/` synced from spectra-core; before: "in Safari"), with the
+  rest of spectra-core's string changes.
+- Docs: `IOS-UI.md` ("macOS": `PlatformCopy`).
+- Total: 16 .swift files changed (0 new), +112 −51 lines; resource files:
+  `resources/strings/` (3 tables); dependencies unchanged; `make lint` and
+  `check-ui` passing; tests passing in `make test-ios` 111 → 111;
+  `make test-mac` 106 → 106.
+
 ## Beta 273: Follow wallet tool broadcasts like sends
 
 - **A wallet tool's broadcast is followed as a send's is**

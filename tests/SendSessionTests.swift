@@ -11,7 +11,7 @@ struct SendSessionTests: IsolatedAppStateSuite {
             sender: "sender", recipient: "recipient", memo: nil, amount: "1.000000000000000001", asset: "ETH", symbol: "ETH", staking: nil, operation: nil,
             createdAt: 0, reviewDigest: "digest-\(id)",
             review: SendArtifactReview(warnings: [.risk(warning: .newAddress), .ownAddress], staking: nil, transferTerms: nil),
-            preparedDetails: "exact transaction", signingPayloadHex: "", signedPayload: nil,
+            preparedFields: [PreparedField(name: "nonce", value: "7")], signingPayloadHex: "", signedPayload: nil,
             transactionHash: nil, attempts: [], selectedEndpoints: [])
     }
 
