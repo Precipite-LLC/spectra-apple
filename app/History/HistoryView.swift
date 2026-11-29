@@ -201,6 +201,13 @@ struct HistoryListView: View {
                     // dimmed, rather than flashing an empty list.
                     .opacity(isLoadingPage && loadedFilterKey != filterKey ? 0.5 : 1)
                     if shouldShowPagingControls { historyPagingControls }
+                    if let keptSince = store.historyPaging.historyKeptSince(for: historyWalletIds) {
+                        Label(AppLocalization.format("History before %@ isn't kept by the network's nodes.",
+                                                     keptSince.appFormatted(time: .omitted)),
+                              systemImage: "clock.badge.exclamationmark")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }.spectraScreenPadding()
             }.pageRefreshable {
                 await store.performUserInitiatedRefresh()

@@ -65,7 +65,10 @@ extension AppState {
             pendingTransactionCount = snapshot.pendingCount
             historyPaging.adopt(
                 walletsWithMoreHistory: Set(snapshot.walletsWithMoreHistory),
-                walletsWithFailedHistory: Set(snapshot.walletsWithFailedHistory))
+                walletsWithFailedHistory: Set(snapshot.walletsWithFailedHistory),
+                historyKeptSince: Dictionary(uniqueKeysWithValues: snapshot.truncatedHistory.map {
+                    ($0.walletId, Date(timeIntervalSince1970: $0.keptSinceUnix))
+                }))
             let firstActivity = Dictionary(uniqueKeysWithValues: snapshot.earliest.map {
                 ($0.walletId, Date(timeIntervalSince1970: $0.earliestCreatedAtUnix))
             })

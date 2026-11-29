@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta 269: Note where a wallet's kept history starts
+
+- **History says where a wallet's history starts when its network's nodes
+  no longer keep older blocks** (`HistoryView`,
+  `HistoryPagingState.historyKeptSince`; core's
+  `TransactionSnapshot.truncatedHistory`)
+  - A note under the list, "History before <date> isn't kept by the
+    network's nodes.", names the latest such date among the wallets in view.
+- Tests: 1 new
+  - history paging 1: the note naming another date than the latest cut among
+    the wallets in view, or showing for wallets whose nodes keep all of it.
+- Total: 4 .swift files changed, +42 −6 lines; resource files:
+  `resources/strings/` (3 tables); dependencies unchanged; `make lint` and
+  `check-ui` passing; tests passing in `make test-ios` 110 → 111;
+  `make test-mac` 105 → 106.
+
 ## Beta 266: Offer own wallets in send Contacts menu
 
 - **The send composer's Contacts menu offers the user's other wallets on the
