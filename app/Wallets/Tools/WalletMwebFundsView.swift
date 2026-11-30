@@ -94,8 +94,9 @@ struct WalletMwebFundsView: View {
     private func addressSection(_ address: String) -> some View {
         Section {
             QRCodeImage(address: address).frame(maxWidth: 220).frame(maxWidth: .infinity)
-            Text(verbatim: address).font(.caption.monospaced()).textSelection(.enabled)
-            Button(AppLocalization.string("Copy Address")) { copyToPasteboard(address) }
+            CopyButton(value: address, padded: false) {
+                Text(readableAddress(address, chain: wallet.chainId)).font(.caption.monospaced())
+            }
         } header: {
             Text(AppLocalization.string("MWEB Address"))
         } footer: {

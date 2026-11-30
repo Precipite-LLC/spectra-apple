@@ -52,11 +52,11 @@ struct WalletApprovalsView: View {
                     .font(.subheadline).monospacedDigit()
                     .foregroundStyle(approval.unlimited ? Color.spectraWarning : Color.primary)
             }
-            Text(verbatim: approval.token).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(readableAddress(approval.token, chain: wallet.chainId)).font(.caption2.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             HStack {
                 Text(AppLocalization.string("Spender")).font(.caption).foregroundStyle(.secondary)
-                Text(verbatim: approval.spender).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.caption2.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }
             if !wallet.signing.isWatchOnly {
@@ -103,7 +103,8 @@ private struct RevokeApprovalView: View {
             Section {
                 LabeledContent(AppLocalization.string("Token"), value: approval.symbol.isEmpty ? approval.token : approval.symbol)
                 LabeledContent(AppLocalization.string("Spender")) {
-                    Text(verbatim: approval.spender).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                    Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.caption.monospaced())
+                        .lineLimit(1).truncationMode(.middle)
                 }
             } footer: {
                 Text(AppLocalization.string("This sets the allowance to zero. The spender can no longer move this token from the wallet."))

@@ -10,25 +10,20 @@ struct DiagnosticsHubView: View {
     private struct DiagnosticsDestination: Identifiable {
         let id: String
         let title: String
-        let keywords: [String]
         let chain: Chain
     }
     /// Every mainnet has a diagnostics screen.
     private var chainDestinations: [DiagnosticsDestination] {
         Chain.mainnets.map { chain in
             DiagnosticsDestination(
-                id: chain.id,
-                title: AppLocalization.format("%@ Diagnostics", chain.displayName),
-                keywords: chain.searchKeywords, chain: chain)
+                id: chain.id, title: AppLocalization.format("%@ Diagnostics", chain.displayName), chain: chain)
         }
     }
+    /// Core's match, as the chain pickers ask it.
     private func filteredDestinations(_ destinations: [DiagnosticsDestination]) -> [DiagnosticsDestination] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return destinations }
-        return destinations.filter { destination in
-            destination.title.localizedCaseInsensitiveContains(query)
-                || destination.keywords.contains(where: { $0.localizedCaseInsensitiveContains(query) })
-        }
+        return destinations.filter { chainMatchesSearch(chain: $0.chain, query: query) }
     }
     @ViewBuilder
     private func destinationSection(_ title: String, destinations: [DiagnosticsDestination]) -> some View {
@@ -253,7 +248,7 @@ struct StandardChainDiagnosticsView: View {
     @ViewBuilder
     private var chainSpecificSections: some View {
         Section {
-            NavigationLink { EndpointCatalogSettingsView(store: store) } label: {
+            NavigationLink { EndpointCatalogSettingsView(store: store, chain: chain) } label: {
                 Text(AppLocalization.string("endpoints.navigationTitle"))
             }
         }

@@ -30,7 +30,7 @@ extension AppState {
         if let fiatRatesRefreshError {
             notices.append(
                 AppNoticeItem(
-                    title: AppLocalization.string("Fiat Rates Degraded Mode"), message: fiatRatesRefreshError, severity: .warning,
+                    title: AppLocalization.string("Exchange Rates May Be Out of Date"), message: fiatRatesRefreshError, severity: .warning,
                     systemImage: "antenna.radiowaves.left.and.right.slash", action: retryRefresh
                 )
             )
@@ -38,9 +38,9 @@ extension AppState {
         notices.append(
             contentsOf: diagnostics.chainDegradedBanners.map { banner in
                 AppNoticeItem(
-                    title: AppLocalization.format("%@ Degraded Mode", banner.chainName), message: banner.message, severity: .warning,
-                    systemImage: "antenna.radiowaves.left.and.right.slash", timestamp: banner.lastGoodSyncAt,
-                    action: .openEndpoints
+                    title: AppLocalization.format("%@ May Be Out of Date", banner.chainName), message: banner.message, severity: .warning,
+                    systemImage: "antenna.radiowaves.left.and.right.slash",
+                    action: .openEndpoints(banner.chain)
                 )
             })
         if let importNotice = walletImport.error?.trimmingCharacters(in: .whitespacesAndNewlines), !importNotice.isEmpty {

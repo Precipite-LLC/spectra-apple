@@ -37,7 +37,6 @@ struct WalletMessageView: View {
     @State private var verdict: Bool?
     @State private var error: String?
     @State private var isWorking = false
-    @State private var didCopy = false
 
     init(store: AppState, wallet: WalletState, canSign: Bool) {
         self.store = store
@@ -58,7 +57,8 @@ struct WalletMessageView: View {
                 }.pickerStyle(.segmented).listRowBackground(Color.clear)
             }
             Section {
-                Text(verbatim: address).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(readableAddress(address, chain: wallet.chainId)).font(.footnote.monospaced())
+                    .textSelection(.enabled)
                 if let scheme {
                     Text(scheme.title).font(.caption).foregroundStyle(.secondary)
                 }
@@ -66,8 +66,11 @@ struct WalletMessageView: View {
                 Text(AppLocalization.string("Address"))
             }
             Section(AppLocalization.string("Message")) {
+                // Held while it is signed, so the signature shown is always
+                // the text above it.
                 TextEditor(text: $message).frame(minHeight: 96)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .disabled(isWorking)
             }
             switch mode {
             case .sign: signSection
@@ -110,13 +113,9 @@ struct WalletMessageView: View {
         }
         if let signed {
             Section(AppLocalization.string("Signature")) {
-                Text(verbatim: signed.signature).font(.footnote.monospaced()).textSelection(.enabled)
-                Button {
-                    copyToPasteboard(signed.signature)
-                    didCopy = true
-                    spectraHaptic(.light)
-                } label: {
-                    Label(AppLocalization.string(didCopy ? "Copied" : "Copy"), systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                CopyButton(value: signed.signature, padded: false) {
+                    Text(verbatim: breakableAnywhere(signed.signature)).font(.footnote.monospaced())
+                        .foregroundStyle(Color.primary)
                 }
             }
         }
@@ -148,16 +147,18 @@ struct WalletMessageView: View {
         isWorking = true
         defer { isWorking = false }
         error = nil
-        didCopy = false
+        let text = message
         if let failure = await store.authenticate(
             .send, reason: AppLocalization.format("Authenticate to sign a message with %@", wallet.name)) {
             error = failure
             return
         }
         do {
-            signed = try await store.bridge.ready().signWalletMessage(
-                walletId: wallet.id, message: message, password: needsPassword ? password : nil)
+            let signature = try await store.bridge.ready().signWalletMessage(
+                walletId: wallet.id, message: text, password: needsPassword ? password : nil)
             password = ""
+            guard message == text else { return }
+            signed = signature
         } catch {
             self.error = userErrorMessage(error)
         }

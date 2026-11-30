@@ -20,6 +20,9 @@ final class SendSession {
     var artifact: SendArtifact? { progress?.artifact }
     /// Core's answer for a staged artifact, read by its id.
     @ObservationIgnored private let readProgress: @MainActor (SendArtifact) async throws -> SendProgress
+    /// The order `refresh` reads started in, and the last one adopted.
+    @ObservationIgnored private var refreshesStarted: UInt64 = 0
+    @ObservationIgnored private var refreshAdopted: UInt64 = 0
 
     init(progress: @escaping @MainActor (SendArtifact) async throws -> SendProgress) {
         readProgress = progress
@@ -129,13 +132,20 @@ final class SendSession {
     }
 
     /// Read core's answer for the staged transaction again: its history
-    /// record moves without the artifact changing.
+    /// record moves without the artifact changing. A read never replaces a
+    /// newer answer: one that a sign or a broadcast adopted while it was in
+    /// flight carries a later artifact revision, and one that a later read
+    /// already adopted started after it.
     func refresh() async {
         guard operation == nil, let artifact else { return }
         let request = id
+        refreshesStarted += 1
+        let read = refreshesStarted
         do {
             let next = try await readProgress(artifact)
-            guard isCurrent(request), operation == nil, self.artifact?.id == artifact.id else { return }
+            guard isCurrent(request), operation == nil, let held = self.artifact, held.id == artifact.id,
+                  next.artifact.revision >= held.revision, read > refreshAdopted else { return }
+            refreshAdopted = read
             progress = next
         } catch {
             if isCurrent(request), self.artifact?.id == artifact.id { self.error = userErrorMessage(error) }

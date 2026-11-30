@@ -25,7 +25,7 @@ Official references:
 
 - **Backdrop:** Keep `SpectraBackdrop` behind every top-level tab. Re-add it at main business detail roots such as asset, wallet, staking, and receive destinations. Settings-style utility details may continue to use system `Form` layouts. Its ground is neutral and its clouds are faint — the accent and one cool counterweight — because a saturated or many-hued wash tints every card above it, pulls secondary text toward its hue and competes with the accent. The clouds drift slowly and must stay slow: motion that draws the eye competes with the content on the glass above it. The backdrop holds still under Reduce Motion and in Low Power Mode.
 - **Top-level tabs:** Use `ScrollView` plus glass cards with internal dividers. Do not use `List(.insetGrouped)` or `Form` for a main tab.
-- **Chrome:** Hide the navigation bar background with `.clearNavigationBar()` when content should scroll beneath it, and put a detail's title in the bar with `.inlineNavigationTitle()`. A toolbar item sits at `.barLeading` or `.barTrailing`, and a search field that must stay on screen at `.alwaysVisible`.
+- **Chrome:** Hide the navigation bar background with `.clearNavigationBar()` when content should scroll beneath it, and put a detail's title in the bar with `.inlineNavigationTitle()`. A toolbar item sits at `.barLeading` or `.barTrailing`, and a search field that must stay on screen at `.alwaysVisible`. A sheet's Cancel sits at `.cancellationAction` and its Done at `.confirmationAction`, which a Mac answers to Esc and Return.
 - **Toolbar actions:** Use standard `ToolbarItem` buttons and menus. The system places toolbar items on Liquid Glass automatically, so do not add `.buttonStyle(.glass)` inside a toolbar.
 - **Cards:** Use a subtle white glass tint, and only these two steps.
   `SpectraLayout.GlassTint.elevated` (`0.04`) covers hero and header cards.
@@ -61,16 +61,29 @@ Official references:
   bar rises with the keyboard. A flow hides the tab bar with
   `.hidesTabBar()`, and Back in a multi-step flow is a step back, never the
   whole flow.
-- **Sheets and refresh:** a sheet is a `.pageSheet`, and a page that reads
-  again on the user's request is `.pageRefreshable`. A form's options behind
-  its defaults — a seed phrase's Advanced Options — are a page pushed from a
-  toolbar button, not a sheet, and the form names under its field what was
-  changed there.
+- **Pages and sheets:** what a page opens to read more, to pick from a list,
+  to fill in or to change options is a pushed page, never a sheet: a payment
+  proof, the validators, adding an endpoint, adding a wallet to another
+  network. A form's options behind its defaults — a
+  seed phrase's Advanced Options — are a page pushed from a toolbar button,
+  and the form names under its field what was changed there. A sheet stays
+  for what floats over the page — the camera scanner, a revealed secret, a
+  tool's transaction — and is a `.pageSheet`. A page that pushes another and
+  forgets its form when it goes forgets it only when it is left, not when it
+  is covered. A page that reads again on the user's request is
+  `.pageRefreshable`.
 - **Secrets:** a recovery phrase or a private key on screen sits behind
   `.secretShield()` and marks its text `.privacySensitive()`: blurred while
   the screen is captured, with a warning after a screenshot. A seed word is
   typed in a `SecretWordField`, which turns off every keyboard aid that reads
   or learns what is typed.
+- **Wallet passwords:** a wallet's password is a `SecureField` on the page
+  that holds the action it unlocks — signing, revealing the phrase, exporting
+  a key — before that action, and never in an alert or in a sheet that asks
+  for it alone. It is asked for only where core says the wallet signs with
+  one, takes no capitalization, correction or other keyboard aid, and is
+  forgotten when the page goes. The action waits for it, and a confirmation
+  that follows only asks whether to go on.
 - **Balances:** every amount and value a person can hide goes through
   `BalanceText`, which masks it and tells VoiceOver it is hidden — inside a
   sentence too, in a system list's row as
@@ -88,7 +101,9 @@ Official references:
   the Contacts menu lists the user's other wallets on the network, from core,
   in a "Your wallets" section over the contacts. A tool sheet that
   sends closes with
-  `sendSheetDismissal`: Cancel until a node has accepted, then Done.
+  `sendSheetDismissal`: Cancel until a node has accepted, then Done. Every
+  address on screen is `readableAddress`: core's display form (an EVM
+  address in its EIP-55 case) in groups of four.
 - **Disclosures:** every `DisclosureGroup` takes `.disclosureGroupStyle(.spectra)`:
   the label with a turning chevron, and what it reveals at full width. The
   system style insets the content and lays a square plate behind a card.
@@ -98,6 +113,11 @@ Official references:
   the field being typed in.
 - **Hashes and payloads:** shown with `breakableAnywhere`, so a wrap never adds
   a hyphen that is not in the value, and copied whole from a `CopyButton`.
+  Every copy control is a `CopyButton`, which says it copied, to VoiceOver
+  too.
+- **Source:** whether a token or an endpoint ships with the app or was added
+  by the user is a `SourceLabel`, and a list that filters by it takes a
+  `SourceFilter`.
 - **Dates and numbers:** format them in `AppLocalization.locale` —
   `Date.appFormatted(time:)`, or `.locale(AppLocalization.locale)` on a
   format style — never the system locale, which need not be the language of
@@ -241,6 +261,7 @@ Shared values and helpers live in:
   [`secretShield`](../app/Components/SecretShield.swift) and
   [`SecretWordField`](../app/Components/SecretWordField.swift)
 - [`spectraInputFieldStyle` and `spectraDetailCard`](../app/Components/ViewExtensions.swift)
+- [`SourceFilter` and `SourceLabel`](../app/Components/SourceFilter.swift)
 - [The bar, sheet and refresh helpers](../app/Components/PlatformChrome.swift)
 
 ## Examples in the app

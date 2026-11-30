@@ -59,7 +59,7 @@ struct WalletTokenAccountsView: View {
                 Spacer()
                 Text(verbatim: store.amounts.formattedNativeAmount(account.rent, chain: wallet.chainId)).font(.subheadline).monospacedDigit()
             }
-            Text(verbatim: account.address).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(readableAddress(account.address, chain: wallet.chainId)).font(.caption2.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             if let blocked = account.blocked {
                 Label(AppLocalization.string(blocked), systemImage: "lock")

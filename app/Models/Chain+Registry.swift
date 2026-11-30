@@ -61,7 +61,6 @@ extension Chain: @retroactive Identifiable {
     /// a chain the catalog has no example for.
     var addressPrefixHint: String { entry?.addressPrefixHint ?? "" }
     var isEVM: Bool { entry?.isEvm ?? false }
-    var searchKeywords: [String] { entry?.searchKeywords ?? [] }
 
     init?(id: String) {
         guard let chain = Self.chainById[id] else { return nil }

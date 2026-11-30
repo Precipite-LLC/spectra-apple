@@ -88,7 +88,7 @@ struct UsedAccountsSheet: View {
                     Text(status(read)).font(.caption.weight(.semibold))
                         .foregroundStyle(read.used ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
-                Text(read.candidate.address).font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text(readableAddress(read.candidate.address, chain: read.candidate.chainId)).font(.caption.monospaced())
                     .lineLimit(1).truncationMode(.middle)
                 if let error = read.error {
                     Text(userErrorMessage(error)).font(.caption).foregroundStyle(.red.opacity(0.9))

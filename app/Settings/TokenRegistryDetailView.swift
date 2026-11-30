@@ -81,7 +81,7 @@ struct TokenRegistryDetailView: View {
                     Text(token.symbol).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                TokenSourceTag(isBuiltIn: token.isBuiltIn)
+                SourceLabel(isBuiltIn: token.isBuiltIn)
             }
             if !token.description.isEmpty {
                 Text(token.description).font(.subheadline).foregroundStyle(.secondary)

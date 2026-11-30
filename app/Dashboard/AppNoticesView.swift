@@ -1,3 +1,4 @@
+import SpectraCore
 import SwiftUI
 
 struct AppNoticesView: View {
@@ -27,8 +28,8 @@ struct AppNoticesView: View {
     @ViewBuilder
     private func noticeRow(_ notice: AppNoticeItem) -> some View {
         switch notice.action {
-        case .openEndpoints:
-            NavigationLink { EndpointCatalogSettingsView(store: store) } label: {
+        case .openEndpoints(let chain):
+            NavigationLink { EndpointCatalogSettingsView(store: store, chain: chain) } label: {
                 DashboardNoticeCardView(notice: notice)
             }
         case .retry(let retry):
@@ -60,12 +61,6 @@ struct DashboardNoticeCardView: View {
                 Text(notice.severity.label).font(.caption.weight(.semibold)).foregroundStyle(notice.severity.tint)
             }
             Text(notice.message).font(.subheadline).foregroundStyle(.primary)
-            if let timestamp = notice.timestamp {
-                Text(
-                    AppLocalization.format(
-                        "Last known healthy sync: %@", timestamp.appFormatted(time: .shortened))
-                ).font(.caption).foregroundStyle(.secondary)
-            }
         }.padding(.vertical, SpectraLayout.Space.xs)
     }
 }
@@ -94,7 +89,6 @@ struct AppNoticeItem: Identifiable {
     let message: String
     let severity: AppNoticeSeverity
     let systemImage: String
-    var timestamp: Date? = nil
     /// What can be done about it from the notices page, if anything.
     var action: AppNoticeAction? = nil
 }
@@ -102,8 +96,8 @@ struct AppNoticeItem: Identifiable {
 enum AppNoticeAction {
     /// Run the read that failed again.
     case retry(@MainActor () async -> Void)
-    /// Where a network's endpoints are chosen.
-    case openEndpoints
+    /// Where a network's endpoints are chosen, listing that network's alone.
+    case openEndpoints(Chain)
     /// Seen, with nothing else to do.
     case dismiss(@MainActor () -> Void)
 }

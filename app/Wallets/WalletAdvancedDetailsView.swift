@@ -55,27 +55,32 @@ struct WalletAdvancedDetailsView: View {
                 }
             }
             if offers(.revealPhrase) {
-                Section(AppLocalization.string("Security")) {
+                Section {
+                    if requiresSeedPhrasePassword {
+                        SecureField(AppLocalization.string("Wallet Password"), text: $seedReveal.passwordInput)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
+                    }
                     Button {
                         spectraHaptic(.medium)
-                        if requiresSeedPhrasePassword {
-                            seedReveal.passwordInput = ""
-                            seedReveal.isShowingPasswordPrompt = true
-                        } else {
-                            Task {
-                                await revealSeedPhrase()
-                            }
-                        }
+                        let password = requiresSeedPhrasePassword ? seedReveal.passwordInput : nil
+                        Task { await revealSeedPhrase(password: password) }
                     } label: {
                         Label(
                             seedReveal.isRevealing
                                 ? AppLocalization.format("Checking %@…", DeviceBiometry.current.name)
-                                : (requiresSeedPhrasePassword
-                                    ? AppLocalization.string("Show Seed Phrase (Password)")
-                                    : AppLocalization.string("Show Seed Phrase")),
+                                : AppLocalization.string("Show Seed Phrase"),
                             systemImage: requiresSeedPhrasePassword ? "lock.shield" : DeviceBiometry.current.symbol
                         )
-                    }.disabled(seedReveal.isRevealing || !displayedWallet.signing.hasSeedPhrase)
+                    }.disabled(
+                        seedReveal.isRevealing || !displayedWallet.signing.hasSeedPhrase
+                            || (requiresSeedPhrasePassword
+                                && seedReveal.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                } header: {
+                    Text(AppLocalization.string("Security"))
+                } footer: {
+                    if requiresSeedPhrasePassword {
+                        Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                    }
                 }
             }
             if offers(.exportKeys) {
@@ -157,43 +162,6 @@ struct WalletAdvancedDetailsView: View {
         .onAppear { seedReveal.activate(sceneIsActive: scenePhase == .active) }
         .onDisappear { seedReveal.deactivate() }
         .pageSheet(
-            isPresented: $seedReveal.isShowingPasswordPrompt,
-            onDismiss: {
-                seedReveal.passwordInput = ""
-            }
-        ) {
-            NavigationStack {
-                ZStack {
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                        Text(
-                            AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name)
-                        ).font(.subheadline).foregroundStyle(.secondary)
-                        SecureField(AppLocalization.string("Wallet Password"), text: $seedReveal.passwordInput)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive().padding(SpectraLayout.Space.m)
-                            .spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        Button {
-                            spectraHaptic(.medium)
-                            let password = seedReveal.passwordInput
-                            seedReveal.isShowingPasswordPrompt = false
-                            seedReveal.passwordInput = ""
-                            Task {
-                                await revealSeedPhrase(password: password)
-                            }
-                        } label: {
-                            Text(AppLocalization.string("Reveal Seed Phrase")).font(.headline).frame(maxWidth: .infinity)
-                        }.buttonStyle(.glassProminent).disabled(
-                            seedReveal.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        Spacer()
-                    }.padding(SpectraLayout.Space.l)
-                }.navigationTitle(AppLocalization.string("Wallet Password")).inlineNavigationTitle().toolbar {
-                    ToolbarItem(placement: .barTrailing) {
-                        Button(AppLocalization.string("Cancel")) {
-                            seedReveal.isShowingPasswordPrompt = false
-                        }
-                    }
-                }
-            }
-        }.pageSheet(
             isPresented: $seedReveal.isShowingSecret,
             onDismiss: {
                 seedReveal.clearSecret()
@@ -215,7 +183,7 @@ struct WalletAdvancedDetailsView: View {
                             .padding(SpectraLayout.Space.l)
                     }
                 }.navigationTitle(AppLocalization.string("Seed Phrase")).inlineNavigationTitle().toolbar {
-                    ToolbarItem(placement: .barTrailing) {
+                    ToolbarItem(placement: .confirmationAction) {
                         Button(AppLocalization.string("Done")) {
                             seedReveal.isShowingSecret = false
                         }

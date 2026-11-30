@@ -130,9 +130,8 @@ private struct AddressBookContactRow: View {
                         // recognised by both ends, and wrapping it to two
                         // monospaced lines made it, rather than the name, the
                         // largest thing in the row.
-                        Text(entry.address)
+                        Text(readableAddress(entry.address, chain: entry.chainId))
                             .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }

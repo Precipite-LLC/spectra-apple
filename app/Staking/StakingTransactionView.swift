@@ -15,10 +15,9 @@ struct StakingTransactionView: View {
     private var canBroadcast: Bool {
         progress.next == .broadcast || (progress.next == .rebroadcast && progress.canRebroadcast)
     }
-    private var needsReadPassword: Bool {
-        staking.rules.positionsRequireAuthorization
-            && (store.wallet(for: artifact.walletId)?.signing.requiresPassword ?? true)
-    }
+    /// The page's password field holds it; an unknown wallet asks for one.
+    private var needsPassword: Bool { store.wallet(for: artifact.walletId)?.signing.requiresPassword ?? true }
+    private var needsReadPassword: Bool { staking.rules.positionsRequireAuthorization && needsPassword }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
@@ -29,7 +28,10 @@ struct StakingTransactionView: View {
                 Text(AppLocalization.string("staking.review_before_signing")).font(.caption)
                     .foregroundStyle(.secondary)
                 Button(AppLocalization.string("Sign Transaction")) { confirmsSigning = true }
-                    .buttonStyle(.glassProminent).disabled(staking.isBusy || artifact.review.networkFee == nil)
+                    .buttonStyle(.glassProminent)
+                    .disabled(
+                        staking.isBusy || artifact.review.networkFee == nil
+                            || (needsPassword && staking.password.isEmpty))
                     .accessibilityIdentifier("staking.sign")
             } else if canBroadcast {
                 Button(AppLocalization.string(progress.next.title)) { confirmsBroadcast = true }

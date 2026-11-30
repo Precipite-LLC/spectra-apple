@@ -241,7 +241,7 @@ private struct ReceiveAddressView: View {
                 Label(
                     AppLocalization.format(
                         "This account exists once it receives at least %@ %@; a smaller first payment fails.",
-                        reserve.amount, reserve.symbol),
+                        AmountPresentation.localizedDecimal(reserve.amount), reserve.symbol),
                     systemImage: "exclamationmark.circle"
                 )
                 .font(.footnote).foregroundStyle(.spectraWarning).multilineTextAlignment(.center)
@@ -260,11 +260,13 @@ private struct ReceiveAddressView: View {
         .spectraElevatedFill()
     }
 
-    /// The address could not be read: why, and the way to ask again.
+    /// The address could not be read: why, and the way to ask again. As
+    /// tall as the code it stands in for, and taller when its words need it.
     private func receiveError(_ error: String) -> some View {
         VStack(spacing: SpectraLayout.Space.m) {
             Image(systemName: "exclamationmark.triangle.fill").font(.largeTitle).foregroundStyle(.red)
             Text(error).font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await store.refreshReceiveAddress() }
             } label: {
@@ -272,7 +274,7 @@ private struct ReceiveAddressView: View {
             }
             .buttonStyle(.glass)
         }
-        .frame(width: 216, height: 216)
+        .frame(maxWidth: .infinity, minHeight: 216)
     }
 
     private func receiveActionCard(address: String?) -> some View {

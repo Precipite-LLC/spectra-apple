@@ -94,7 +94,7 @@ struct TorSettingsView: View {
 
     private var reconnectButton: some View {
         Button {
-            store.tor.reconnect()
+            Task { await store.tor.reconnect() }
         } label: {
             Label(AppLocalization.string("Reconnect"), systemImage: "arrow.trianglehead.2.clockwise")
         }

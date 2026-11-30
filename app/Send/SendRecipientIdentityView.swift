@@ -27,7 +27,8 @@ struct SendRecipientIdentityView: View {
                     if let holder {
                         EndpointHolderLabel(holder: holder)
                     } else {
-                        Text(verbatim: address).font(.subheadline.monospaced())
+                        Text(chain.map { readableAddress(address, chain: $0) } ?? groupedAddress(address))
+                            .font(.subheadline.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

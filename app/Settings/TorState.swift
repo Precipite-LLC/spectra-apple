@@ -10,19 +10,32 @@ import SpectraCore
 @MainActor
 @Observable
 final class TorState {
-    @ObservationIgnored private let bridge: WalletServiceBridge // Service identity is not view state.
     private(set) var status: TorStatus = .stopped
+    /// Core's reconnect, which answers with the status when it was asked.
+    @ObservationIgnored private let requestReconnect: @MainActor () async throws -> TorStatus
+    /// How many statuses the refresh observer has delivered.
+    @ObservationIgnored private var adopted: UInt64 = 0
 
-    init(bridge: WalletServiceBridge) { self.bridge = bridge }
+    init(reconnect: @escaping @MainActor () async throws -> TorStatus) {
+        requestReconnect = reconnect
+    }
+
+    convenience init(bridge: WalletServiceBridge) {
+        self.init(reconnect: { try await bridge.ready().reconnectTor() })
+    }
 
     /// The refresh observer's writer.
-    func adopt(_ status: TorStatus) { self.status = status }
+    func adopt(_ status: TorStatus) {
+        adopted &+= 1
+        self.status = status
+    }
 
-    func reconnect() {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            do { self.status = try await self.bridge.ready().reconnectTor() }
-            catch { self.status = .error(message: userErrorMessage(error)) }
-        }
+    /// Ask core to reconnect. Its answer is the status when it was asked; one
+    /// the refresh observer delivers meanwhile is newer and is kept.
+    func reconnect() async {
+        let asked = adopted
+        let answer: TorStatus
+        do { answer = try await requestReconnect() } catch { answer = .error(message: userErrorMessage(error)) }
+        if adopted == asked { status = answer }
     }
 }

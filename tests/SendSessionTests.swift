@@ -153,4 +153,47 @@ struct SendSessionTests: IsolatedAppStateSuite {
         })
         #expect(session.artifact?.id == "signed")
     }
+
+    /// A progress read that started before signing lands after it: the
+    /// signed artifact's later revision stays.
+    @Test func readStartedBeforeSigningCannotUndoIt() async {
+        let gate = SuspensionGate<Void>()
+        let session = SendSession(progress: { artifact in
+            if artifact.stage == .prepared { await gate.wait() }
+            return .staged(artifact)
+        })
+        session.progress = .staged(artifact("send"))
+        let stale = Task { await session.refresh() }
+        await gate.reached()
+        var signed = artifact("send", stage: .signed)
+        signed.revision = 1
+        await session.sign(password: nil, authenticate: { nil }, sign: { _, _, _ in signed })
+        gate.resume()
+        await stale.value
+        #expect(session.artifact?.revision == 1)
+        #expect(session.progress?.next == .broadcast)
+    }
+
+    /// Two reads of one revision: the one that started first and lands last
+    /// does not replace the newer record.
+    @Test func olderReadCannotReplaceANewerOne() async {
+        let gate = SuspensionGate<Void>()
+        var reads = 0
+        let session = SendSession(progress: { artifact in
+            reads += 1
+            guard reads > 1 else {
+                await gate.wait()
+                return .staged(artifact, status: .awaitingConfirmation)
+            }
+            return .staged(artifact, status: .confirmed)
+        })
+        session.progress = .staged(artifact("send", stage: .signed))
+        let older = Task { await session.refresh() }
+        await gate.reached()
+        await session.refresh()
+        #expect(session.progress?.status == .confirmed)
+        gate.resume()
+        await older.value
+        #expect(session.progress?.status == .confirmed)
+    }
 }

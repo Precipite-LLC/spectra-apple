@@ -3,21 +3,35 @@ import SwiftUI
 
 struct EndpointCatalogSettingsView: View {
     let store: AppState
-    @State private var entries: [EndpointDirectoryEntry] = []
+    /// The one network the page lists, when it opens for one: a notice about
+    /// that network's reads leads here.
+    var chain: Chain? = nil
+    /// `nil` until the directory is first read.
+    @State private var entries: [EndpointDirectoryEntry]?
     @State private var loadError: String?
-    @State private var sourceFilter = "All"
+    @State private var sourceFilter: SourceFilter = .all
+    @State private var searchText = ""
     @State private var editingEntry: EndpointDirectoryEntry?
 
+    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Each mainnet with its testnets, as the catalog groups them.
+    private func networks(of section: Chain) -> Set<Chain> {
+        Set(CoreReferenceTables.endpointGroups(for: section).map(\.chainId) + [section])
+    }
     private var endpointSections: [Chain] {
-        Chain.mainnets.filter { chain in
-            !visibleEntries(for: chain).isEmpty
+        Chain.mainnets.filter { section in
+            (chain.map { networks(of: section).contains($0) } ?? true) && !visibleEntries(for: section).isEmpty
         }
     }
-    private func visibleEntries(for chain: Chain) -> [EndpointDirectoryEntry] {
-        let chains = Set(CoreReferenceTables.endpointGroups(for: chain).map(\.chainId) + [chain])
-        return entries.filter {
-            chains.contains($0.record.chainId)
-                && (sourceFilter == "All" || $0.isBuiltIn == (sourceFilter == "Built-In"))
+    /// A section's entries the filter keeps: all of them when the search
+    /// names its network, as the chain pickers match one, else those whose
+    /// address holds the search.
+    private func visibleEntries(for section: Chain) -> [EndpointDirectoryEntry] {
+        let chains = networks(of: section)
+        let named = query.isEmpty || chains.contains { chainMatchesSearch(chain: $0, query: query) }
+        return (entries ?? []).filter {
+            chains.contains($0.record.chainId) && sourceFilter.admits(isBuiltIn: $0.isBuiltIn)
+                && (named || $0.record.endpoint.localizedCaseInsensitiveContains(query))
         }
     }
     /// A custom endpoint can be edited or removed by a swipe or from its
@@ -47,7 +61,7 @@ struct EndpointCatalogSettingsView: View {
     @ViewBuilder
     private func onlyMineToggle(for chain: Chain) -> some View {
         if store.appSettings.customEndpointsOnly.contains(chain)
-            || entries.contains(where: { !$0.isBuiltIn && $0.record.chainId == chain })
+            || (entries ?? []).contains(where: { !$0.isBuiltIn && $0.record.chainId == chain })
         {
             Toggle(isOn: Binding(
                 get: { store.appSettings.customEndpointsOnly.contains(chain) },
@@ -64,17 +78,17 @@ struct EndpointCatalogSettingsView: View {
                 AppLocalization.string("endpointCapability.\(endpointCapabilityId(capability: $0))")
             }
             Text(tags.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary)
-            Text(AppLocalization.string(entry.isBuiltIn ? "Built-In" : "Custom"))
-                .font(.caption).foregroundStyle(.secondary)
+            SourceLabel(isBuiltIn: entry.isBuiltIn)
         }
     }
     var body: some View {
+        let sections = endpointSections
         Form {
             if let loadError { Section { Text(loadError).foregroundStyle(.red) } }
-            ForEach(endpointSections) { chain in
-                Section(chain.displayName) {
-                    let rows = visibleEntries(for: chain)
-                    let groups = CoreReferenceTables.endpointGroups(for: chain)
+            ForEach(sections) { section in
+                Section(section.displayName) {
+                    let rows = visibleEntries(for: section)
+                    let groups = CoreReferenceTables.endpointGroups(for: section)
                     if groups.count > 1 {
                         ForEach(groups, id: \.chainId) { group in
                             let groupRows = rows.filter { $0.record.chainId == group.chainId }
@@ -86,31 +100,47 @@ struct EndpointCatalogSettingsView: View {
                         }
                     } else {
                         ForEach(rows, id: \.record.id) { endpointRow($0) }
-                        onlyMineToggle(for: chain)
+                        onlyMineToggle(for: section)
                     }
                 }
             }
         }
+        .overlay {
+            if entries == nil, loadError == nil {
+                ProgressView()
+            } else if entries != nil, sections.isEmpty {
+                if query.isEmpty {
+                    ContentUnavailableView(
+                        AppLocalization.string("No Endpoints"),
+                        systemImage: "line.3.horizontal.decrease.circle",
+                        description: Text(AppLocalization.string(
+                            sourceFilter == .custom
+                                ? "Endpoints you add are listed here." : "No endpoints match the selected filter.")))
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+        }
         .navigationTitle(AppLocalization.string("endpoints.navigationTitle"))
+        .searchable(text: $searchText, prompt: AppLocalization.string("Search network or endpoint"))
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
         .navigationDestination(item: $editingEntry) { entry in
             AddCustomEndpointView(store: store, editing: entry)
         }
         .toolbar {
             ToolbarItem(placement: .barTrailing) {
                 NavigationLink {
-                    AddCustomEndpointView(store: store)
+                    AddCustomEndpointView(store: store, initialChain: chain)
                 } label: { Image(systemName: "plus") }
                 .accessibilityLabel(AppLocalization.string("endpoints.addEndpointTitle"))
             }
             ToolbarItem(placement: .barTrailing) {
                 Menu {
                     Picker(AppLocalization.string("Source"), selection: $sourceFilter) {
-                        Text(AppLocalization.string("All")).tag("All")
-                        Text(AppLocalization.string("Built-In")).tag("Built-In")
-                        Text(AppLocalization.string("Custom")).tag("Custom")
+                        ForEach(SourceFilter.allCases) { filter in Text(filter.title).tag(filter) }
                     }
                 } label: {
-                    Image(systemName: sourceFilter == "All"
+                    Image(systemName: sourceFilter == .all
                         ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }.accessibilityLabel(AppLocalization.string("Filters"))
             }

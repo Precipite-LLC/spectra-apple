@@ -119,56 +119,49 @@ struct StakingValidatorPicker: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    // Loading is not empty: "No validators" waits for the answer.
-                    if isLoading && validators.isEmpty {
-                        ProgressView().frame(maxWidth: .infinity)
-                    } else if filtered.isEmpty {
-                        Text(AppLocalization.string("staking.no_validators")).foregroundStyle(.secondary)
-                    } else {
-                        SpectraRowGroup(data: filtered) { validator in
-                            Button {
-                                selected = validator.identifier
-                                dismiss()
-                            } label: {
-                                HStack(spacing: SpectraLayout.Space.m) {
-                                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                                        Text(validator.displayName).font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(.primary)
-                                        Text(verbatim: validator.identifier).font(.caption.monospaced())
-                                            .foregroundStyle(.secondary)
-                                        if let commission = validator.commission {
-                                            Text(AppLocalization.format(
-                                                "staking.commission_format",
-                                                commission.formatted(
-                                                    .percent.precision(.fractionLength(0...2)).locale(AppLocalization.locale))
-                                            )).font(
-                                                .caption
-                                            ).foregroundStyle(.secondary)
-                                        }
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                // Loading is not empty: "No validators" waits for the answer.
+                if isLoading && validators.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if filtered.isEmpty {
+                    Text(AppLocalization.string("staking.no_validators")).foregroundStyle(.secondary)
+                } else {
+                    SpectraRowGroup(data: filtered) { validator in
+                        Button {
+                            selected = validator.identifier
+                            dismiss()
+                        } label: {
+                            HStack(spacing: SpectraLayout.Space.m) {
+                                VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
+                                    Text(validator.displayName).font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                    Text(verbatim: validator.identifier).font(.caption.monospaced())
+                                        .foregroundStyle(.secondary)
+                                    if let commission = validator.commission {
+                                        Text(AppLocalization.format(
+                                            "staking.commission_format",
+                                            commission.formatted(
+                                                .percent.precision(.fractionLength(0...2)).locale(AppLocalization.locale))
+                                        )).font(
+                                            .caption
+                                        ).foregroundStyle(.secondary)
                                     }
-                                    Spacer(minLength: SpectraLayout.Space.s)
-                                    if selected == validator.identifier {
-                                        Image(systemName: "checkmark").foregroundStyle(.tint)
-                                    }
-                                }.spectraRowPadding()
-                            }.buttonStyle(.plain)
-                        }
+                                }
+                                Spacer(minLength: SpectraLayout.Space.s)
+                                if selected == validator.identifier {
+                                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                                }
+                            }.spectraRowPadding()
+                        }.buttonStyle(.plain)
                     }
-                }.spectraScreenPadding()
-            }
-            .background(SpectraBackdrop().ignoresSafeArea())
-            .navigationTitle(AppLocalization.string("Validators"))
-            .inlineNavigationTitle().clearNavigationBar()
-            .searchable(text: $search)
-            .toolbar {
-                ToolbarItem(placement: .barTrailing) {
-                    Button(AppLocalization.string("Done")) { dismiss() }
                 }
-            }
+            }.spectraScreenPadding()
         }
+        .background(SpectraBackdrop().ignoresSafeArea())
+        .navigationTitle(AppLocalization.string("Validators"))
+        .inlineNavigationTitle().clearNavigationBar()
+        .searchable(text: $search)
     }
 }
 

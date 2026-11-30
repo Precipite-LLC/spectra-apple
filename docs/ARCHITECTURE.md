@@ -44,7 +44,9 @@ The composer's requests — recipient resolution, quotes, core's progress for a
 staged send — start in `SendFlowState` when what they depend on changes; its
 views only render. `SendSession` owns only workflow identity, in-flight state
 and displayed results: an obsolete callback cannot update another session or
-start signing after native authentication.
+start signing after native authentication, and a progress read cannot replace
+a newer one — one that a sign or broadcast overtook carries an older artifact
+revision.
 
 A closed composer rejects stale form updates but still returns a successful
 broadcast to application handling, and post-send work resolves the completed

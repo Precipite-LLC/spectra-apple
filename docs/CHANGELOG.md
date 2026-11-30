@@ -1,5 +1,118 @@
 # Changelog
 
+## Beta 275: Drop stale send reads and unify address display
+
+- **A send's progress never goes back** (`SendSession.refresh`; before: a
+  read that started before a sign or a rebroadcast and landed after it
+  replaced the newer progress)
+  - A read whose artifact revision is older than the one held is dropped.
+  - Of two reads of one revision, the one that started first does not
+    replace the other's (the staking page's own read after a broadcast or a
+    recheck raced the page's).
+- **A Tor reconnect's answer no longer replaces a newer status**
+  (`TorState.reconnect`; before: the status core gave when asked overwrote
+  one the refresh observer delivered while the reconnect ran). It is kept
+  only if the observer delivered nothing meanwhile.
+- **A wallet password is typed on the page that holds its action**
+  - Signing a send: the field sits under the review while core's next step
+    is Sign, which waits for it, and "Sign this transaction?" only confirms
+    (`SendView`; before: the field was in the alert). It is forgotten once
+    that send is signed, let go or replaced.
+  - Signing a staking action: the page's field signs, and Sign Transaction
+    waits for it (`WalletStakingView`, `StakingTransactionView`; before: the
+    alert asked again for a resumed review, behind a condition its own first
+    keystroke turned false).
+  - Showing the seed phrase: the field and Show Seed Phrase sit in the
+    Security section, with the hint as its footer (`WalletAdvancedDetailsView`;
+    before: Show Seed Phrase (Password) opened a sheet).
+    `SecretRevealState.isShowingPasswordPrompt` is gone.
+- **What a page opens to read, pick from or fill in is pushed** (before: a
+  sheet)
+  - The payment proof, from a transaction's details (`TransactionDetailView`,
+    `MoneroPaymentProofView`, whose Done is gone).
+  - The validators, from the staking page (`StakingValidatorPicker`, whose
+    Done is gone). Choose Validator waits until the list is read, and the
+    page keeps its form while the list covers it.
+  - Adding an endpoint, from a network's setup summary
+    (`WalletSetupSummaryCard`, whose Cancel is gone).
+  - The form for adding a wallet to another network, from its network's row
+    (`WalletCopyView`, whose Cancel and half-height detent are gone); it goes
+    back to the list once the wallet is added.
+- **A message cannot change while it is signed** (`WalletMessageView`;
+  before: a signature that arrived after an edit showed under the new text)
+  - The editor is disabled while signing.
+  - A signature for text that has since changed is dropped.
+- **A degraded network's notice opens that network's endpoints**
+  (`AppNoticeAction.openEndpoints(Chain)`, `EndpointCatalogSettingsView(chain:)`;
+  before: every network's, about 100 sections). A network's diagnostics page
+  opens them the same way.
+- **The endpoints page searches, and says when it is loading or empty**
+  (`EndpointCatalogSettingsView`)
+  - A search keeps the networks core's `chainMatchesSearch` names and the
+    endpoints whose address holds it.
+  - A spinner shows until the directory is read, and a filter or search that
+    keeps nothing says so (before: a blank form for both).
+- **Receive's error and reserve** (`ReceiveView`)
+  - The error and Retry stand in a box at least as tall as the code and
+    taller when the text needs it (before: a fixed 216×216 frame that clipped
+    at large text sizes).
+  - The reserve a new account needs uses the reader's decimal separator.
+- **Every address on screen is in groups of four, in core's display form**
+  (`readableAddress` in the address book, the save-contact sheet, the funds
+  finder, used accounts, the copy and import previews, saved sends, the send
+  recipient line and every wallet tool; before: `Text(verbatim:)` or
+  `breakableAnywhere` there)
+- **Every copy control is a `CopyButton`**
+  - The coins, payment proof and message signature rows lose their own
+    copy buttons (`WalletCoinsView`, whose checkmark never cleared,
+    `MoneroPaymentProofView`, `WalletMessageView`).
+  - The shielded and MWEB addresses copy from their row, with the checkmark
+    and VoiceOver's "Copied" (`WalletShieldedFundsView`, `WalletMwebFundsView`;
+    before: Copy Address said nothing).
+- **A sheet's Cancel is `.cancellationAction` and its Done
+  `.confirmationAction`** (`SendQRScannerSheet`, the seed phrase and key
+  export sheets; before: `.barLeading` and `.barTrailing`, which a Mac does
+  not answer to Esc and Return)
+- **Notices and a replacement's progress in plain words**
+  (`AppState+Dashboard.swift`, `SendView`, `AppState+SendFlow.swift`;
+  `resources/strings/` synced from spectra-core)
+  - "Fiat Rates Degraded Mode" is "Exchange Rates May Be Out of Date", and
+    "%@ Degraded Mode" is "%@ May Be Out of Date".
+  - "Preparing replacement/cancel context..." is "Preparing to speed up or
+    cancel the transaction…", and "Unable to prepare replacement context: %@"
+    is "Could not prepare to speed up or cancel the transaction: %@".
+- **A degraded network's notice says once when it was last updated**
+  (`AppNoticesView`, `ChainDegradedBanner`; before: its message ended "Last
+  good sync: %@." and the card added "Last known healthy sync: %@")
+  - The card's line and `AppNoticeItem.timestamp` are gone.
+  - The message's last sentence is "Last updated: %@.", or "Not updated
+    yet." (before: "No prior successful sync yet.").
+- **The chain pickers show the catalog's name** (`ChainSelectionDescriptor`;
+  before: it looked the name up as a string key). The 20 chain-name rows
+  that lookup read are gone from the tables, with "Show Seed Phrase
+  (Password)" and "Reveal Seed Phrase".
+- **Diagnostics finds a chain as the pickers do** (`DiagnosticsHubView`, core's
+  `chainMatchesSearch`; before: its own match on the title and keywords).
+  `Chain.searchKeywords` is gone.
+- **One source filter and one source label** (`SourceFilter` and `SourceLabel`
+  in `app/Components/SourceFilter.swift`; the endpoints page's string tags,
+  `TokenRegistrySourceFilter` and `TokenSourceTag` are gone). The endpoints
+  page and a network's setup summary draw the label as the known tokens do
+  (before: plain secondary text).
+- Measured: 2026-11-29, iOS simulator, `SendSessionTests` with the
+  revision and read-order guard removed: both new tests fail (3 issues).
+- Tests: 4 new
+  - send session 2: a progress read overtaken by a sign, or by a later read
+    of the same revision, replacing the newer progress.
+  - Tor 2: a reconnect's answer replacing a status the observer delivered
+    while it ran, or not showing when none did.
+- Docs: `IOS-UI.md` (Chrome, Pages and sheets, Wallet passwords, Addresses,
+  Hashes and payloads, Source, the helpers list); `ARCHITECTURE.md` (Sends).
+- Total: 45 .swift files changed (2 new), +416 −362 lines; resource files:
+  `resources/strings/` (3 tables); dependencies unchanged; `make lint` and
+  `check-ui` passing; tests passing in `make test-ios` 111 → 115;
+  `make test-mac` 106 → 110.
+
 ## Beta 274: Use core wording for import formats; confirm discard
 
 - **A staged transaction's fields are core's** (`SendStagesView`; before: the

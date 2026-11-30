@@ -24,7 +24,7 @@ struct KnownTokenRowView: View {
             }
             Spacer(minLength: 0)
             if !token.isBuiltIn {
-                TokenSourceTag(isBuiltIn: false)
+                SourceLabel(isBuiltIn: false)
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
@@ -35,16 +35,6 @@ struct KnownTokenRowView: View {
             ? AppLocalization.format("dashboard.asset.onChain", token.deployments[0].chainId.displayName)
             : AppLocalization.format("knownTokens.onChains", "\(token.deployments.count)")
         return "\(token.symbol) · \(places)"
-    }
-}
-/// Whether a token ships with the app or was added by the user.
-struct TokenSourceTag: View {
-    let isBuiltIn: Bool
-    var body: some View {
-        Text(AppLocalization.string(isBuiltIn ? "Built-In" : "Custom"))
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xxs)
-            .background(SpectraLayout.insetFill, in: Capsule())
     }
 }
 /// Core's reason for refusing a token change, as the address book shows its own.

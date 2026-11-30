@@ -125,7 +125,7 @@ struct WalletNetworkAccountView: View {
             Section {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                     Text(AppLocalization.string("Stake Address"))
-                    Text(verbatim: stakeAddress).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text(readableAddress(stakeAddress, chain: wallet.chainId)).font(.caption.monospaced())
                         .textSelection(.enabled)
                 }
                 LabeledContent(AppLocalization.string("Rewards"), balance: AmountPresentation.exactAmount(rewards, symbol: symbol), isHidden: hidesBalances)
@@ -232,8 +232,8 @@ private struct CloseAccountView: View {
             if let artifact, case let .closeAccount(destination, reserve, removedObjects) = artifact.operation {
                 Section {
                     LabeledContent(AppLocalization.string("To")) {
-                        Text(verbatim: destination).font(.caption.monospaced()).lineLimit(1)
-                            .truncationMode(.middle)
+                        Text(readableAddress(destination, chain: artifact.chainId)).font(.caption.monospaced())
+                            .lineLimit(1).truncationMode(.middle)
                     }
                     if let memo = artifact.memo { PaymentMemoRow(memo: memo) }
                     LabeledContent(

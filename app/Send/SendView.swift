@@ -44,7 +44,7 @@ struct SendView: View {
                     LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                         if store.sendFlow.session.artifact == nil { stepProgress }
                         if store.sendFlow.isPreparingReplacement {
-                            SpectraLoadingRow(title: AppLocalization.string("Preparing replacement/cancel context..."))
+                            SpectraLoadingRow(title: AppLocalization.string("Preparing to speed up or cancel the transaction…"))
                         }
 
                         stepContent
@@ -102,27 +102,21 @@ struct SendView: View {
         // and brings it back as it was, a broadcast send on its outcome page
         // rather than its form ready to build again. Closing it resets it.
         .onDisappear { sendWalletPassword = "" }
-        .onChange(of: store.sendFlow.isShowingHighRiskConfirmation) { _, showing in
-            if !showing { sendWalletPassword = "" }
-        }
+        // The password belongs to the send awaiting its signature: it goes
+        // once that send is signed, let go or replaced.
+        .onChange(of: artifactAwaitingSignature) { _, _ in sendWalletPassword = "" }
         .alert(AppLocalization.string("Sign this transaction?"), isPresented: Bindable(store.sendFlow).isShowingHighRiskConfirmation) {
-            if store.stagedSendRequiresPassword {
-                SecureField(AppLocalization.string("Wallet Password"), text: $sendWalletPassword)
-            }
             Button(AppLocalization.string("Cancel"), role: .cancel) {
-                sendWalletPassword = ""
                 store.sendFlow.isShowingHighRiskConfirmation = false
             }
             Button(AppLocalization.string("Sign Transaction"), role: .destructive) {
                 let password = store.stagedSendRequiresPassword ? sendWalletPassword : nil
-                sendWalletPassword = ""
                 let session = store.sendFlow.session.id
                 Task {
                     guard store.sendFlow.session.isCurrent(session) else { return }
                     await store.confirmSigning(password: password)
                 }
             }
-            .disabled(store.stagedSendRequiresPassword && sendWalletPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
             if let artifact = store.sendFlow.session.artifact {
                 Text(verbatim: sendSigningConfirmationMessage(artifact: artifact, amounts: store.amounts))
@@ -168,10 +162,31 @@ struct SendView: View {
         case .confirm:
             if let progress = store.sendFlow.session.progress {
                 SendStagesView(store: store, progress: progress)
+                if progress.next == .sign, store.stagedSendRequiresPassword { passwordCard }
             } else {
                 SendConfirmationStep(store: store)
             }
         }
+    }
+
+    /// The wallet's password, typed on the page before Sign: the
+    /// confirmation that follows only asks whether to sign.
+    private var passwordCard: some View {
+        SecureField(AppLocalization.string("Wallet Password"), text: $sendWalletPassword)
+            .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
+            .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
+            .padding(SpectraLayout.cardPadding).spectraCardFill()
+            .keyboardAnchor()
+    }
+
+    /// The staged send waiting for its signature, if one is.
+    private var artifactAwaitingSignature: String? {
+        store.sendFlow.session.progress.flatMap { $0.next == .sign ? $0.artifact.id : nil }
+    }
+
+    private var hasRequiredPassword: Bool {
+        !store.stagedSendRequiresPassword
+            || !sendWalletPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var stepTransition: AnyTransition {
@@ -311,7 +326,8 @@ struct SendView: View {
                 case .broadcast: return !store.sendFlow.session.selectedEndpoints.isEmpty
                 case .rebroadcast:
                     return !store.sendFlow.session.selectedEndpoints.isEmpty && progress.canRebroadcast
-                case .sign, .done: return true
+                case .sign: return hasRequiredPassword
+                case .done: return true
                 }
             }
             return !isSendBusy
@@ -412,9 +428,8 @@ private struct SavedSendRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Text(verbatim: "→ \(artifact.recipient)")
+                Text(AttributedString("→ ") + readableAddress(artifact.recipient, chain: chain))
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }

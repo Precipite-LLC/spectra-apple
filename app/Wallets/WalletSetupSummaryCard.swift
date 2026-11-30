@@ -10,7 +10,6 @@ struct WalletSetupSummaryCard: View {
     @State private var summary: WalletSetupSummary?
     /// Why the summary could not be read; the one read before stays.
     @State private var loadError: String?
-    @State private var isAddingEndpoint = false
 
     var body: some View {
         // A container that is always there: an empty conditional is no view,
@@ -55,16 +54,6 @@ struct WalletSetupSummaryCard: View {
         // Read again whenever settings change: an endpoint added, or the
         // switch below, changes whom the first refresh asks.
         .task(id: store.appSettings) { await reload() }
-        .pageSheet(isPresented: $isAddingEndpoint, onDismiss: { Task { await reload() } }) {
-            NavigationStack {
-                AddCustomEndpointView(store: store, initialChain: chain)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button(AppLocalization.string("Cancel")) { isAddingEndpoint = false }
-                        }
-                    }
-            }
-        }
     }
 
     private func reload() async {
@@ -110,8 +99,7 @@ struct WalletSetupSummaryCard: View {
         ForEach(summary.endpoints, id: \.endpoint) { endpoint in
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(endpoint.endpoint).font(.caption.monospaced()).textSelection(.enabled).lineLimit(2)
-                Text(AppLocalization.string(endpoint.isBuiltIn ? "Built-In" : "Custom"))
-                    .font(.caption2).foregroundStyle(.secondary)
+                SourceLabel(isBuiltIn: endpoint.isBuiltIn)
             }
         }
         Toggle(isOn: Binding(
@@ -120,8 +108,10 @@ struct WalletSetupSummaryCard: View {
         )) {
             Text(AppLocalization.string("Use only my endpoints")).font(.subheadline)
         }
-        Button(AppLocalization.string("Add Endpoint")) { isAddingEndpoint = true }
-            .font(.subheadline.weight(.semibold))
+        NavigationLink(AppLocalization.string("Add Endpoint")) {
+            AddCustomEndpointView(store: store, initialChain: chain)
+        }
+        .font(.subheadline.weight(.semibold))
     }
 }
 

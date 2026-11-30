@@ -53,7 +53,7 @@ struct WalletNftsView: View {
             }
             Text(verbatim: "#\(nft.tokenId)").font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
-            Text(verbatim: nft.contract).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption2.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             if !wallet.signing.isWatchOnly {
                 Button(AppLocalization.string("Send")) { sending = nft }.font(.caption.weight(.semibold))
@@ -128,8 +128,8 @@ private struct SendNftView: View {
             if let artifact, case let .transferNft(_, _, _, quantity, _) = artifact.operation {
                 Section {
                     LabeledContent(AppLocalization.string("To")) {
-                        Text(verbatim: artifact.recipient).font(.caption.monospaced()).lineLimit(1)
-                            .truncationMode(.middle)
+                        Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                            .lineLimit(1).truncationMode(.middle)
                     }
                     LabeledContent(AppLocalization.string("Quantity"), value: quantity)
                 } footer: {
@@ -147,7 +147,8 @@ private struct SendNftView: View {
             }
             LabeledContent(AppLocalization.string("Standard"), value: nft.standard.label)
             LabeledContent(AppLocalization.string("Contract")) {
-                Text(verbatim: nft.contract).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption.monospaced())
+                    .lineLimit(1).truncationMode(.middle)
             }
         }
     }

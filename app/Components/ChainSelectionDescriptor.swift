@@ -4,21 +4,21 @@ import SwiftUI
 /// One chain as the chain pickers draw it, projected once from its catalog row.
 struct ChainSelectionDescriptor: Identifiable {
     let id: Chain
-    let titleKey: String
+    /// The catalog's name, as every page shows a chain.
+    let title: String
     /// The chain's native symbol — one field, because the picker shows one.
     let symbol: String
     let artworkName: String?
     let color: Color
     /// In `listChainTags()` order, from core.
     let tags: [ChainTag]
-    var title: String { AppLocalization.string(titleKey) }
     var isTestnet: Bool { tags.contains(.testnet) }
     /// The tags as one line under the chain's name.
     var tagLine: String { tags.map(\.title).joined(separator: " · ") }
 
     init(chain: Chain, entry: ChainEntry) {
         self.id = chain
-        self.titleKey = entry.name
+        self.title = entry.name
         self.symbol = entry.coinSymbol
         self.artworkName = entry.artworkName
         self.color = entry.color.color
@@ -34,11 +34,10 @@ struct ChainSelectionDescriptor: Identifiable {
             .map { ChainSelectionDescriptor(chain: $0.chain, entry: $0.entry) }
     }
 
-    /// Core's match — name, symbol, keywords, tags — or what the chain and
-    /// its tags are called in the reader's language.
+    /// Core's match — name, symbol, keywords, tags — or what its tags are
+    /// called in the reader's language.
     func matches(_ query: String) -> Bool {
         chainMatchesSearch(chain: id, query: query)
-            || title.localizedCaseInsensitiveContains(query)
             || tags.contains { $0.title.localizedCaseInsensitiveContains(query) }
     }
 }

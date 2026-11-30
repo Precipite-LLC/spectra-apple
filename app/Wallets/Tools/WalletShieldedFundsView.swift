@@ -106,8 +106,9 @@ struct WalletShieldedFundsView: View {
     private func addressSection(_ address: String) -> some View {
         Section {
             QRCodeImage(address: address).frame(maxWidth: 220).frame(maxWidth: .infinity)
-            Text(verbatim: address).font(.caption.monospaced()).textSelection(.enabled)
-            Button(AppLocalization.string("Copy Address")) { copyToPasteboard(address) }
+            CopyButton(value: address, padded: false) {
+                Text(readableAddress(address, chain: wallet.chainId)).font(.caption.monospaced())
+            }
         } header: {
             Text(AppLocalization.string("Shielded Address"))
         } footer: {
@@ -247,8 +248,8 @@ struct PrivatePaymentSummary: View {
     var body: some View {
         Section {
             LabeledContent(AppLocalization.string("To")) {
-                Text(verbatim: artifact.recipient).font(.caption.monospaced()).lineLimit(2)
-                    .truncationMode(.middle)
+                Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                    .lineLimit(2).truncationMode(.middle)
             }
             LabeledContent(
                 AppLocalization.string("Amount"),

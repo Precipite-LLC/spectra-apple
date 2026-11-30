@@ -11,7 +11,6 @@ import Foundation
 @MainActor
 @Observable
 final class SecretRevealState<Secret> {
-    var isShowingPasswordPrompt = false
     var isShowingSecret = false
     var passwordInput = ""
     private(set) var revealed: Secret?
@@ -54,7 +53,6 @@ final class SecretRevealState<Secret> {
 
     func clearPresentation() {
         pending = nil
-        isShowingPasswordPrompt = false
         isShowingSecret = false
         passwordInput = ""
         revealed = nil

@@ -145,7 +145,7 @@ struct WalletKeyExportView: View {
             }
             .navigationTitle(export.kind.title).inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: .barTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(AppLocalization.string("Done")) { reveal.isShowingSecret = false }
                 }
             }

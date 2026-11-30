@@ -57,21 +57,16 @@ struct WalletCopyView: View {
         .navigationTitle(WalletAction.addToNetwork.title).inlineNavigationTitle()
         .clearNavigationBar()
         .task { await loadTargets() }
-        // The chosen network's form opens over the list, where it is seen,
-        // rather than above a row the list may have scrolled far from.
-        .pageSheet(isPresented: Binding(get: { chain != nil && added == nil }, set: { if !$0 { chain = nil } })) {
+        // The chosen network's form is a page of its own, pushed from its
+        // row; once the wallet is added it goes back to say so.
+        .navigationDestination(isPresented: Binding(get: { chain != nil && added == nil }, set: { if !$0 { chain = nil } })) {
             if let chain {
-                NavigationStack {
-                    ScrollView(showsIndicators: false) { form(chain).spectraScreenPadding() }
-                        .background(SpectraBackdrop().ignoresSafeArea())
-                        .navigationTitle(chain.displayName).inlineNavigationTitle()
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button(AppLocalization.string("Cancel")) { self.chain = nil }
-                            }
-                        }
-                }
-                .presentationDetents([.medium, .large])
+                ScrollView(showsIndicators: false) { form(chain).spectraScreenPadding() }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background(SpectraBackdrop().ignoresSafeArea())
+                    .navigationTitle(chain.displayName).inlineNavigationTitle()
+                    .clearNavigationBar()
+                    .onDisappear { password = "" }
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -95,7 +90,7 @@ struct WalletCopyView: View {
                     Text(AppLocalization.string(preview.addresses.count == 1 ? "Address" : "Addresses"))
                         .font(.subheadline.weight(.semibold))
                     ForEach(preview.addresses, id: \.self) { address in
-                        Text(verbatim: breakableAnywhere(address)).font(.footnote.monospaced())
+                        Text(readableAddress(address, chain: chain)).font(.footnote.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let upgrades = preview.upgradesWallet {

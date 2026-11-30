@@ -70,21 +70,17 @@ struct WalletStakingView: View {
         .task(id: "\(staking.session.artifact?.id ?? ""):\(store.transactionRevision)") {
             await staking.session.refresh()
         }
-        .onDisappear { staking.cancel() }
-        .pageSheet(isPresented: $showsValidators) {
+        // Covered by the validator list is not left: what was typed stays.
+        .onDisappear { if !showsValidators { staking.cancel() } }
+        .navigationDestination(isPresented: $showsValidators) {
             StakingValidatorPicker(
                 validators: staking.validators, isLoading: staking.isLoading,
                 selected: $staking.validatorId)
         }
+        // The page's password signs: Sign Transaction waits for it.
         .alert(AppLocalization.string("Sign this transaction?"), isPresented: $confirmsSigning) {
-            // Asked here only for a review resumed before the password was
-            // typed; otherwise the page's password signs.
-            if requiresPassword && staking.password.isEmpty {
-                SecureField(AppLocalization.string("Wallet Password"), text: $staking.password)
-            }
             Button(AppLocalization.string("Cancel"), role: .cancel) {}
             Button(AppLocalization.string("Sign Transaction"), role: .destructive) { staking.begin(.sign) }
-                .disabled(requiresPassword && staking.password.isEmpty)
         } message: {
             if let artifact = staking.session.artifact, let intent = artifact.staking {
                 let action = [intent.action.localizedTitle, intent.validatorId.flatMap(staking.validatorName)]
@@ -155,8 +151,10 @@ struct WalletStakingView: View {
                 if let name = staking.validatorName(staking.validatorId) {
                     Label(name, systemImage: "checkmark.seal").font(.caption.weight(.semibold))
                 }
+                // Pushed once the list is read: covering this page cancels
+                // its read, which would leave the list empty.
                 Button(AppLocalization.string("staking.choose_validator")) { showsValidators = true }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.glass).disabled(staking.isLoading)
             }
             if staking.rules.amountAllowed {
                 TextField(

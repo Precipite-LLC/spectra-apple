@@ -1,11 +1,11 @@
 import Foundation
 import SpectraCore
 
-/// Why a chain's data is stale, worded for the dashboard notice.
+/// Why a chain's data is stale and when it was last updated, worded for the
+/// dashboard notice.
 struct ChainDegradedBanner: Identifiable {
     let chain: Chain
     let message: String
-    let lastGoodSyncAt: Date?
     var id: Chain { chain }
     var chainName: String { chain.displayName }
 }
@@ -51,9 +51,7 @@ final class WalletDiagnosticsState {
     /// One banner per degraded chain, ordered by name. Core keys both maps by chain.
     var chainDegradedBanners: [ChainDegradedBanner] {
         snapshot.degraded.map { chain, reason in
-            ChainDegradedBanner(
-                chain: chain, message: localizedDegradedMessage(reason, chain: chain),
-                lastGoodSyncAt: lastGoodSyncByChain[chain])
+            ChainDegradedBanner(chain: chain, message: localizedDegradedMessage(reason, chain: chain))
         }.sorted { $0.chainName.localizedCaseInsensitiveCompare($1.chainName) == .orderedAscending }
     }
     func clearOperationalLogs() { enqueue(.clearLogs(chainId: nil)) }

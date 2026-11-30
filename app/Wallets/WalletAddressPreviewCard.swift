@@ -30,12 +30,11 @@ struct WalletAddressPreviewCard: View {
                 case .ready(let addresses, let rejected, let upgrades):
                     Text(AppLocalization.string(addresses.count == 1 ? "Address" : "Addresses"))
                         .font(.subheadline.weight(.semibold))
-                    // Wrapped without a layout hyphen, which a TON address
-                    // could hold for real; not selectable, since a copy would
-                    // carry the break marks.
+                    // In groups of four, wrapped between them; not
+                    // selectable, since a copy would carry the spaces.
                     ForEach(addresses, id: \.self) { address in
-                        Text(verbatim: breakableAnywhere(address)).font(.footnote.monospaced())
-                            .foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(draft.chain.map { readableAddress(address, chain: $0) } ?? groupedAddress(address))
+                            .font(.footnote.monospaced()).fixedSize(horizontal: false, vertical: true)
                     }
                     Text(caption).font(.caption).foregroundStyle(.secondary)
                     if let upgrades {

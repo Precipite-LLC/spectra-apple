@@ -9,7 +9,6 @@ struct WalletCoinsView: View {
     @State private var coins: WalletCoins?
     @State private var error: String?
     @State private var isLoading = false
-    @State private var copiedAddress: String?
 
     var body: some View {
         List {
@@ -108,19 +107,10 @@ struct WalletCoinsView: View {
     }
 
     private func addressText(_ address: String) -> some View {
-        Button {
-            copyToPasteboard(address)
-            copiedAddress = address
-            spectraHaptic(.light)
-        } label: {
-            HStack {
-                Text(verbatim: address).font(.footnote.monospaced()).foregroundStyle(Color.primary)
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer()
-                Image(systemName: copiedAddress == address ? "checkmark" : "doc.on.doc").font(.caption)
-                    .foregroundStyle(.tint)
-            }
-        }.buttonStyle(.plain)
+        CopyButton(value: displayAddress(chain: wallet.chainId, address: address), padded: false) {
+            Text(readableAddress(address, chain: wallet.chainId)).font(.footnote.monospaced())
+                .lineLimit(1).truncationMode(.middle)
+        }
     }
 
     private func load() async {

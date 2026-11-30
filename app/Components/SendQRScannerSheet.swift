@@ -19,7 +19,7 @@ struct SendQRScannerSheet: View {
                 dismiss()
             }
             .ignoresSafeArea(edges: .bottom).navigationTitle(AppLocalization.string("Scan QR Code")).inlineNavigationTitle().toolbar {
-                ToolbarItem(placement: .barLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(AppLocalization.string("Cancel")) {
                         dismiss()
                     }

@@ -266,9 +266,8 @@ struct AddressBookContactView: View {
 
             // Whole and wrapped here, where there is room for it: the list row
             // shows the same address elided.
-            Text(contact.address)
+            Text(readableAddress(contact.address, chain: contact.chainId))
                 .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
@@ -375,7 +374,7 @@ struct SaveContactSheet: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 } footer: {
-                    Text(verbatim: address).font(.caption.monospaced())
+                    Text(readableAddress(address, chain: chain)).font(.caption.monospaced())
                 }
                 if let refusal {
                     Section {

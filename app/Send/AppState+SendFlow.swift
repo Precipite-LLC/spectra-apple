@@ -115,7 +115,7 @@ extension AppState {
             sendFlow.customEvmPriorityFeeGwei = draft.priorityFeeGwei
         } catch {
             guard sendFlow.session.isCurrent(session) else { return }
-            sendFlow.session.error = AppLocalization.format("Unable to prepare replacement context: %@", userErrorMessage(error))
+            sendFlow.session.error = AppLocalization.format("Could not prepare to speed up or cancel the transaction: %@", userErrorMessage(error))
         }
     }
     func confirmSigning(password: String?) async {

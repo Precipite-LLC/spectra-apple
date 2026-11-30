@@ -340,9 +340,8 @@ private struct FundsFinderHitRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             HStack(spacing: SpectraLayout.Space.xs) {
-                Text(hit.candidate.address)
+                Text(readableAddress(hit.candidate.address, chain: hit.candidate.chainId))
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: SpectraLayout.Space.xs)

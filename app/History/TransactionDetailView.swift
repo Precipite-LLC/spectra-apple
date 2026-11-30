@@ -18,7 +18,6 @@ struct TransactionDetailView: View {
     @State private var endpoints: TransactionEndpoints?
     /// A Monero send's payment proof, from core; `nil` for anything else.
     @State private var paymentProof: MoneroPaymentProof?
-    @State private var isShowingPaymentProof = false
     init(store: AppState, transaction: TransactionRecord) {
         self.store = store
         self.transaction = transaction
@@ -41,11 +40,6 @@ struct TransactionDetailView: View {
             .clearNavigationBar()
             .task(id: refreshKey) { await rebuildDisplayedTransactionState() }
             .task(id: transaction.id) { await loadPaymentProof() }
-            .pageSheet(isPresented: $isShowingPaymentProof) {
-                if let paymentProof {
-                    NavigationStack { MoneroPaymentProofView(proof: paymentProof, chain: transaction.chainId) }
-                }
-            }
     }
     /// Only a Monero payment this device signed has a proof; core answers
     /// `nil` for every other transaction.
@@ -186,9 +180,11 @@ struct TransactionDetailView: View {
                     SpectraValueRow(systemImage: "number", label: AppLocalization.string("Transaction Hash"), value: hash, style: .identifier)
                 }
             }
-            if paymentProof != nil {
+            if let paymentProof {
                 Divider().opacity(SpectraLayout.dividerOpacity)
-                Button { isShowingPaymentProof = true } label: {
+                NavigationLink {
+                    MoneroPaymentProofView(proof: paymentProof, chain: transaction.chainId)
+                } label: {
                     HStack(spacing: SpectraLayout.Space.s) {
                         Image(systemName: "checkmark.seal").font(.subheadline.weight(.semibold)).frame(width: 22)
                         Text(AppLocalization.string("Prove Payment")).font(.subheadline.weight(.semibold))

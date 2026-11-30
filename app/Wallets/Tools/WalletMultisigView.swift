@@ -138,7 +138,8 @@ private struct MultisigPolicySections: View {
 
     var body: some View {
         Section {
-            Text(verbatim: account.address).font(.callout.monospaced()).textSelection(.enabled)
+            Text(readableAddress(account.address, chain: account.chain)).font(.callout.monospaced())
+                .textSelection(.enabled)
         } header: {
             Text(AppLocalization.string("Account"))
         }
@@ -236,7 +237,7 @@ private struct MultisigSessionView: View {
                             LabeledContent(amount(input.value)) {
                                 Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
                             }
-                            Text(verbatim: input.address).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                            Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
                                 .lineLimit(1).truncationMode(.middle)
                         }
                     }
@@ -248,7 +249,7 @@ private struct MultisigSessionView: View {
                         LabeledContent(output.asset == nil ? amount(output.value) : output.value) {
                             if output.isChange { Text(AppLocalization.string("Change")) }
                         }
-                        Text(verbatim: output.address).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
                             .lineLimit(1).truncationMode(.middle)
                         if let asset = output.asset {
                             Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
