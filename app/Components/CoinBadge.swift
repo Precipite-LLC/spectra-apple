@@ -38,7 +38,21 @@ struct CoinBadge: View {
             } else {
                 letterFallback
             }
-        }.shadow(color: color.opacity(0.18), radius: 6, y: 3)
+        }
+        .overlay { edge }
+        .shadow(color: color.opacity(0.18), radius: 6, y: 3)
+    }
+    /// A hairline inside the badge's own shape, so a white or near-black disc
+    /// or tile keeps its edge on a light or a dark page.
+    @ViewBuilder private var edge: some View {
+        let inset = SpectraLayout.badgeEdgeWidth / 2
+        switch kind {
+        case .coin:
+            Circle().inset(by: inset).stroke(SpectraLayout.badgeEdge, lineWidth: SpectraLayout.badgeEdgeWidth)
+        case .chain:
+            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).inset(by: inset)
+                .stroke(SpectraLayout.badgeEdge, lineWidth: SpectraLayout.badgeEdgeWidth)
+        }
     }
     /// The chain artwork's own tile: a continuous corner of 0.225 of the side.
     private var shape: AnyShape {

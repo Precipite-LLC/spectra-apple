@@ -62,6 +62,12 @@ enum SpectraLayout {
     /// rather than floating over it, which is what a second layer of glass
     /// did.
     static let insetFill: Color = .primary.opacity(0.06)
+
+    /// The hairline drawn inside every coin and chain badge, along its disc
+    /// or tile. Black on a light page and white on a dark one, it keeps the
+    /// edge of a white or near-black badge on either.
+    static let badgeEdge: Color = .primary.opacity(0.08)
+    static let badgeEdgeWidth: CGFloat = 0.5
 }
 
 /// Semantic colours that must not follow the theme. The theme colour is the

@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 278: Draw hairline on badges
+
+- **Every badge draws a hairline inside its disc or tile** (`CoinBadge`,
+  `SpectraLayout.badgeEdge` and `badgeEdgeWidth`): 0.5 pt of `.primary` at
+  0.08 (before: a white or near-black disc or tile had no visible edge on a
+  page of the same tone).
+- Measured: 2026-12-01, iOS simulator, Add Wallet's chain list in light
+  and dark: the white and near-black tiles show their edge along the
+  continuous corner.
+- Docs: `IOS-UI.md` ("Coin and chain badges": the hairline).
+- Total: 2 .swift files changed (0 new), +21 −1 lines;
+  `make ios` building, `make lint` and `make check-ui` passing;
+  `make test-ios` not run.
+
 ## Beta 277: Add 49 token icons
 
 - **49 token icons synced from spectra-core** (`app/Assets.xcassets/crypto/`):
