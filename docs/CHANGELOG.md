@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 277: Add 49 token icons
+
+- **49 token icons synced from spectra-core** (`app/Assets.xcassets/crypto/`):
+  the marks of 49 of the 64 tokens spectra-core's catalog adds.
+- Total: 0 .swift files changed; resource files:
+  `app/Assets.xcassets/crypto/` (49 imagesets new); `make lint` and `make check-ui` passing;
+  `make test-ios` not run.
+
 ## Beta 275: Drop stale send reads and unify address display
 
 - **A send's progress never goes back** (`SendSession.refresh`; before: a
