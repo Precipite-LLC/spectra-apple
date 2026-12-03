@@ -74,11 +74,16 @@ struct StakingTransactionView: View {
                         .foregroundStyle(.secondary)
                 }
                 if let validator = intent.validatorId {
+                    let vote = intent.action == .delegateVote
                     if let name = staking.validatorName(validator) {
-                        SpectraValueRow(label: AppLocalization.string("staking.validator"), value: name)
+                        SpectraValueRow(
+                            label: AppLocalization.string(vote ? "staking.vote_delegate" : "staking.validator"), value: name)
                         Text(verbatim: validator).font(.caption.monospaced()).foregroundStyle(.secondary)
                     } else {
-                        SpectraValueRow(label: AppLocalization.string("staking.validator_identifier"), value: validator)
+                        SpectraValueRow(
+                            label: AppLocalization.string(
+                                vote ? "staking.vote_delegate_identifier" : "staking.validator_identifier"),
+                            value: validator)
                     }
                 }
                 if let position = intent.positionId {

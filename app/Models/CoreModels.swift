@@ -151,6 +151,7 @@ extension TransactionRecord: @retroactive Identifiable {
         case .unstake: return AppLocalization.format("Unstake %@", symbol)
         case .withdraw: return AppLocalization.format("Withdraw %@", symbol)
         case .claimRewards: return AppLocalization.format("Claim %@ Rewards", symbol)
+        case .delegateVote: return AppLocalization.string("staking.delegate_vote")
         case .revokeApproval: return AppLocalization.format("Revoke %@ Approval", symbol)
         case .deleteAccessKey: return AppLocalization.string("Delete Access Key")
         case .mergeCoins: return AppLocalization.format("Merge %@ Coins", symbol)

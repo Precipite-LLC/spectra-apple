@@ -54,6 +54,11 @@ struct StakingPositionsView: View {
             if let rewards = position.claimableRewardsSmallestUnit {
                 SpectraValueRow(label: AppLocalization.string("staking.rewards"), value: amount(rewards), isHidden: hidesBalances)
             }
+            if let drep = position.voteDelegateIdentifier {
+                SpectraValueRow(
+                    label: AppLocalization.string("staking.vote_delegate"),
+                    value: staking.validatorName(drep) ?? drep)
+            }
             if let pending = position.pendingRewardsSmallestUnit {
                 SpectraValueRow(label: AppLocalization.string("staking.pending_rewards"), value: amount(pending), isHidden: hidesBalances)
             }

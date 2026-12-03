@@ -1,12 +1,13 @@
 import SpectraCore
 import SwiftUI
 
-/// The ERC-721 and ERC-1155 tokens an EVM wallet holds, as core reads them
-/// from its network's Blockscout inventory, and sending one: core reads the
-/// collection's standard and the wallet's ownership, builds the collection's
-/// `safeTransferFrom` as a send, and this page signs and broadcasts it
-/// through the same stages. Token images are not loaded: a token's metadata
-/// can point at any host, and fetching from it tells that host who looked.
+/// The NFTs a wallet holds, as core reads them: an EVM wallet's ERC-721 and
+/// ERC-1155 tokens from its network's Blockscout inventory, a Cardano
+/// wallet's CIP-25 and CIP-68 assets from their metadata. Sending one, core
+/// checks the standard and the wallet's holding and builds the transfer as a
+/// send, which this page signs and broadcasts through the same stages. Token
+/// images are not loaded: a token's metadata can point at any host, and
+/// fetching from it tells that host who looked.
 struct WalletNftsView: View {
     let store: AppState
     let wallet: WalletState
@@ -51,7 +52,8 @@ struct WalletNftsView: View {
                     Text(verbatim: "×\(nft.quantity)").font(.subheadline).monospacedDigit().lineLimit(1)
                 }
             }
-            Text(verbatim: "#\(nft.tokenId)").font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: nft.standard.isEvm ? "#\(nft.tokenId)" : nft.tokenId)
+                .font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption2.monospaced())
                 .lineLimit(1).truncationMode(.middle)
@@ -88,8 +90,14 @@ extension NftStandard {
         switch self {
         case .erc721: "ERC-721"
         case .erc1155: "ERC-1155"
+        case .cip25: "CIP-25"
+        case .cip68: "CIP-68"
         }
     }
+
+    /// An EVM collection's: a contract and a token id, rather than a Cardano
+    /// policy and asset name.
+    var isEvm: Bool { self == .erc721 || self == .erc1155 }
 }
 
 /// Sending one NFT: the recipient, and how many of an ERC-1155 token; then
@@ -132,8 +140,14 @@ private struct SendNftView: View {
                             .lineLimit(1).truncationMode(.middle)
                     }
                     LabeledContent(AppLocalization.string("Quantity"), value: quantity)
+                    if let carried = artifact.review.transferTerms?.carriedNative {
+                        LabeledContent(AppLocalization.string("Sent With It"),
+                                       value: AmountPresentation.exactAmount(carried, symbol: artifact.chainId.coinSymbol))
+                    }
                 } footer: {
-                    Text(AppLocalization.string("A contract recipient must accept the token, or the transfer is refused and only the fee is spent."))
+                    if nft.standard.isEvm {
+                        Text(AppLocalization.string("A contract recipient must accept the token, or the transfer is refused and only the fee is spent."))
+                    }
                 }
             }
         }
@@ -142,11 +156,11 @@ private struct SendNftView: View {
     private var token: some View {
         Section {
             LabeledContent(AppLocalization.string("Token"), value: nft.title)
-            LabeledContent(AppLocalization.string("Token ID")) {
+            LabeledContent(AppLocalization.string(nft.standard.isEvm ? "Token ID" : "Asset Name")) {
                 Text(verbatim: nft.tokenId).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
             }
             LabeledContent(AppLocalization.string("Standard"), value: nft.standard.label)
-            LabeledContent(AppLocalization.string("Contract")) {
+            LabeledContent(AppLocalization.string(nft.standard.isEvm ? "Contract" : "Policy ID")) {
                 Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }

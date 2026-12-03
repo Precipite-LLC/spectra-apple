@@ -28,15 +28,22 @@ struct StoreStatusTests: IsolatedAppStateSuite {
     }
 
     /// A file that is not a database is unreadable, not merely failing, so
-    /// the app offers the one way out instead of an empty wallet list.
+    /// the app offers the one way out instead of an empty wallet list; and
+    /// the file stays as it was. The trait does not know this state, so the
+    /// test waits for the log it queued, whose write opens the store again,
+    /// before the directory goes: opened once the file is gone, core would
+    /// make a new store there.
     @Test func dataCoreCannotReadIsUnreadable() async throws {
         let path = directory.appendingPathComponent("garbage.sqlite")
-        try Data("this is not a database".utf8).write(to: path)
+        let garbage = Data("this is not a database".utf8)
+        try garbage.write(to: path)
         let service = try WalletService(endpoints: [])
         service.setSecretStore(store: TestSecretStore())
         let state = AppState(bridge: WalletServiceBridge(databasePath: path.path, service: service), startServices: false)
         await state.reloadCoreProjections()
         #expect(state.storeStatus == .unreadable)
         #expect(state.wallets.isEmpty)
+        await state.diagnostics.flushPendingPersistence()
+        #expect(try Data(contentsOf: path) == garbage)
     }
 }

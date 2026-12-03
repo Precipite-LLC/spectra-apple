@@ -5,7 +5,8 @@ import SpectraCore
 /// operation to exercise cancellation without opening a network connection.
 @MainActor
 struct StakingOperations {
-    var validators: @MainActor (Chain) async throws -> [StakingValidator]
+    /// What an action delegates to: validators or pools, or for a vote, DReps.
+    var validators: @MainActor (Chain, StakingAction) async throws -> [StakingValidator]
     var positions: @MainActor (String, Chain, [String], String?) async throws -> [StakingPosition]
     var saved: @MainActor () async throws -> [SendArtifact]
     var build: @MainActor (StakingRequest, String?) async throws -> SendArtifact
@@ -20,7 +21,7 @@ struct StakingOperations {
 
     static func live(bridge: WalletServiceBridge) -> Self {
         Self(
-            validators: { try await bridge.ready().fetchStakingValidators(chainId: $0) },
+            validators: { try await bridge.ready().fetchStakingValidators(chainId: $0, action: $1) },
             positions: {
                 try await bridge.ready().fetchStakingPositions(walletId: $0, chainId: $1, targets: $2, password: $3)
             },

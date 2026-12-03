@@ -84,6 +84,20 @@ Official references:
   one, takes no capitalization, correction or other keyboard aid, and is
   forgotten when the page goes. The action waits for it, and a confirmation
   that follows only asks whether to go on.
+- **Dapps:** a Cardano wallet's Dapps page is a `Form`: an address field
+  with Open, which refuses anything but an https page under the field, and
+  the sites core has connected, each opened again or disconnected. A site
+  opens in `DappBrowserView` over the whole page (`fullPageCover`): the web
+  view, the page's host as the title, Done at `.cancellationAction`, and
+  Back, Forward and Reload as icons at `.barTrailing`. What a site asks the
+  wallet to approve — connecting, signing a transaction, signing data — is a
+  `.pageSheet` over the browser showing core's review, one request at a time
+  in the order the site asked, with Decline at `.cancellationAction` and
+  Connect or Sign at `.confirmationAction`. The connection's question heads
+  its sheet, since the bar has no room for it beside both buttons on a
+  phone. Dismissing a sheet declines, and so does closing the browser for
+  what still waits. While Tor is on, a site does not open: the page says
+  why under the address field, and Tor turning on closes an open browser.
 - **Balances:** every amount and value a person can hide goes through
   `BalanceText`, which masks it and tells VoiceOver it is hidden — inside a
   sentence too, in a system list's row as
@@ -162,6 +176,7 @@ say once what each means on either:
 | `.barLeading`, `.barTrailing` | The top bar's two ends | The toolbar's navigation side and its primary actions |
 | `.alwaysVisible` | The search drawer under the bar | The toolbar's search field |
 | `pageSheet` | A system-sized sheet | A sheet given a page's size, since a Mac sheet is as large as its content asks |
+| `fullPageCover` | A full-screen cover | A sheet given a browser window's size, since a Mac has no full-screen cover |
 | `pageRefreshable` | Pull to refresh | A Refresh button in the toolbar, also ⌘R |
 | `formRowButtonStyle()` | Nothing | A plain button, where the default would draw a bezel across a `Form` row |
 | `PlatformCopy` | Copy that says tap or pull down | Copy that says click, or names the Refresh button and ⌘R |

@@ -89,7 +89,7 @@ private struct KeychainBackedSecureStore: Sendable {
 /// above are: a Mac keeps an enclave key nowhere else, and reaches that
 /// keychain only as an app signed with its keychain access group.
 enum DeviceKeyWrapping {
-    static let tag = Data("com.spectra.seed.masterkey.wrapping".utf8)
+    static let tag = Data("com.precipite.spectra.seed.masterkey.wrapping".utf8)
     private static let algorithm = SecKeyAlgorithm.eciesEncryptionCofactorVariableIVX963SHA256AESGCM
 
     /// Encrypt a device key to the enclave key, creating that key on first use.
@@ -172,10 +172,10 @@ enum DeviceKeyWrapping {
 /// is what only this platform has: the Keychain, and the Secure Enclave key
 /// that wraps the device key.
 final class SpectraSecretStoreAdapter: SecretStore, Sendable {
-    private static let seeds = KeychainBackedSecureStore(service: "com.spectra.seed")
-    private static let privateKeys = KeychainBackedSecureStore(service: "com.spectra.privatekey")
-    private static let generic = KeychainBackedSecureStore(service: "com.spectra.wallet")
-    private static let deviceKey = KeychainBackedSecureStore(service: "com.spectra.seed.masterkey")
+    private static let seeds = KeychainBackedSecureStore(service: "com.precipite.spectra.seed")
+    private static let privateKeys = KeychainBackedSecureStore(service: "com.precipite.spectra.privatekey")
+    private static let generic = KeychainBackedSecureStore(service: "com.precipite.spectra.wallet")
+    private static let deviceKey = KeychainBackedSecureStore(service: "com.precipite.spectra.seed.masterkey")
 
     private static func storage(_ kind: SecretClass) -> KeychainBackedSecureStore {
         switch kind {

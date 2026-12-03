@@ -45,6 +45,9 @@ import SpectraCore
     @ObservationIgnored private let broadcastCompletion: (@MainActor (SendArtifact) async -> Void)?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var positionsRead = UUID()
+    @ObservationIgnored private var validatorsRead = UUID()
+    /// The action whose targets `validators` holds.
+    @ObservationIgnored private var listedAction: StakingAction?
     @ObservationIgnored private var savedRead = UUID()
 
     init(
@@ -91,7 +94,9 @@ import SpectraCore
     func selectPosition(_ position: StakingPosition, action: StakingAction) {
         session.reset()
         self.action = action
-        validatorId = position.validatorIdentifier
+        // A position names its pool: what more stake goes to, never where
+        // its vote goes.
+        validatorId = action == .delegateVote ? "" : position.validatorIdentifier
         positionId = position.id
         let units =
             action == .withdraw
@@ -134,15 +139,25 @@ import SpectraCore
         validators.first { $0.identifier == identifier }.map(\.displayName)
     }
 
+    /// The action whose targets the picker lists: a vote's DReps, or the
+    /// validators a stake names.
+    var listAction: StakingAction { action == .delegateVote ? .delegateVote : .stake }
+
+    /// Read the targets of `listAction`, unless they are read already.
     func loadValidators() async {
-        guard !isLoading else { return }
+        let listed = listAction
+        guard listedAction != listed else { return }
+        validators = []
+        let query = UUID()
+        validatorsRead = query
         isLoading = true
-        defer { isLoading = false }
+        defer { if validatorsRead == query { isLoading = false } }
         do {
-            let result = try await operations.validators(chain)
-            guard !Task.isCancelled else { return }
+            let result = try await operations.validators(chain, listed)
+            guard !Task.isCancelled, validatorsRead == query else { return }
             validators = result
-        } catch { if !Task.isCancelled { fail(error, at: .step) } }
+            listedAction = listed
+        } catch { if !Task.isCancelled, validatorsRead == query { fail(error, at: .step) } }
     }
 
     func loadWalletData() async {
@@ -309,6 +324,7 @@ extension StakingAction {
         case .unstake: AppLocalization.string("staking.unstake")
         case .withdraw: AppLocalization.string("staking.withdraw")
         case .claimRewards: AppLocalization.string("staking.claim_rewards")
+        case .delegateVote: AppLocalization.string("staking.delegate_vote")
         }
     }
 }

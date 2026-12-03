@@ -20,6 +20,9 @@ struct AssetGroupDetailView: View {
                 if let assetGroup {
                     AssetDetailHeroCard(assetGroup: assetGroup, store: store)
                     AssetMoveButtons(store: store, assetGroup: assetGroup)
+                    ForEach(assetGroup.holdings.filter { $0.coin.tokenStandard == .cip113 }, id: \.coin.id) {
+                        AssetIssuerControlsCard(store: store, holding: $0.coin)
+                    }
                     AssetChainBreakdownCard(assetGroup: assetGroup, store: store)
                     AssetWalletBreakdownCard(assetGroup: assetGroup, store: store)
                 } else {
@@ -116,6 +119,43 @@ private struct AssetDetailHeroCard: View {
             Spacer(minLength: 0)
         }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
             .spectraElevatedFill()
+    }
+}
+/// What a CIP-113 token's issuer can do with it on one network, read from
+/// that network's registry when the page opens.
+private struct AssetIssuerControlsCard: View {
+    let store: AppState
+    let holding: AssetHolding
+    @State private var terms: [String]?
+    @State private var error: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                Text(AppLocalization.string("Issuer Controls")).font(.headline).foregroundStyle(Color.primary)
+                Text(holding.chainName).font(.caption2).foregroundStyle(.secondary)
+            }
+            if let terms {
+                ForEach(terms, id: \.self) { term in
+                    Text(AppLocalization.string(term)).font(.subheadline).foregroundStyle(Color.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if let error {
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.red)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
+            .spectraCardFill()
+            .task(id: holding.id) { await load() }
+    }
+    private func load() async {
+        guard let contract = holding.contractAddress else { return }
+        do {
+            terms = try await store.bridge.ready().cip113TokenTerms(chain: holding.chainId, contract: contract)
+            error = nil
+        } catch {
+            self.error = userErrorMessage(error)
+        }
     }
 }
 /// Every place the row's asset is held, largest first.

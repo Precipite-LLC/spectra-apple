@@ -68,6 +68,21 @@ extension View {
             self
         #endif
     }
+
+    /// A page about `item` over the whole screen, such as the dapp browser:
+    /// a full-screen cover on iOS. A Mac has none, so there it is a sheet
+    /// given a browser window's size.
+    func fullPageCover<Item: Identifiable, Content: View>(
+        item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Content
+    ) -> some View {
+        #if os(macOS)
+            sheet(item: item, onDismiss: onDismiss) {
+                content($0).frame(minWidth: 720, idealWidth: 1024, minHeight: 560, idealHeight: 760)
+            }
+        #else
+            fullScreenCover(item: item, onDismiss: onDismiss, content: content)
+        #endif
+    }
 }
 
 #if os(macOS)

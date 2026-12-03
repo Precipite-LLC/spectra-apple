@@ -56,10 +56,8 @@ struct WalletStakingView: View {
         .background(SpectraBackdrop().ignoresSafeArea())
         .navigationTitle(AppLocalization.string("Staking")).inlineNavigationTitle()
         .clearNavigationBar()
-        .task {
-            staking.selectWallet(walletId)
-            await staking.loadValidators()
-        }
+        .task { staking.selectWallet(walletId) }
+        .task(id: staking.listAction) { await staking.loadValidators() }
         .task(id: staking.walletId) { await staking.loadWalletData() }
         .task(id: "saved:\(staking.session.id):\(staking.session.artifact?.revision ?? 0)") {
             await staking.loadSavedArtifacts()
@@ -146,14 +144,21 @@ struct WalletStakingView: View {
                     .textSelection(.enabled)
             }
             if staking.rules.validatorRequired {
-                TextField(AppLocalization.string("staking.validator_identifier"), text: $staking.validatorId)
+                TextField(
+                    AppLocalization.string(
+                        staking.action == .delegateVote
+                            ? "staking.vote_delegate_identifier" : "staking.validator_identifier"),
+                    text: $staking.validatorId)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().padding(SpectraLayout.Space.m).spectraInputFieldStyle()
                 if let name = staking.validatorName(staking.validatorId) {
                     Label(name, systemImage: "checkmark.seal").font(.caption.weight(.semibold))
                 }
                 // Pushed once the list is read: covering this page cancels
                 // its read, which would leave the list empty.
-                Button(AppLocalization.string("staking.choose_validator")) { showsValidators = true }
+                Button(
+                    AppLocalization.string(
+                        staking.action == .delegateVote ? "staking.choose_vote_delegate" : "staking.choose_validator")
+                ) { showsValidators = true }
                     .buttonStyle(.glass).disabled(staking.isLoading)
             }
             if staking.rules.amountAllowed {

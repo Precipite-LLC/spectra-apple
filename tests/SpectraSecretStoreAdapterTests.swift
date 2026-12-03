@@ -36,8 +36,8 @@ struct SpectraSecretStoreAdapterTests {
     @Test func eachClassRoundTripsInItsOwnService() throws {
         let account = "test.roundtrip.\(UUID().uuidString)"
         let services: [(SecretClass, String)] = [
-            (.seed, "com.spectra.seed"), (.privateKey, "com.spectra.privatekey"),
-            (.generic, "com.spectra.wallet"), (.deviceKey, "com.spectra.seed.masterkey"),
+            (.seed, "com.precipite.spectra.seed"), (.privateKey, "com.precipite.spectra.privatekey"),
+            (.generic, "com.precipite.spectra.wallet"), (.deviceKey, "com.precipite.spectra.seed.masterkey"),
         ]
         for (kind, service) in services {
             try adapter.saveSecret(kind: kind, key: account, value: "sealed by core")
@@ -50,7 +50,7 @@ struct SpectraSecretStoreAdapterTests {
         let account = "test.deleted.\(UUID().uuidString)"
         try adapter.saveSecret(kind: .seed, key: account, value: "sealed by core")
         try adapter.deleteSecret(kind: .seed, key: account)
-        #expect(try storedBytes(service: "com.spectra.seed", account: account) == nil)
+        #expect(try storedBytes(service: "com.precipite.spectra.seed", account: account) == nil)
         #expect(throws: SecretStoreError.NotFound) { try adapter.loadSecret(kind: .seed, key: account) }
         try adapter.deleteSecret(kind: .seed, key: account)
     }

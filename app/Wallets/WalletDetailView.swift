@@ -210,8 +210,8 @@ struct WalletDetailView: View {
             }
         case .addToNetwork, .rename, .revealPhrase, .exportKeys, .delete: isShowingManagePage = true
         case .history, .multisig, .addKeys, .stake, .scanBlocks, .coins, .heldTokens, .tokenApprovals, .nfts,
-             .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects, .tokenAccounts,
-             .trustLines, .signMessage, .verifyMessage:
+             .dapps, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
+             .tokenAccounts, .trustLines, .signMessage, .verifyMessage:
             openedAction = action
         }
     }
@@ -238,6 +238,8 @@ struct WalletDetailView: View {
             WalletApprovalsView(store: store, wallet: displayedWallet)
         case .nfts:
             WalletNftsView(store: store, wallet: displayedWallet)
+        case .dapps:
+            WalletDappsView(store: store, wallet: displayedWallet)
         case .shieldedFunds:
             WalletShieldedFundsView(store: store, wallet: displayedWallet)
         case .mwebFunds:

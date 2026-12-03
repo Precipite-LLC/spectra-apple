@@ -54,6 +54,30 @@ transaction by its ID, not by the current composer. A Live Activity reads its
 send by the stored ID and tells a missing record from a read failure: a
 failure keeps the activity for the next try, a missing record ends it.
 
+## Dapps
+
+A Cardano wallet's dapp browser holds a `WKWebView` and forwards; core
+decides. `DappBrowserSession` injects core's CIP-30 provider
+(`dappProviderScript()`) at document start into each page's main frame, and
+its `spectraCardano` handler, in the page's content world, hands each call
+to `DappBrowserState` unread with the origin WebKit reports for the sending
+frame — never one the page states or the address bar shows. A call from any
+other frame is refused. `DappBrowserState` passes it to `dappRequest` and
+answers the page with core's JSON unread, a refusal included; what core wants approved waits
+there, one request on screen at a time in the order the page asked, until the
+user approves (`approveDappRequest`, which reviews the request again) or
+declines (`declineDappRequest`). Every call is answered once, and closing the
+browser declines what still waits. The handler holds the state weakly, since
+the web view's content controller keeps its handlers. The web view's website
+data store is non-persistent: a connection is core's, kept with the wallet,
+not a site's cookie.
+
+Whether the browser opens is core's too: `dappBrowserOpens()` is false while
+Tor is on, since a page's WebRTC reaches the network outside any proxy. The
+Dapps page asks before it opens a site, and again whenever Tor's status
+changes, closing an open browser when the answer is no; closing unloads the
+page at once.
+
 ## Presentation
 
 `AmountPresentation` renders explicit projection values without `AppState` or

@@ -66,7 +66,7 @@ enum StakingTestSupport {
 
     static func operations() -> StakingOperations {
         StakingOperations(
-            validators: { _ in [] }, positions: { _, _, _, _ in [] }, saved: { [] },
+            validators: { _, _ in [] }, positions: { _, _, _, _ in [] }, saved: { [] },
             build: { _, _ in artifact() }, endpoints: { _ in ["node-a", "node-b"] },
             sign: { _, _, _ in artifact(stage: .signed) },
             broadcast: { _, _ in artifact(stage: .signed, submitted: true) },

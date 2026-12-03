@@ -1,5 +1,92 @@
 # Changelog
 
+## Beta 279: Rename Keychain services and add Cardano dapp browser
+
+- **The Keychain services are under `com.precipite.spectra`**
+  (`SecureStores.swift`)
+  - The services are `com.precipite.spectra.seed`, `.privatekey`, `.wallet` and
+    `.seed.masterkey`, and the enclave key's tag is
+    `com.precipite.spectra.seed.masterkey.wrapping` (before: under
+    `com.spectra`, a domain that is not Spectra's).
+  - Items saved under the old service names are not read.
+- **A CIP-113 token's page lists what its issuer can do**
+  (`AssetGroupDetailView.swift`, `resources/strings/`)
+  - An Issuer Controls card for each network the token is held on, with the
+    terms core reads from that network's CIP-113 registry when the page
+    opens (`cip113TokenTerms`), or why they could not be read.
+  - The string tables are synced from spectra-core, with the card's title, the
+    terms and the refusal of a token the registry does not list.
+- **A Cardano stake key delegates its vote to a DRep** (`app/Staking/`,
+  `CoreModels.swift`)
+  - Delegate Vote is a staking action: its picker lists DReps
+    (`fetchStakingValidators(chainId:action:)`, which now takes the action),
+    its field, picker button and review name a DRep, and its history row
+    reads "Delegate vote".
+  - The picker's list is read again when the action changes between a stake
+    and a vote delegation (before: read once per page).
+  - A position shows the DRep its key delegates its vote to.
+  - A vote delegation started from a position leaves the DRep field empty
+    rather than filled with the position's pool.
+  - The string tables are synced from spectra-core, with the vote delegation
+    labels and core's Cardano staking and signing refusals.
+- **A Cardano wallet's NFTs list and send** (`WalletNftsView.swift`)
+  - CIP-25 and CIP-68 are labelled; a Cardano NFT shows its policy id and
+    asset name, without the `#` of an EVM token id.
+  - The send review shows the ADA sent with the NFT, and the note that a
+    contract recipient must accept the token shows for an EVM NFT only.
+  - The string tables are synced from spectra-core, with "Asset Name", "Policy
+    ID" and the NFT refusals.
+- **A Cardano wallet opens dapps in Spectra's browser and approves what they
+  ask it to sign** (`WalletDappsView.swift`, `DappBrowserView.swift`,
+  `DappBrowserState.swift`, `DappApprovalView.swift`,
+  `WalletActionsViews.swift`, `WalletDetailView.swift`, `resources/strings/`)
+  - The wallet's Dapps action opens a page with an https address field and
+    the sites core has connected, each opened again or disconnected
+    (`dappConnections`, `disconnectDapp`).
+  - The browser injects core's CIP-30 provider at document start into each
+    page's main frame and hands each call to `dappRequest` with the origin
+    WebKit reports for the frame; a call from any other frame is refused.
+  - A link the page opens in a new window opens in the browser instead.
+  - Connecting, signing a transaction and signing data show core's review in
+    a sheet, one request at a time in the order the page asked; a signature
+    authenticates the device owner and takes the wallet password where the
+    wallet has one (`approveDappRequest`).
+  - Declining, dismissing the sheet and closing the browser answer the page
+    with core's decline (`declineDappRequest`).
+  - The web view's website data store is non-persistent.
+  - While Tor is on, a site does not open, and the page says why
+    (`dappBrowserOpens`).
+  - Tor turning on closes an open browser, declining what waits and
+    unloading its page at once.
+  - The string tables are synced from spectra-core, with the dapp pages' words.
+- **`fullPageCover` shows a page over the whole screen** (`PlatformChrome.swift`):
+  a full-screen cover on iOS, a sheet the size of a browser window on a Mac.
+- **The Mac app may accept incoming connections, as core's embedded Tor does
+  for its SOCKS5 proxy on 127.0.0.1** (`Spectra.macOS.entitlements`:
+  `com.apple.security.network.server`; before: the sandbox refused a bind on
+  127.0.0.1 with `EPERM`).
+- **The unreadable-store test settles before its directory goes**
+  (`StoreStatusTests.swift`)
+  - It waits for the write its log queues (before: that write could open the
+    store again once the file was gone, and core made a new store there).
+  - It checks that the unreadable file stays as it was.
+- Tests: 5 new
+  - dapp browser 3: a page's call answered other than once, an approval
+    shown out of the order the page asked or left waiting when the browser
+    closes, an http page reaching the wallet, or an address other than an
+    https page's opened.
+  - dapp render 1: the Dapps page, the browser (on iOS) or an approval
+    sheet failing to draw, or answering the page while it draws.
+  - loopback listener 1: the app's sandbox refusing a listener on
+    127.0.0.1, where core's embedded Tor serves its proxy.
+- Docs: `IOS-UI.md` (Dapps, the macOS helpers table), `ARCHITECTURE.md`
+  (Dapps).
+- Total: 22 .swift files changed (7 new), +1040 −39 lines; config files:
+  `app/Spectra.macOS.entitlements`;
+  resource files: `resources/strings/` (3 changed);
+  `make lint` and `make check-ui` passing; tests passing in `make test-ios`
+  115 → 120 and `make test-mac` 110 → 115.
+
 ## Beta 278: Draw hairline on badges
 
 - **Every badge draws a hairline inside its disc or tile** (`CoinBadge`,

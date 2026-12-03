@@ -19,6 +19,7 @@ extension WalletAction {
         case .heldTokens: AppLocalization.string("Tokens Held")
         case .tokenApprovals: AppLocalization.string("Token Approvals")
         case .nfts: AppLocalization.string("NFTs")
+        case .dapps: AppLocalization.string("Dapps")
         case .shieldedFunds: AppLocalization.string("Shielded Funds")
         case .mwebFunds: AppLocalization.string("MWEB Funds")
         case .networkAccount: AppLocalization.string("Network Account")
@@ -52,6 +53,7 @@ extension WalletAction {
         case .heldTokens: "circle.hexagongrid"
         case .tokenApprovals: "checkmark.shield"
         case .nfts: "square.on.square"
+        case .dapps: "globe"
         case .shieldedFunds: "eye.slash"
         case .mwebFunds: "eye.slash.circle"
         case .networkAccount: "gauge.with.dots.needle.33percent"
