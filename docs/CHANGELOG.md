@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 280: Remove false Cardano note from setup summary
+
+- **A Cardano wallet's setup summary no longer says that ADA beside native
+  tokens cannot pay** (`WalletSetupSummaryCard.swift`, `resources/strings/`)
+  - The card has no explanation for that limit, which core no longer reports
+    (a Cardano send spends outputs holding native assets, so it was false).
+  - The string tables are synced from spectra-core, without that sentence and the
+    refusal of a Zcash shielded send from a wallet with a custom HMAC key.
+- Total: 1 .swift file changed (0 new), +0 −1 lines; resource files:
+  `resources/strings/` (3 changed); `make lint` and `make check-ui` passing;
+  tests passing in `make test-ios` 120 → 120 and `make test-mac` 115 → 115.
+
 ## Beta 279: Rename Keychain services and add Cardano dapp browser
 
 - **The Keychain services are under `com.precipite.spectra`**
