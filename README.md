@@ -1,41 +1,31 @@
 # Spectra for iOS and macOS
 
 Spectra is a prelaunch, multi-chain self-custodial crypto wallet focused on
-custody, payments, recovery and staking. It aims to be approachable for everyday
-use while exposing the network settings, diagnostics and logs advanced users need.
-
-## Product direction
-
-- Local-first, privacy-conscious software that keeps users in control of their
-  keys and wallet data.
-- Consistent send, receive, history and backup flows across chains.
-- Broad import and recovery support, including legacy wallet conventions and
-  watch-only wallets.
-- Configurable endpoints and providers, exportable diagnostics, and clear
-  transaction verification states.
-- Biometric protection, optional wallet passwords, customizable dashboards and
-  staking where chain support makes sense.
-
-Spectra does not aim to become a trading terminal or a swap-first product;
-custody and payments take priority over speculative features and purchase
-upsells.
+custody, payments, recovery and staking. This repository is its iOS and macOS
+app, built with SwiftUI and Liquid Glass. What the wallet is for, and what it
+deliberately is not, is in
+[spectra-core's README](https://github.com/Precipite-LLC/spectra-core#product-direction).
 
 ## Development
 
-This repository is the native SwiftUI app for iOS and macOS. The Rust wallet
-core it runs on is [spectra-core](https://github.com/Precipite-LLC/spectra-core), which
-the app links as a package built there. Core owns domain state and decisions;
-the app renders its results and forwards user intent.
+The Rust wallet core it runs on is
+[spectra-core](https://github.com/Precipite-LLC/spectra-core), which the app links as
+a package built there. Core owns domain state and decisions; the app renders
+its results and forwards user intent. The Android app is
+[spectra-android](https://github.com/Precipite-LLC/spectra-android).
 
 - [AGENTS.md](AGENTS.md): the rules for working in this repository, with
-  spectra-core's `AGENTS.md`, Rule 0 first. Read first.
+  [spectra-core's](https://github.com/Precipite-LLC/spectra-core/blob/main/AGENTS.md),
+  Rule 0 first. Read first.
+- [Architecture](docs/ARCHITECTURE.md): how the app's Swift is put together.
 - [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules, and
   what the Mac does differently.
 - [Swift bindings](docs/SWIFT-BINDINGS.md): the core package the app links,
   and how to build it.
 - [Open items](docs/OPEN-ITEMS.md): remaining app work. Core's are in
-  spectra-core's `docs/OPEN-ITEMS.md`.
+  [spectra-core's](https://github.com/Precipite-LLC/spectra-core/blob/main/docs/OPEN-ITEMS.md).
 - [Scripts](scripts/README.md): the tools behind the Makefile.
+- [Changelog](docs/CHANGELOG.md): what each commit changed, and why.
 
 ### Building
 

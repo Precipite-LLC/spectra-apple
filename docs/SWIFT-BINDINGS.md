@@ -2,7 +2,8 @@
 
 How the app links the Rust core and the Swift bindings to it, with **UniFFI
 0.31.2 and Swift 6**. What core exports, and the rules an export follows, are
-core's: spectra-core's `docs/FFI-BOUNDARY.md`.
+core's: spectra-core's
+[`docs/FFI-BOUNDARY.md`](https://github.com/Precipite-LLC/spectra-core/blob/main/docs/FFI-BOUNDARY.md).
 
 ## The core package
 

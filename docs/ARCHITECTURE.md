@@ -1,7 +1,8 @@
 # Architecture
 
 How the app's Swift is put together. What core owns and decides, and the
-boundary every front end keeps to, is spectra-core's `docs/ARCHITECTURE.md`; how
+boundary every front end keeps to, is spectra-core's
+[`docs/ARCHITECTURE.md`](https://github.com/Precipite-LLC/spectra-core/blob/main/docs/ARCHITECTURE.md); how
 the app links core is [SWIFT-BINDINGS.md](SWIFT-BINDINGS.md), and how a page
 looks is [IOS-UI.md](IOS-UI.md).
 
@@ -54,9 +55,9 @@ transaction by its ID, not by the current composer. A Live Activity reads its
 send by the stored ID and tells a missing record from a read failure: a
 failure keeps the activity for the next try, a missing record ends it.
 
-## Dapps
+## dApps
 
-A Cardano wallet's dapp browser holds a `WKWebView` and forwards; core
+A Cardano wallet's dApp browser holds a `WKWebView` and forwards; core
 decides. `DappBrowserSession` injects core's CIP-30 provider
 (`dappProviderScript()`) at document start into each page's main frame, and
 its `spectraCardano` handler, in the page's content world, hands each call

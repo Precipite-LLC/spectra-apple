@@ -1,6 +1,6 @@
 # iOS UI reference
 
-Spectra uses the current iOS design system: system typography, rich color and
+Spectra uses the current iOS design system: system typography, rich colour and
 Liquid Glass. Liquid Glass is how iOS looks, not a version-gated opt-in, so this
 document names no iOS version — the deployment target lives in the Xcode project.
 
@@ -12,7 +12,7 @@ the same views built for macOS, so every rule here holds there too;
 
 Apple describes Liquid Glass as a distinct functional layer for controls and navigation and advises against using it in the content layer. Spectra intentionally departs from that guidance by placing important body content on glass cards over `SpectraBackdrop`.
 
-That departure is deliberate, not an interpretation of Apple's recommendation. Keep the hierarchy legible, avoid stacking glass on glass, and limit custom glass effects when a standard system control already provides the correct behavior.
+That departure is deliberate, not an interpretation of Apple's recommendation. Keep the hierarchy legible, avoid stacking glass on glass, and limit custom glass effects when a standard system control already provides the correct behaviour.
 
 Official references:
 
@@ -157,7 +157,7 @@ Official references:
   failures, sends and destructive actions. `make check-ui` rejects a literal
   orange in a view; artwork with a fixed palette of its own ends the line with
   `design-tokens: artwork`.
-- **Artwork exception:** Decorative icon artwork may use custom fonts, color opacity, and glass effects.
+- **Artwork exception:** Decorative icon artwork may use custom fonts, colour opacity, and glass effects.
 - **Logo:** `SpectraMark` draws the app icon's five bars and `SpectraLogo` sets them on the icon's black tile. Their geometry and palette are those of spectra-core's `icons/appicon/`: change the two together.
 - **Coin and chain badges:** `CoinBadge` draws a coin or token on a disc, from the `crypto` asset group, and a chain, or a wallet by its chain, on a rounded square, from the `chain` group (`kind: .chain`), so a chain is never drawn like its native coin. A badge whose mark comes from a chain (`nativeChainBadge`, a `ChainEntry`) is a chain badge; one whose mark comes from a token or deployment is a coin badge. The square's corner is the app icon's, 0.225 of the side, continuous. Every badge draws a hairline inside its own disc or tile, `SpectraLayout.badgeEdge` (`.primary` at `0.08`) at `badgeEdgeWidth` (`0.5`pt), so a badge whose disc or tile is white or near-black keeps its edge on a light or a dark page; the artwork itself stays as its issuer draws it.
 
@@ -186,7 +186,7 @@ What else differs is the platform's, not the design's:
 - **Window:** one window, not a group — the app has one `AppState`. The tabs
   are its sidebar (`.sidebarAdaptable`), and ⌘, opens the settings tab.
 - **Width:** `spectraScreenPadding()` and `SpectraBottomActionBar` stop at
-  `SpectraLayout.pageMaxWidth` and center, so a wide window keeps its cards a
+  `SpectraLayout.pageMaxWidth` and centre, so a wide window keeps its cards a
   readable column.
 - **Forms and fields:** the root sets `.formStyle(.grouped)` and
   `.textFieldStyle(.plain)`, so a settings page is grouped rows and a field

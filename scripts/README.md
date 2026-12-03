@@ -8,8 +8,9 @@ make lint SPECTRA=<spectra-core>  # The source scans, which read core
 make check-ui                # UI design tokens
 ```
 
-Core's own tools are in spectra-core's `scripts/`, among them
-`build-apple-package.sh`, which builds the package the app links.
+Core's own tools are in spectra-core's
+[`scripts/`](https://github.com/Precipite-LLC/spectra-core/blob/main/scripts/README.md),
+among them `build-apple-package.sh`, which builds the package the app links.
 
 ## Code and resource checks
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 281: Rewrite README intro and tidy doc spelling
+
+- **The docs link spectra-core and spectra-android and read like theirs**
+  (`README.md`, `docs/ARCHITECTURE.md`, `docs/OPEN-ITEMS.md`,
+  `docs/SWIFT-BINDINGS.md`, `docs/IOS-UI.md`, `scripts/README.md`)
+  - `README.md` introduces the app in one paragraph and links spectra-core's
+    product direction (before: a copy of spectra-core's Product direction), and
+    links spectra-android, this repository's `docs/ARCHITECTURE.md` and its
+    CHANGELOG.
+  - spectra-core's `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/OPEN-ITEMS.md`,
+    `docs/FFI-BOUNDARY.md` and `scripts/` are links to them on GitHub (before:
+    names without links).
+  - `ARCHITECTURE.md` spells dApp as spectra-core's docs do.
+  - `IOS-UI.md` spells "colour", "behaviour" and "centre", as the rest of the
+    docs do.
+- Docs: `README.md` (intro, Development); `docs/ARCHITECTURE.md` (intro,
+  dApps); `docs/OPEN-ITEMS.md` (intro); `docs/SWIFT-BINDINGS.md` (intro);
+  `docs/IOS-UI.md` (intro, Product decision, Design baseline, macOS);
+  `scripts/README.md` (intro).
+- Total: No code changed.
+
 ## Beta 280: Remove false Cardano note from setup summary
 
 - **A Cardano wallet's setup summary no longer says that ADA beside native
