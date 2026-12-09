@@ -29,6 +29,25 @@ struct DappBrowserStateTests: IsolatedAppStateSuite {
         #expect(dappOrigin(scheme: "https", host: "app.example", port: 8443) == "https://app.example:8443")
     }
 
+    /// A page gets the provider core gives the wallet's network, posting to
+    /// the handler the browser registers, and a network that connects to no
+    /// dapps gets none.
+    @Test func theBrowserInjectsTheWalletNetworksProvider() throws {
+        #expect(dappProviderScript(chain: .ethereum) == nil)
+        for chain in [Chain.cardano, .bitcoin, .bitcoinTestnet4, .ethereum] {
+            let session = DappBrowserSession(
+                url: URL(string: "about:blank")!, walletId: "wallet", chain: chain, bridge: bridge)
+            let injected = session.webView.configuration.userContentController.userScripts.map(\.source)
+            session.close()
+            guard let provider = dappProviderScript(chain: chain) else {
+                #expect(injected.isEmpty, "\(chain.id)")
+                continue
+            }
+            #expect(injected == [provider], "\(chain.id)")
+            #expect(provider.contains("messageHandlers.\(DappBrowserSession.messageHandler)"), "\(chain.id)")
+        }
+    }
+
     @Test func connectingWaitsForTheUserAndClosingDeclinesTheRest() async throws {
         let wallet = try await importCardanoWallet()
         let state = DappBrowserState(walletId: wallet.id, bridge: bridge)

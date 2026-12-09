@@ -2,16 +2,32 @@ import SpectraCore
 import SwiftUI
 
 /// The addresses an account-discovery UTXO wallet has handed out and the
-/// coins they hold, as core reads them from the network. Read-only.
+/// coins they hold, as core reads them from the network: what holds each
+/// coin back from a send, and whether the user froze it. A coin can be
+/// frozen or thawed here, and on a network whose sends take coin options a
+/// coin still waiting to confirm can be sped up by a child transaction,
+/// which core builds as a send and this page signs and broadcasts through
+/// the same stages.
 struct WalletCoinsView: View {
     let store: AppState
     let wallet: WalletState
     @State private var coins: WalletCoins?
     @State private var error: String?
+    /// Why the last freeze or thaw failed.
+    @State private var actionError: String?
     @State private var isLoading = false
+    @State private var speedingUp: UnspentOutput?
+
+    /// Whether a coin waiting to confirm can be sped up from here: core
+    /// builds the child on a network whose sends take coin options, and
+    /// signing it needs the wallet's keys.
+    private var offersChildPaysForParent: Bool {
+        takesUtxoSendOptions(chain: wallet.chainId) && !wallet.signing.isWatchOnly
+    }
 
     var body: some View {
         List {
+            if let actionError { WalletToolErrorSection(message: actionError) }
             if let coins {
                 content(coins)
             } else if let error {
@@ -23,6 +39,9 @@ struct WalletCoinsView: View {
         .navigationTitle(WalletAction.coins.title).inlineNavigationTitle()
         .pageRefreshable { await load() }
         .task { await load() }
+        .pageSheet(item: $speedingUp, onDismiss: { Task { await load() } }) { output in
+            NavigationStack { ChildPaysForParentView(store: store, wallet: wallet, output: output) }
+        }
     }
 
     @ViewBuilder
@@ -69,10 +88,29 @@ struct WalletCoinsView: View {
                     }
                     Text(verbatim: output.outpoint).font(.caption2.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
-                    if !output.spendable {
-                        Label(AppLocalization.string("Maturing"), systemImage: "hourglass")
+                    if let hold = output.hold {
+                        Label(hold.title, systemImage: hold.systemImage)
                             .font(.caption).foregroundStyle(Color.spectraWarning)
+                        if case let .inscribed(inscriptions) = hold {
+                            ForEach(inscriptions, id: \.self) {
+                                Text(verbatim: $0).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                                    .lineLimit(1).truncationMode(.middle)
+                            }
+                        }
                     }
+                    if output.frozen {
+                        Label(AppLocalization.string("Frozen"), systemImage: "snowflake")
+                            .font(.caption).foregroundStyle(.tint)
+                    }
+                    HStack(spacing: SpectraLayout.Space.l) {
+                        Button(AppLocalization.string(output.frozen ? "Thaw Coin" : "Freeze Coin")) {
+                            Task { await setFrozen(output, !output.frozen) }
+                        }
+                        if output.confirmations == 0, offersChildPaysForParent {
+                            Button(AppLocalization.string("Speed Up With a Child Transaction")) { speedingUp = output }
+                        }
+                    }
+                    .font(.caption.weight(.semibold)).buttonStyle(.borderless)
                 }
             }
         } header: {
@@ -124,13 +162,100 @@ struct WalletCoinsView: View {
             self.error = userErrorMessage(error)
         }
     }
+
+    /// Core keeps which coins are frozen; the list is read again to show it.
+    private func setFrozen(_ output: UnspentOutput, _ frozen: Bool) async {
+        do {
+            try await store.bridge.ready().setCoinFrozen(
+                walletId: wallet.id, txid: output.txid, vout: output.vout, frozen: frozen)
+            actionError = nil
+        } catch {
+            actionError = userErrorMessage(error)
+        }
+        await load()
+    }
+}
+
+/// Speeding up the unconfirmed transaction that pays the wallet `output`:
+/// core builds a child spending it back to the wallet at a fee that lifts
+/// both to the rate given, and the stages sign and broadcast it.
+private struct ChildPaysForParentView: View {
+    let store: AppState
+    let wallet: WalletState
+    let output: UnspentOutput
+    @State private var feeRate = ""
+
+    var body: some View {
+        WalletOperationSheet(
+            store: store, wallet: wallet, title: AppLocalization.string("Speed Up With a Child Transaction"),
+            authenticationReason: AppLocalization.format("Authenticate to sign from %@", wallet.name),
+            submittedText: AppLocalization.format("Waiting for %@ to confirm this send.", wallet.chainName),
+            formIsComplete: !feeRate.trimmingCharacters(in: .whitespaces).isEmpty,
+            build: build
+        ) {
+            coin
+            Section {
+                TextField(AppLocalization.string("Fee Rate (sat/vB)"), text: $feeRate)
+                    .keyboardType(.decimalPad).monospacedDigit()
+            } footer: {
+                Text(AppLocalization.string("A child transaction spends this coin at a fee that lifts the transaction paying it to the rate given."))
+            }
+        } summary: { _ in
+            coin
+        }
+    }
+
+    private var coin: some View {
+        Section {
+            LabeledContent(AppLocalization.string("Coin")) {
+                Text(verbatim: output.outpoint).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+            }
+            LabeledContent(AppLocalization.string("Amount"),
+                           value: AmountPresentation.exactAmount(output.amount, symbol: wallet.chainId.coinSymbol))
+        }
+    }
+
+    private func build() async throws -> SendArtifact {
+        try await store.bridge.ready().buildBitcoinChildPaysForParent(
+            walletId: wallet.id, txid: output.txid, vout: output.vout,
+            feeRate: AmountPresentation.canonicalDecimalInput(feeRate))
+    }
+}
+
+extension UnspentOutput: @retroactive Identifiable {
+    public var id: String { outpoint }
 }
 
 extension UnspentOutput {
     var outpoint: String { "\(txid):\(vout)" }
+    /// Whether a send may be told to spend it: it has confirmed, nothing
+    /// holds it back and the user has not frozen it. Core refuses any other
+    /// coin a send names.
+    var isChoosable: Bool { confirmations > 0 && hold == nil && !frozen }
     var confirmationsText: String {
         confirmations == 0
             ? AppLocalization.string("Unconfirmed")
             : AppLocalization.format("%lld confirmations", count: Int(confirmations), Int(confirmations))
+    }
+}
+
+extension CoinHold {
+    /// What holds the coin back from a send, as the coins page says it.
+    var title: String {
+        switch self {
+        case .maturing: AppLocalization.string("Maturing")
+        case .inscribed: AppLocalization.string("Inscribed")
+        case .assets: AppLocalization.string("Carries Other Assets")
+        case .unlisted: AppLocalization.string("Not Listed by the Ordinals Indexer")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .maturing: "hourglass"
+        case .inscribed: "seal"
+        case .assets: "square.stack.3d.up"
+        case .unlisted: "questionmark.circle"
+        }
     }
 }

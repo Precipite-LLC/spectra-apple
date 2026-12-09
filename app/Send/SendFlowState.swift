@@ -18,14 +18,22 @@ final class SendFlowState {
     /// now. `AppState` supplies it; requests read it when they start and
     /// when they land.
     @ObservationIgnored var selectedHolding: @MainActor () -> AssetHolding? = { nil }
+    /// Chosen coins belong to the wallet they were chosen from, so another
+    /// wallet clears them.
     var walletId: String = "" {
-        didSet { if walletId != oldValue { recipientChanged() } }
+        didSet {
+            guard walletId != oldValue else { return }
+            utxoCoins = []
+            recipientChanged()
+        }
     }
-    /// A memo belongs to the network it was typed for, so another holding clears it.
+    /// A memo and a Bitcoin send's options belong to the network they were
+    /// typed for, so another holding clears them.
     var holdingKey: String = "" {
         didSet {
             guard holdingKey != oldValue else { return }
             clearMemo()
+            clearUtxoOptions()
             recipientChanged()
         }
     }
@@ -38,6 +46,14 @@ final class SendFlowState {
     /// The destination tag or memo for the recipient, where the network takes one.
     var memoKind: PaymentMemoKind? = nil
     var memoText: String = ""
+    /// A Bitcoin send's fee rate in sat/vB as typed; empty for the
+    /// network's current rate.
+    var utxoFeeRate: String = ""
+    /// The coins a Bitcoin send spends, all of them; empty lets the wallet
+    /// choose.
+    var utxoCoins: [CoinOutpoint] = []
+    /// The recipients a Bitcoin send pays after the first, in order.
+    var furtherRecipients: [SendPaymentDraft] = []
     /// What the last scanned code filled in, said for as long as the
     /// recipient is still the one it named.
     var scannedPayment: ScannedPayment?
@@ -169,6 +185,12 @@ final class SendFlowState {
         memoText = ""
     }
 
+    func clearUtxoOptions() {
+        utxoFeeRate = ""
+        utxoCoins = []
+        furtherRecipients = []
+    }
+
     func resetComposer() {
         recipientTask?.cancel()
         progressTask?.cancel()
@@ -177,6 +199,7 @@ final class SendFlowState {
         amount = ""
         address = ""
         clearMemo()
+        clearUtxoOptions()
         clearDestinationCheck()
         clearEvmOverrides()
         clearRecipientResolution()
@@ -187,6 +210,37 @@ final class SendFlowState {
     var paymentMemo: PaymentMemo? {
         guard let memoKind, !memoText.isEmpty else { return nil }
         return PaymentMemo(kind: memoKind, value: memoText)
+    }
+
+    /// Whether a send of `holding` takes a fee rate, chosen coins and
+    /// further recipients: core's answer for its network, and only for the
+    /// network's own coin.
+    static func takesUtxoOptions(_ holding: AssetHolding?) -> Bool {
+        guard let holding else { return false }
+        return holding.isNativeCoin && takesUtxoSendOptions(chain: holding.chainId)
+    }
+
+    /// The fee rate, coins and further recipients as core reads them, for a
+    /// send of `holding`; `nil` where its network or asset takes none. The
+    /// fee rate is the network's while the field is empty; every recipient
+    /// row goes as typed, for core to judge.
+    func utxoSendOptions(for holding: AssetHolding?) -> UtxoSendOptions? {
+        guard Self.takesUtxoOptions(holding) else { return nil }
+        let feeRate = AmountPresentation.canonicalDecimalInput(utxoFeeRate)
+        return UtxoSendOptions(
+            feeRate: feeRate.isEmpty ? nil : feeRate, coins: utxoCoins,
+            additionalPayments: furtherRecipients.map {
+                SendPayment(address: $0.address.trimmingCharacters(in: .whitespacesAndNewlines),
+                            amount: AmountPresentation.canonicalDecimalInput($0.amount))
+            })
+    }
+
+    /// Whether the send says more than the quote priced: a fee rate, chosen
+    /// coins or a further recipient, which only the built transaction's
+    /// review prices.
+    var utxoOptionsChangeTheQuote: Bool {
+        guard let options = utxoSendOptions(for: selectedHolding()) else { return false }
+        return options.feeRate != nil || !options.coins.isEmpty || !options.additionalPayments.isEmpty
     }
 
     /// Dismissing resets the composer; one that is not on screen is reset here.
@@ -388,4 +442,11 @@ struct SendRecipientProblem: Equatable {
         default: canRetry = false
         }
     }
+}
+
+/// One further recipient of a Bitcoin send, as typed.
+struct SendPaymentDraft: Identifiable, Equatable {
+    let id = UUID()
+    var address = ""
+    var amount = ""
 }

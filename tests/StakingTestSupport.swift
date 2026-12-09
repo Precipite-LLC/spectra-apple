@@ -11,7 +11,7 @@ enum StakingTestSupport {
     ) -> SendArtifact {
         SendArtifact(
             id: id, revision: 1, stage: stage, walletId: "wallet", chainId: chain,
-            sender: "owner", recipient: "validator", memo: nil, amount: "1.234567891", asset: chain.coinSymbol,
+            sender: "owner", recipient: "validator", memo: nil, amount: "1.234567891", additionalPayments: [], asset: chain.coinSymbol,
             symbol: chain.coinSymbol,
             staking: StakingRequest(
                 walletId: "wallet", chainId: chain, action: .stake,

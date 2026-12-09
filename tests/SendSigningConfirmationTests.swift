@@ -11,7 +11,7 @@ struct SendSigningConfirmationTests {
         SendArtifact(id: "send-action", revision: 1, stage: .prepared, walletId: "wallet", chainId: .ethereum,
             sender: "0x1111111111111111111111111111111111111111",
             recipient: "0x2222222222222222222222222222222222222222", memo: nil,
-            amount: "1.000000000000000001", asset: "token-contract", symbol: "USDC", staking: nil, operation: nil, createdAt: 0,
+            amount: "1.000000000000000001", additionalPayments: [], asset: "token-contract", symbol: "USDC", staking: nil, operation: nil, createdAt: 0,
             reviewDigest: "digest", review: SendArtifactReview(warnings: [], staking: nil, transferTerms: nil),
             preparedFields: [], signingPayloadHex: "02", signedPayload: nil,
             transactionHash: nil, attempts: [], selectedEndpoints: [])
@@ -44,6 +44,24 @@ struct SendSigningConfirmationTests {
         for warning in built.reviewWarningMessages { #expect(message.contains(warning)) }
         #expect(built.reviewWarningMessages.count == 3)
         #expect(message.contains("Hook111"))
+    }
+
+    /// Every recipient a Bitcoin send pays is in the prompt, each with what
+    /// it is paid, in core's order.
+    @Test func signingSummaryListsEveryFurtherRecipient() throws {
+        var built = artifact()
+        #expect(!sendSigningConfirmationMessage(artifact: built, amounts: amounts)
+            .contains(AppLocalization.string("Further Recipients")))
+        built.additionalPayments = [
+            SendPayment(address: "bc1qsecond", amount: "0.2"), SendPayment(address: "bc1qthird", amount: "0.03"),
+        ]
+        let message = sendSigningConfirmationMessage(artifact: built, amounts: amounts)
+        #expect(message.contains(AppLocalization.string("Further Recipients")))
+        let second = try #require(message.range(of: "bc1qsecond"))
+        let third = try #require(message.range(of: "bc1qthird"))
+        #expect(second.lowerBound < third.lowerBound)
+        #expect(message.contains(AmountPresentation.exactAmount("0.2", symbol: built.symbol)))
+        #expect(message.contains(AmountPresentation.exactAmount("0.03", symbol: built.symbol)))
     }
 
     @Test func signingSummaryStatesTheReviewedNetworkFeeAndItsBound() {

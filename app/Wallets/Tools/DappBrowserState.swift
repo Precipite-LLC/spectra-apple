@@ -24,10 +24,11 @@ struct DappPendingApproval: Identifiable {
     }
 }
 
-/// The dapp browser's side of CIP-30. Each call the page's main frame makes
-/// goes to core unread, with the origin WebKit reports for the frame; core's
-/// answer goes back to the page unread. What core wants approved waits here
-/// and is shown one at a time, in the order the page asked.
+/// The dapp browser's side of core's provider. Each call the page's main
+/// frame makes goes to core unread, with the origin WebKit reports for the
+/// frame; core's answer goes back to the page unread. What core wants
+/// approved waits here and is shown one at a time, in the order the page
+/// asked.
 @MainActor @Observable
 final class DappBrowserState {
     let walletId: String

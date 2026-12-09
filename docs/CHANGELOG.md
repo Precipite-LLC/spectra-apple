@@ -1,5 +1,98 @@
 # Changelog
 
+## Beta 282: Add Bitcoin fee-bump sheet and coin freezing
+
+- **A pending Bitcoin send is sped up or cancelled from a sheet of its own**
+  (`TransactionDetailView.swift`, `buildBitcoinReplacement`,
+  `SendPaymentsSection.swift`)
+  - Speed Up This Transaction and Cancel This Transaction, on a row core
+    gives a fee rate, open a sheet that shows the rate the send pays now and
+    asks a new one; core builds the replacement, and the sheet shows what it
+    pays, then signs and broadcasts it through the stages (an EVM send's
+    buttons still open the composer on core's replacement draft).
+  - The caption about the composer's nonce and fee defaults shows only where
+    the composer opens.
+- **The coins page says what holds each coin back, and freezes, thaws and
+  speeds up coins** (`WalletCoinsView.swift`, `setCoinFrozen`,
+  `buildBitcoinChildPaysForParent`)
+  - Each coin shows core's hold, Maturing, Inscribed with its inscription
+    ids, Carries Other Assets or Not Listed by the Ordinals Indexer, and
+    Frozen (before: Maturing for every coin a send could not spend).
+  - Freeze Coin and Thaw Coin set the coin in core and read the list again.
+  - Where `takesUtxoSendOptions(chain:)` holds, a wallet that signs offers
+    Speed Up With a Child Transaction on an unconfirmed coin: a sheet asks
+    the fee rate, and core's child goes through the stages.
+- **A Bitcoin send takes a fee rate, chosen coins and further recipients**
+  (`SendUtxoOptionsView.swift`, `SendCoinChoicePage.swift`,
+  `SendFlowState.swift`, `SendReviewInput.utxo`)
+  - The review's fee and advanced settings add Fee Rate (sat/vB), empty for
+    the network's rate, Choose Coins and Further Recipients where
+    `takesUtxoSendOptions(chain:)` holds and the asset is the network's
+    coin; the build sends them as `UtxoSendOptions`, and every other send
+    sends none.
+  - Choose Coins lists the wallet's confirmed coins with no hold that are
+    not frozen; none chosen lets the wallet choose.
+  - Chosen coins are cleared with another wallet, and all three with another
+    holding or a closed composer.
+  - With any of them set, the fee and total before the build read "Set when
+    the transaction is built" (the quote prices the network's rate, the
+    wallet's own choice of coins and one recipient).
+  - The staged review and the signing prompt list each further recipient
+    and what it is paid (`FurtherRecipientRows`).
+- **A Bitcoin wallet's inscriptions are NFTs** (`WalletNftsView.swift`):
+  `NftStandard.ordinals` is labelled Ordinals, its number shows as
+  `#<number>` and its id as Inscription ID.
+- **The dApp browser serves the wallet's network, and signs a Bitcoin
+  page's PSBTs and messages** (`DappBrowserView.swift`,
+  `DappApprovalView.swift`, `WalletDappsView.swift`)
+  - A page gets core's provider for the wallet's network
+    (`dappProviderScript(chain:)`), and none on a network that connects to
+    no dApps; it posts to the `spectraDapp` handler (before: Cardano's
+    provider on every page, posting to `spectraCardano`).
+  - A PSBT's sheet, titled Sign Transaction, shows the site, how much the
+    wallet's coin changes, the network fee, each output paying others (its
+    address, Runestone, Data with its hex, or Script Without an Address) with
+    its amount, how many of its inputs it signs, a warning where others may
+    add inputs, whether it broadcasts or only finalizes, and its transaction
+    ID.
+  - A message's sheet, titled Sign Message, shows the site, the address and
+    the message.
+- **The watched-account key field fits a single-key output descriptor where
+  core takes one** (`SetupView.swift`)
+  - The field wraps over up to six lines on every network (before: one).
+  - On a network whose watch import lists `accountDescriptor`, core's note
+    for each format shows under it.
+- **History words the new kinds and failure** (`CoreModels.swift`):
+  `cancelSend` is "Cancel %@ Send", `speedUp` "Speed Up %@", and `replaced`
+  "Replaced by transaction %@, which pays a higher fee."
+- **The carried-native review warning is core's new sentence**
+  (`DisplayFormatting.swift`): "The token goes with %@ %@, which the
+  recipient keeps." (before: "…, the least its output can hold; the
+  recipient keeps it.").
+- **String tables synced from spectra-core** (`resources/strings/`), with the
+  sentences above, the Ordinals endpoint capability, the single-key
+  descriptor's format note and refusal, the rune identifier prompt and the
+  rune send's fee note, and core's refusals of an inscription send, a PSBT's
+  inputs, a replacement's fee rate and an output type a wallet does not pay;
+  the NFT refusal names Bitcoin, and the reserved-input refusal is in core's
+  new words.
+- Tests: 6 new
+  - Bitcoin send options 4: options sent for a token, another network or no
+    holding; a typed rate, coin or recipient changed or dropped on the way to
+    core; options outliving the wallet, holding or composer they belong to; or
+    an unconfirmed, held or frozen coin offered to choose.
+  - signing confirmation 1: a further recipient, or its amount, missing from
+    the signing prompt, or out of core's order.
+  - dapp browser 1: a page given a provider other than its wallet network's,
+    or one posting to a handler the browser does not register.
+  - dapp render, updated: the PSBT or message sheet failing to draw, or
+    answering the page while it draws.
+- Docs: `docs/ARCHITECTURE.md` (dApps); `docs/IOS-UI.md` (Dapps).
+- Total: 26 .swift files changed (4 new), +804 −55 lines; resource files:
+  `resources/strings/` (3 changed); `make lint` and `make check-ui` passing;
+  tests passing in `make test-ios` 120 → 126; `make test-mac` stopped before
+  its tests (no provisioning profile for `com.precipite.spectra` on the development machine), and an unsigned macOS `build-for-testing` succeeded.
+
 ## Beta 281: Rewrite README intro and tidy doc spelling
 
 - **The docs link spectra-core and spectra-android and read like theirs**

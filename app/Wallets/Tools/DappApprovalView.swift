@@ -2,10 +2,11 @@ import SpectraCore
 import SwiftUI
 
 /// What a dapp asks this wallet to approve, as core reviews it: connecting
-/// the site, signing a transaction or signing data. A signature first asks
-/// the device owner, as a send does, and takes the wallet's password where it
-/// signs with one. Declining, or dismissing the sheet, tells the page the user
-/// declined; once core refuses an approval, declining is all that is left.
+/// the site, or signing a transaction, data, a PSBT or a message. A signature
+/// first asks the device owner, as a send does, and takes the wallet's
+/// password where it signs with one. Declining, or dismissing the sheet,
+/// tells the page the user declined; once core refuses an approval,
+/// declining is all that is left.
 struct DappApprovalView: View {
     let store: AppState
     let wallet: WalletState
@@ -38,6 +39,10 @@ struct DappApprovalView: View {
                 transaction(review)
             case .signData(let review):
                 data(review)
+            case .signPsbt(let review):
+                psbt(review)
+            case .signMessage(let review):
+                message(review)
             }
             if needsPassword && !isRefused {
                 Section {
@@ -71,8 +76,9 @@ struct DappApprovalView: View {
     private var title: String {
         switch pending.approval.request {
         case .connect: ""
-        case .signTransaction: AppLocalization.string("Sign Transaction")
+        case .signTransaction, .signPsbt: AppLocalization.string("Sign Transaction")
         case .signData: AppLocalization.string("Sign Data")
+        case .signMessage: AppLocalization.string("Sign Message")
         }
     }
 
@@ -176,6 +182,65 @@ struct DappApprovalView: View {
                 Label(AppLocalization.string("The stake key signs it."), systemImage: "key")
             }
         }
+    }
+
+    @ViewBuilder
+    private func psbt(_ review: DappPsbtReview) -> some View {
+        Section {
+            site
+            LabeledContent(AppLocalization.string("Wallet Change"), value: amount(review.coinChange, coin))
+            LabeledContent(AppLocalization.string("Network Fee"), value: amount(review.fee, coin))
+        }
+        if !review.outputs.isEmpty {
+            Section(AppLocalization.string("Sent To")) {
+                ForEach(Array(review.outputs.enumerated()), id: \.offset) { _, output in
+                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
+                        if let to = output.address {
+                            address(to)
+                        } else if output.runestone {
+                            Text(AppLocalization.string("Runestone"))
+                        } else if let data = output.data {
+                            Text(AppLocalization.string("Data"))
+                            Text(verbatim: breakableAnywhere(data)).font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(AppLocalization.string("Script Without an Address"))
+                        }
+                        Text(amount(output.amount, coin)).font(.subheadline.weight(.semibold))
+                    }
+                }
+            }
+        }
+        Section {
+            let inputs = Int(review.signedInputs) + Int(review.unsignedInputs)
+            Text(AppLocalization.format(
+                "Signs %1$lld of %2$lld inputs.", count: inputs, Int(review.signedInputs), inputs))
+            if review.anyoneCanPay {
+                Label(AppLocalization.string("Others may add inputs to this transaction."),
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.spectraWarning)
+            }
+            if review.broadcasts {
+                Text(AppLocalization.string("Broadcasts the transaction once signed."))
+            } else if review.finalizes {
+                Text(AppLocalization.string("Finalizes the inputs it signs."))
+            }
+        }
+        Section(AppLocalization.string("Transaction ID")) {
+            CopyButton(value: review.transactionId, padded: false) {
+                Text(verbatim: breakableAnywhere(review.transactionId)).font(.footnote.monospaced())
+                    .foregroundStyle(Color.primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func message(_ review: DappMessageReview) -> some View {
+        Section {
+            site
+            LabeledContent(AppLocalization.string("Address")) { address(review.address) }
+        }
+        Section(AppLocalization.string("Message")) { Text(verbatim: review.message) }
     }
 
     private func address(_ address: String) -> some View {

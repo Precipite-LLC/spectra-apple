@@ -69,7 +69,7 @@ extension SendArtifact {
                     AmountPresentation.localizedDecimal(received), symbol)
             case .carriesNative(let amount):
                 AppLocalization.format(
-                    "The token goes with %@ %@, the least its output can hold; the recipient keeps it.",
+                    "The token goes with %@ %@, which the recipient keeps.",
                     AmountPresentation.localizedDecimal(amount), chainId.coinSymbol)
             case .registersRecipient(let deposit):
                 AppLocalization.format(

@@ -167,9 +167,20 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                     if draft.method == .watchAccountXpub {
                         Text(AppLocalization.string("Account Public Key")).font(.headline).foregroundStyle(Color.primary)
-                        TextField(chain.accountKeyPrefixes.map { "\($0)…" }.joined(separator: " / "), text: $draft.accountXpubInput).textInputAutocapitalization(.never)
+                        TextField(
+                            chain.accountKeyPrefixes.map { "\($0)…" }.joined(separator: " / "),
+                            text: $draft.accountXpubInput, axis: .vertical
+                        ).lineLimit(1...6).textInputAutocapitalization(.never)
                             .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
                             .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
+                        // A network whose accounts are descriptors also
+                        // watches one key's output descriptor.
+                        let formats = walletSetupDescriptor(chain: chain).options
+                            .first { $0.method == .watchAccountXpub }?.formats ?? []
+                        if formats.contains(where: { $0.format == .accountDescriptor }) {
+                            Text(formats.map { AppLocalization.string($0.note) }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     } else if draft.method == .watchMultisig {
                         Text(AppLocalization.string("Multisig Policy")).font(.headline).foregroundStyle(Color.primary)
                         TextField(

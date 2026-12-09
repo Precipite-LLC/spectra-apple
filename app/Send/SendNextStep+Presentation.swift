@@ -37,9 +37,14 @@ func sendSigningConfirmationMessage(
     if let fee = artifact.review.networkFee {
         lines.append(AppLocalization.format("Network Fee: %@", amounts.reviewedNetworkFee(fee, chain: artifact.chainId)))
     }
+    lines += [AppLocalization.string("Recipient"), artifact.recipient]
+    if !artifact.additionalPayments.isEmpty {
+        lines.append(AppLocalization.string("Further Recipients"))
+        lines += artifact.additionalPayments.map {
+            "\(AmountPresentation.exactAmount($0.amount, symbol: artifact.symbol)) · \($0.address)"
+        }
+    }
     lines += [
-        AppLocalization.string("Recipient"),
-        artifact.recipient,
         "",
         AppLocalization.string("Signing authorizes this transaction. You will choose nodes and broadcast it separately.")
     ]

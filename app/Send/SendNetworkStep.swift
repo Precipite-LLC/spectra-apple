@@ -85,6 +85,10 @@ struct SendNetworkStep: View {
                 simpleFeeContent(selectedCoin: selectedCoin, chain: chain)
             }
             sendPreviewDetailsContent(for: selectedCoin)
+            if SendFlowState.takesUtxoOptions(selectedCoin) {
+                Divider().opacity(SpectraLayout.dividerOpacity).padding(.vertical, SpectraLayout.Space.s)
+                SendUtxoOptionsView(store: store, coin: selectedCoin)
+            }
         }
     }
 

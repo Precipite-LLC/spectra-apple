@@ -13,7 +13,8 @@ extension SendFlowState {
         let overrides = nonce == nil && fees == nil ? nil : EvmSendOverridesInput(
             nonce: nonce, customFees: fees, gasLimit: nil, calldataHex: nil, accessListJson: nil)
         return SendReviewInput(walletId: walletId, holdingKey: holdingKey,
-            amount: amountInput, destination: address, overrides: overrides, memo: paymentMemo)
+            amount: amountInput, destination: address, overrides: overrides, memo: paymentMemo,
+            utxo: utxoSendOptions(for: selectedHolding()))
     }
 
     func build() async {

@@ -18,6 +18,8 @@ struct TransactionDetailView: View {
     @State private var endpoints: TransactionEndpoints?
     /// A Monero send's payment proof, from core; `nil` for anything else.
     @State private var paymentProof: MoneroPaymentProof?
+    /// The pending Bitcoin send being sped up or cancelled, in its sheet.
+    @State private var bitcoinReplacement: BitcoinReplacementRequest?
     init(store: AppState, transaction: TransactionRecord) {
         self.store = store
         self.transaction = transaction
@@ -40,6 +42,11 @@ struct TransactionDetailView: View {
             .clearNavigationBar()
             .task(id: refreshKey) { await rebuildDisplayedTransactionState() }
             .task(id: transaction.id) { await loadPaymentProof() }
+            .pageSheet(item: $bitcoinReplacement) { request in
+                if let wallet = store.wallet(for: request.pending.walletId) {
+                    NavigationStack { BitcoinReplacementView(store: store, wallet: wallet, request: request) }
+                }
+            }
     }
     /// Only a Monero payment this device signed has a proof; core answers
     /// `nil` for every other transaction.
@@ -93,7 +100,7 @@ struct TransactionDetailView: View {
                         VStack(spacing: SpectraLayout.Space.s) {
                             if let replaceable, replaceable.canSpeedUp {
                                 actionButton(AppLocalization.string("Speed Up This Transaction"), systemImage: "hare", prominent: true) {
-                                    await store.openReplacementComposer(for: tx.id, cancel: false)
+                                    await replace(replaceable, cancel: false)
                                 }
                             }
                             if canRecheck {
@@ -106,14 +113,15 @@ struct TransactionDetailView: View {
                                     await store.rebroadcastSignedTransaction(for: tx.id)
                                 }
                             }
-                            if replaceable != nil {
+                            if let replaceable {
                                 actionButton(AppLocalization.string("Cancel This Transaction"), systemImage: "xmark.circle", destructive: true) {
-                                    await store.openReplacementComposer(for: tx.id, cancel: true)
+                                    await replace(replaceable, cancel: true)
                                 }
                             }
                         }
                     }
-                    if let replaceable {
+                    // A Bitcoin send's sheet says what its replacement does.
+                    if let replaceable, replaceable.feeRate == nil {
                         Text(
                             AppLocalization.string(
                                 replaceable.canSpeedUp
@@ -128,6 +136,15 @@ struct TransactionDetailView: View {
                 }
             }
         }
+    }
+    /// A Bitcoin send is replaced from its own sheet, at a fee rate asked
+    /// there; any other opens the composer on core's replacement draft.
+    private func replace(_ pending: ReplaceableSend, cancel: Bool) async -> String? {
+        guard pending.feeRate != nil else {
+            return await store.openReplacementComposer(for: pending.transactionId, cancel: cancel)
+        }
+        bitcoinReplacement = BitcoinReplacementRequest(pending: pending, cancel: cancel)
+        return nil
     }
     @ViewBuilder
     private func actionButton(
@@ -492,5 +509,51 @@ private struct TransactionAddressRow: View {
                     .lineLimit(1).truncationMode(.middle)
             }
         }
+    }
+}
+
+/// A pending Bitcoin send to replace, and whether the replacement cancels it.
+struct BitcoinReplacementRequest: Identifiable {
+    let pending: ReplaceableSend
+    let cancel: Bool
+    var id: String { "\(pending.transactionId):\(cancel)" }
+}
+
+/// Speeding up or cancelling a pending Bitcoin send: the rate it pays now,
+/// the rate its replacement pays, then the replacement core builds, signed
+/// and broadcast through the stages. Core refuses a rate too low to replace.
+private struct BitcoinReplacementView: View {
+    let store: AppState
+    let wallet: WalletState
+    let request: BitcoinReplacementRequest
+    @State private var feeRate = ""
+
+    var body: some View {
+        WalletOperationSheet(
+            store: store, wallet: wallet,
+            title: AppLocalization.string(request.cancel ? "Cancel This Transaction" : "Speed Up This Transaction"),
+            authenticationReason: AppLocalization.format("Authenticate to sign from %@", wallet.name),
+            submittedText: AppLocalization.format("Waiting for %@ to confirm this send.", wallet.chainName),
+            formIsComplete: !feeRate.trimmingCharacters(in: .whitespaces).isEmpty,
+            build: build
+        ) {
+            Section {
+                if let rate = request.pending.feeRate {
+                    Text(AppLocalization.format("Pays %@ sat/vB now.", AmountPresentation.localizedDecimal(rate)))
+                }
+                TextField(AppLocalization.string("New Fee Rate (sat/vB)"), text: $feeRate)
+                    .keyboardType(.decimalPad).monospacedDigit()
+            } footer: {
+                Text(AppLocalization.string("A speed-up pays the same recipients at a higher fee rate. A cancel pays everything this send spent back to this wallet."))
+            }
+        } summary: { artifact in
+            if let artifact { SendPaymentsSection(artifact: artifact) }
+        }
+    }
+
+    private func build() async throws -> SendArtifact {
+        try await store.bridge.ready().buildBitcoinReplacement(
+            transactionId: request.pending.transactionId,
+            feeRate: AmountPresentation.canonicalDecimalInput(feeRate), cancel: request.cancel)
     }
 }

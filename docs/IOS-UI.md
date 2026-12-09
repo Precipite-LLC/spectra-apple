@@ -84,15 +84,16 @@ Official references:
   one, takes no capitalization, correction or other keyboard aid, and is
   forgotten when the page goes. The action waits for it, and a confirmation
   that follows only asks whether to go on.
-- **Dapps:** a Cardano wallet's Dapps page is a `Form`: an address field
+- **Dapps:** a wallet's Dapps page is a `Form`: an address field
   with Open, which refuses anything but an https page under the field, and
   the sites core has connected, each opened again or disconnected. A site
   opens in `DappBrowserView` over the whole page (`fullPageCover`): the web
   view, the page's host as the title, Done at `.cancellationAction`, and
   Back, Forward and Reload as icons at `.barTrailing`. What a site asks the
-  wallet to approve — connecting, signing a transaction, signing data — is a
-  `.pageSheet` over the browser showing core's review, one request at a time
-  in the order the site asked, with Decline at `.cancellationAction` and
+  wallet to approve — connecting, or signing a transaction, data, a PSBT or
+  a message — is a `.pageSheet` over the browser showing core's review, one
+  request at a time in the order the site asked, with Decline at
+  `.cancellationAction` and
   Connect or Sign at `.confirmationAction`. The connection's question heads
   its sheet, since the bar has no room for it beside both buttons on a
   phone. Dismissing a sheet declines, and so does closing the browser for

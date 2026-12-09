@@ -3,9 +3,10 @@ import SwiftUI
 
 /// The NFTs a wallet holds, as core reads them: an EVM wallet's ERC-721 and
 /// ERC-1155 tokens from its network's Blockscout inventory, a Cardano
-/// wallet's CIP-25 and CIP-68 assets from their metadata. Sending one, core
-/// checks the standard and the wallet's holding and builds the transfer as a
-/// send, which this page signs and broadcasts through the same stages. Token
+/// wallet's CIP-25 and CIP-68 assets from their metadata, a Bitcoin wallet's
+/// Ordinals inscriptions from the Ordinals indexer. Sending one, core checks
+/// the standard and the wallet's holding and builds the transfer as a send,
+/// which this page signs and broadcasts through the same stages. Token
 /// images are not loaded: a token's metadata can point at any host, and
 /// fetching from it tells that host who looked.
 struct WalletNftsView: View {
@@ -52,7 +53,7 @@ struct WalletNftsView: View {
                     Text(verbatim: "×\(nft.quantity)").font(.subheadline).monospacedDigit().lineLimit(1)
                 }
             }
-            Text(verbatim: nft.standard.isEvm ? "#\(nft.tokenId)" : nft.tokenId)
+            Text(verbatim: nft.standard.numbersTokens ? "#\(nft.tokenId)" : nft.tokenId)
                 .font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption2.monospaced())
@@ -92,16 +93,37 @@ extension NftStandard {
         case .erc1155: "ERC-1155"
         case .cip25: "CIP-25"
         case .cip68: "CIP-68"
+        case .ordinals: "Ordinals"
         }
     }
 
     /// An EVM collection's: a contract and a token id, rather than a Cardano
     /// policy and asset name.
     var isEvm: Bool { self == .erc721 || self == .erc1155 }
+
+    /// Whether a token is known by a number, shown as `#<number>`: an EVM
+    /// token id, an inscription's number. A Cardano asset name is not one.
+    var numbersTokens: Bool {
+        switch self {
+        case .erc721, .erc1155, .ordinals: true
+        case .cip25, .cip68: false
+        }
+    }
+
+    /// What the token's `contract` is called: an EVM contract, a Cardano
+    /// policy, an inscription's id.
+    var contractTitle: String {
+        switch self {
+        case .erc721, .erc1155: AppLocalization.string("Contract")
+        case .cip25, .cip68: AppLocalization.string("Policy ID")
+        case .ordinals: AppLocalization.string("Inscription ID")
+        }
+    }
 }
 
-/// Sending one NFT: the recipient, and how many of an ERC-1155 token; then
-/// the transaction core builds, signed and broadcast through the stages.
+/// Sending one NFT: the recipient, and how many of an ERC-1155 token (one
+/// of anything else, an inscription included); then the transaction core
+/// builds, signed and broadcast through the stages.
 private struct SendNftView: View {
     let store: AppState
     let wallet: WalletState
@@ -156,11 +178,11 @@ private struct SendNftView: View {
     private var token: some View {
         Section {
             LabeledContent(AppLocalization.string("Token"), value: nft.title)
-            LabeledContent(AppLocalization.string(nft.standard.isEvm ? "Token ID" : "Asset Name")) {
+            LabeledContent(AppLocalization.string(nft.standard.numbersTokens ? "Token ID" : "Asset Name")) {
                 Text(verbatim: nft.tokenId).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
             }
             LabeledContent(AppLocalization.string("Standard"), value: nft.standard.label)
-            LabeledContent(AppLocalization.string(nft.standard.isEvm ? "Contract" : "Policy ID")) {
+            LabeledContent(nft.standard.contractTitle) {
                 Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }

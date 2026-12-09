@@ -11,7 +11,10 @@ import Testing
 @Suite(.isolatedAppState, .serialized)
 struct DappRenderTests: IsolatedAppStateSuite {
     enum Page: String, CaseIterable {
-        case dapps, browser, connect, signTransaction, signData
+        case dapps, browser, connect, signTransaction, signData, signPsbt, signMessage
+
+        /// A PSBT and a message are a Bitcoin page's; the rest a Cardano one's.
+        var chain: Chain { [.signPsbt, .signMessage].contains(self) ? .bitcoin : .cardano }
 
         /// A Mac draws the browser's bar in the window's toolbar and its page
         /// in WebKit's own process, neither of which a window's content view
@@ -29,7 +32,8 @@ struct DappRenderTests: IsolatedAppStateSuite {
     func pageRenders(page: Page) async throws {
         let store = makeState()
         let wallet = WalletState(
-            name: "Cardano", chainId: .cardano, address: Self.address, signing: .seedPhrase(passwordProtected: true))
+            name: "Dapps", chainId: page.chain, address: page.chain == .bitcoin ? Self.bitcoinAddress : Self.address,
+            signing: .seedPhrase(passwordProtected: true))
         let state = DappBrowserState(walletId: wallet.id, bridge: bridge)
         let replies = Replies()
         let approval = { (request: DappApprovalRequest) in
@@ -44,7 +48,8 @@ struct DappRenderTests: IsolatedAppStateSuite {
         case .browser:
             AnyView(DappBrowserView(
                 store: store, wallet: wallet,
-                session: DappBrowserSession(url: URL(string: "about:blank")!, walletId: wallet.id, bridge: bridge)))
+                session: DappBrowserSession(
+                    url: URL(string: "about:blank")!, walletId: wallet.id, chain: wallet.chainId, bridge: bridge)))
         case .connect:
             AnyView(NavigationStack {
                 DappApprovalView(store: store, wallet: wallet, state: state, pending: approval(.connect))
@@ -61,6 +66,19 @@ struct DappRenderTests: IsolatedAppStateSuite {
                     store: store, wallet: wallet, state: state,
                     pending: approval(.signData(review: DappDataReview(
                         address: Self.address, stakeKey: true, text: nil, hex: "48656c6c6f"))))
+            })
+        case .signPsbt:
+            AnyView(NavigationStack {
+                DappApprovalView(
+                    store: store, wallet: wallet, state: state, pending: approval(.signPsbt(review: Self.psbt)))
+            })
+        case .signMessage:
+            AnyView(NavigationStack {
+                DappApprovalView(
+                    store: store, wallet: wallet, state: state,
+                    pending: approval(.signMessage(review: DappMessageReview(
+                        address: Self.bitcoinAddress, message: "Sign in to app.example\nNonce: 42",
+                        scheme: .bip322))))
             })
         }
         let window = try RenderWindow()
@@ -80,6 +98,23 @@ struct DappRenderTests: IsolatedAppStateSuite {
 
     private static let address =
         "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x"
+
+    private static let bitcoinAddress = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+
+    /// Every kind of output a PSBT pays: an address, a runestone, other
+    /// data and a script no address names.
+    private static let psbt = DappPsbtReview(
+        transactionId: "8d0f4e3c1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5",
+        coinChange: "-0.00123456", fee: "0.00002100",
+        outputs: [
+            DappPaymentReview(
+                address: "bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297", amount: "0.001",
+                data: nil, runestone: false),
+            DappPaymentReview(address: nil, amount: "0", data: "00c0a2331e010a", runestone: true),
+            DappPaymentReview(address: nil, amount: "0", data: "68656c6c6f", runestone: false),
+            DappPaymentReview(address: nil, amount: "0.00000546", data: nil, runestone: false),
+        ],
+        signedInputs: 2, unsignedInputs: 1, anyoneCanPay: true, finalizes: true, broadcasts: true)
 
     private static let token = DappAssetAmount(
         policyId: "f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a", assetName: "48554e54", name: "HUNT",

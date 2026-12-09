@@ -23,7 +23,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
             walletId: "fixture", chainId: Chain.ethereumSepolia,
             sender: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
             recipient: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", memo: nil,
-            amount: "0.25", asset: "ETH", symbol: "ETH", staking: nil, operation: nil, createdAt: 0, reviewDigest: "reviewed-content",
+            amount: "0.25", additionalPayments: [], asset: "ETH", symbol: "ETH", staking: nil, operation: nil, createdAt: 0, reviewDigest: "reviewed-content",
             review: SendArtifactReview(
                 warnings: [.risk(warning: .newAddress), .ownAddress], staking: nil, transferTerms: nil,
                 networkFee: NetworkFee(amount: "0.000021", bound: .estimate, value: nil)),
@@ -75,7 +75,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
         let artifact = SendArtifact(id: "tool-fixture", revision: 1, stage: .signed,
             walletId: "fixture", chainId: Chain.ethereumSepolia, sender: sender,
             recipient: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", memo: nil,
-            amount: "0", asset: "ETH", symbol: "ETH", staking: nil, operation: nil, createdAt: 0,
+            amount: "0", additionalPayments: [], asset: "ETH", symbol: "ETH", staking: nil, operation: nil, createdAt: 0,
             reviewDigest: "reviewed-content",
             review: SendArtifactReview(warnings: [], staking: nil, transferTerms: nil,
                 networkFee: NetworkFee(amount: "0.000021", bound: .estimate, value: nil)),
@@ -134,7 +134,7 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
     private func artifact(on chain: Chain, symbol: String, warnings: [ReviewWarning]) -> SendArtifact {
         SendArtifact(id: "terms-fixture", revision: 0, stage: .prepared,
             walletId: "fixture", chainId: chain, sender: "sender", recipient: "recipient", memo: nil,
-            amount: "1", asset: "token", symbol: symbol,
+            amount: "1", additionalPayments: [], asset: "token", symbol: symbol,
             staking: nil, operation: nil, createdAt: 0, reviewDigest: "reviewed-content",
             review: SendArtifactReview(warnings: warnings, staking: nil, transferTerms: nil),
             preparedFields: [], signingPayloadHex: "", signedPayload: nil, transactionHash: nil,

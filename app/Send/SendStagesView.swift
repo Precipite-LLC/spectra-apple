@@ -27,6 +27,12 @@ struct SendStagesView: View {
                     suggestedContactName: displayedTransaction.map { _ in
                         AppLocalization.format("%@ Recipient", artifact.symbol)
                     })
+                if !artifact.additionalPayments.isEmpty {
+                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    sendComposerSectionLabel(AppLocalization.string("Further Recipients"))
+                    FurtherRecipientRows(
+                        payments: artifact.additionalPayments, chain: artifact.chainId, symbol: artifact.symbol)
+                }
                 // What the quote the send was built from estimated, as the
                 // review put it. A receipt states the fee paid instead.
                 if !hasFinalHistoryStatus, let fee = artifact.review.networkFee {

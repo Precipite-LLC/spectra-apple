@@ -57,12 +57,14 @@ failure keeps the activity for the next try, a missing record ends it.
 
 ## dApps
 
-A Cardano wallet's dApp browser holds a `WKWebView` and forwards; core
-decides. `DappBrowserSession` injects core's CIP-30 provider
-(`dappProviderScript()`) at document start into each page's main frame, and
-its `spectraCardano` handler, in the page's content world, hands each call
-to `DappBrowserState` unread with the origin WebKit reports for the sending
-frame — never one the page states or the address bar shows. A call from any
+A wallet's dApp browser holds a `WKWebView` and forwards; core decides.
+`DappBrowserSession` injects core's provider for the wallet's network
+(`dappProviderScript(chain:)`: CIP-30's on Cardano, Sats Connect's and
+Babylon's on Bitcoin, none for a network that connects to no dApps) at
+document start into each page's main frame, and its `spectraDapp` handler,
+in the page's content world, hands each call to `DappBrowserState` unread
+with the origin WebKit reports for the sending frame — never one the page
+states or the address bar shows. A call from any
 other frame is refused. `DappBrowserState` passes it to `dappRequest` and
 answers the page with core's JSON unread, a refusal included; what core wants approved waits
 there, one request on screen at a time in the order the page asked, until the

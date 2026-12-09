@@ -160,6 +160,8 @@ extension TransactionRecord: @retroactive Identifiable {
         case .trustAsset: return AppLocalization.string("Trust Asset")
         case .removeTrustLine: return AppLocalization.string("Remove Trust Line")
         case .shield: return AppLocalization.format("Shield %@", symbol)
+        case .cancelSend: return AppLocalization.format("Cancel %@ Send", symbol)
+        case .speedUp: return AppLocalization.format("Speed Up %@", symbol)
         }
     }
     /// Name the network and wallet, prefixing the asset name for token transfers.
@@ -248,6 +250,8 @@ extension TransactionRecord: @retroactive Identifiable {
             return AppLocalization.string("Submission outcome unknown; check network status before sending again.")
         case .rebroadcastOutcomeUnknown:
             return AppLocalization.string("Rebroadcast outcome unknown; check network status before retrying.")
+        case .replaced(let transactionHash):
+            return AppLocalization.format("Replaced by transaction %@, which pays a higher fee.", transactionHash)
         case .reported(let message):
             return message
         }

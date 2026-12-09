@@ -51,11 +51,14 @@ struct DappBrowserView: View {
     }
 }
 
-/// One visit to the dapp browser: its web view, with core's CIP-30 provider
-/// in each page's main frame, and the state behind its approvals. Made once,
-/// when a site is opened, and closed with the browser.
+/// One visit to the dapp browser: its web view, with core's provider for the
+/// wallet's network in each page's main frame, and the state behind its
+/// approvals. Made once, when a site is opened, and closed with the browser.
 @MainActor @Observable
 final class DappBrowserSession: Identifiable {
+    /// The message handler core's provider scripts post each call to.
+    static let messageHandler = "spectraDapp"
+
     let state: DappBrowserState
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private let handler: DappScriptHandler
@@ -66,17 +69,21 @@ final class DappBrowserSession: Identifiable {
     private(set) var canGoForward = false
     @ObservationIgnored private var isClosed = false
 
-    init(url: URL, walletId: String, bridge: WalletServiceBridge) {
+    init(url: URL, walletId: String, chain: Chain, bridge: WalletServiceBridge) {
         state = DappBrowserState(walletId: walletId, bridge: bridge)
         handler = DappScriptHandler(state: state)
         host = url.host(percentEncoded: false) ?? url.absoluteString
         let configuration = WKWebViewConfiguration()
         // Nothing a site stores outlives the visit; a connection is core's.
         configuration.websiteDataStore = .nonPersistent()
-        let content = configuration.userContentController
-        content.addUserScript(WKUserScript(
-            source: dappProviderScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
-        content.addScriptMessageHandler(handler, contentWorld: .page, name: "spectraCardano")
+        // A network whose wallets connect to no dapps has no provider, and a
+        // page then reaches nothing.
+        if let provider = dappProviderScript(chain: chain) {
+            let content = configuration.userContentController
+            content.addUserScript(WKUserScript(
+                source: provider, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+            content.addScriptMessageHandler(handler, contentWorld: .page, name: Self.messageHandler)
+        }
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.uiDelegate = handler
         // WebKit reports these on the main thread.
@@ -117,7 +124,7 @@ func dappOrigin(scheme: String, host: String, port: Int) -> String {
     port == 0 ? "\(scheme)://\(host)" : "\(scheme)://\(host):\(port)"
 }
 
-/// The provider's `spectraCardano` handler, and the web view's UI delegate.
+/// The provider's `spectraDapp` handler, and the web view's UI delegate.
 /// A web view's content controller keeps its handlers and the session keeps
 /// the web view, so the handler holds the browser state weakly: the session
 /// going frees all three.

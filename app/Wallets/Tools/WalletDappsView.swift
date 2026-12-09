@@ -1,9 +1,9 @@
 import SpectraCore
 import SwiftUI
 
-/// A Cardano wallet's dapps: opening a site in Spectra's browser, which
-/// injects core's CIP-30 provider into it, and the sites core has connected
-/// to the wallet, each opened again or disconnected here.
+/// A wallet's dapps: opening a site in Spectra's browser, which injects
+/// core's provider for the wallet's network into it, and the sites core has
+/// connected to the wallet, each opened again or disconnected here.
 struct WalletDappsView: View {
     let store: AppState
     let wallet: WalletState
@@ -84,7 +84,7 @@ struct WalletDappsView: View {
             return
         }
         addressError = nil
-        browsing = DappBrowserSession(url: url, walletId: wallet.id, bridge: store.bridge)
+        browsing = DappBrowserSession(url: url, walletId: wallet.id, chain: wallet.chainId, bridge: store.bridge)
     }
 
     /// Tor turning on closes an open browser at once. Core sets its policy
