@@ -1,5 +1,70 @@
 # Changelog
 
+## Beta 284: Add per-network send options and Monero proofs
+
+- **The send page offers each option core says the network's coin takes**
+  (`SendOptionsView.swift`, `SendFlowState.optionsOffered(_:)`,
+  `sendOptionsOffered(chain:)`)
+  - A Monero send offers a fee priority, Slow, Normal, Fast or Fastest, and
+    further recipients (before: no options on Monero).
+  - Each control shows, and each value goes to core, only where core offers
+    it (before: all three wherever `takesUtxoSendOptions` was true).
+  - A priority goes to core only when it is not Normal; another holding or
+    closing the composer resets it to Normal.
+  - A priority other than Normal, like a fee rate, leaves the fee and total
+    to the built transaction's review (`optionsChangeTheQuote`).
+  - `SendUtxoOptionsView.swift` is `SendOptionsView.swift`, and
+    `SendUtxoOptionsTests.swift` is `SendOptionsTests.swift`.
+- **A Monero payment proof lists every address the transaction paid**
+  (`MoneroPaymentProofView.swift`, `MoneroPaymentProof.payments`): each with
+  what it received and its own `check_tx_key` command, under one transaction
+  key (before: one address and amount).
+- **The coins page asks core's `offersChildPaysForParent(chain:)` whether to
+  offer Speed Up** (`WalletCoinsView.swift`; before: `takesUtxoSendOptions`,
+  the same networks).
+- **A Monero wallet's page opens Proofs** (`MoneroProofsView.swift`,
+  `WalletAction.proofs`)
+  - It makes and checks payment, spend and reserve proofs through core and
+    shows what a check found; a view-only wallet makes payment proofs and
+    checks the other two.
+  - Making a spend or reserve proof asks for device authentication, like a
+    send, and the wallet's password where it has one.
+- **A view-only Monero wallet's page opens Import Key Images**
+  (`MoneroKeyImagesView.swift`, `WalletAction.importKeyImages`): it takes the
+  file `export_key_images` wrote, shows how many key images matched, and
+  draws the wallet's sync under it, which starts over.
+- **Creating a Monero wallet offers the 25-word seed or a 16-word Polyseed**
+  (`WalletDerivationOptionsView.swift`, `WalletImportDraft.formatNote(_:)`)
+  - Lengths of different formats are named by their format (before: by word
+    count; Monero offered one length).
+  - The caption under the lengths is the chosen format's: the twelve-words
+    sentence for a BIP-39 phrase only (before: on every network, TON's,
+    Algorand's and Monero's included), and one each for the Monero seed and
+    Polyseed.
+- **Importing a Monero private spend key asks for a restore height**
+  (`WalletSecretStep.swift`), with the card a phrase import shows (core now
+  takes a Monero spend key; before: no private-key import on Monero).
+- **Advanced Options shows only the derivation overrides core offers**
+  (`WalletDerivationOptionsView.swift`, `WalletImportDraft.asksPassphrase` and
+  `asksHmacKey`): each where the method's setup fields name it, and the path
+  card only when it holds a path or an override (before: both on every
+  network, Monero's included, where core refused them).
+- **A further recipient row left blank is dropped before the send reaches
+  core** (`SendFlowState.sendOptions(for:)`; before: it went to core, the fee
+  waited for the built transaction, and core refused the row's empty
+  amount). A half-typed row still goes for core to judge.
+- Tests: 2 new
+  - send options 2: a Monero send carrying a fee rate or coins, or a Normal
+    priority read as changing the quote; a blank recipient row sent or read
+    as changing the quote.
+  - send options, updated: a Bitcoin send carrying a priority, options other
+    than core offers on Bitcoin or Monero, Speed Up offered on Monero, or a
+    priority outliving the holding or composer.
+- Total: 15 .swift files changed (2 new, 2 renamed), +697 −165 lines;
+  resource files: `resources/strings/` (3 changed); `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 127 → 129 and
+  `make test-mac` 122 → 124.
+
 ## Beta 283: Show localized Fee Basis on send page
 
 - **The send page's fee note reads in the app's language, as Fee Basis**

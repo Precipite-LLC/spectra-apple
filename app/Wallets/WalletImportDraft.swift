@@ -73,6 +73,15 @@ final class WalletImportDraft {
     }
     /// Whether this method on this network asks for a restore height.
     var asksRestoreHeight: Bool { setupOption?.fields.contains(.restoreHeight) ?? false }
+    /// Whether this method on this network reads its phrase with a
+    /// passphrase.
+    var asksPassphrase: Bool { setupOption?.fields.contains(.passphrase) ?? false }
+    /// Whether this method on this network takes a custom HMAC key.
+    var asksHmacKey: Bool { setupOption?.fields.contains(.hmacKey) ?? false }
+    /// The words that describe `format`, as this method's entry names it.
+    func formatNote(_ format: WalletSecretFormat) -> String? {
+        setupOption?.formats.first { $0.format == format }?.note
+    }
     /// A named account the key controls, as typed; blank keeps the key's
     /// implicit account.
     var namedAccountInput: String = ""
@@ -270,7 +279,7 @@ final class WalletImportDraft {
         upgradeWalletId = walletId
         // The grid judges the phrase in the network's own formats.
         seedEntry.chain = chain
-        if let shortest = createdLengths.first { selectedSeedPhraseWordCount = Int(shortest.wordCount) }
+        if let standard = createdLengths.first { selectedSeedPhraseWordCount = Int(standard.wordCount) }
         mode = .setup(method)
         derivationProfile = derivationProfiles.first
         if method == .createPhrase { regenerateSeedPhrase() }
@@ -309,8 +318,9 @@ final class WalletImportDraft {
         draft.walletPasswordConfirmation = password
         return draft.importCommit(name: "")
     }
-    /// The lengths a phrase created on the network can have — BIP-39's five,
-    /// Monero's 25, TON's 24 — shortest first.
+    /// The lengths a phrase created on the network can have, the default
+    /// first: BIP-39's five shortest first, Monero's 25-word seed then its
+    /// 16-word Polyseed, TON's 24.
     var createdLengths: [SeedPhraseLength] {
         guard let chain else { return [] }
         return createdPhraseLengths(chain: chain)

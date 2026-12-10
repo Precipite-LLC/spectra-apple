@@ -91,9 +91,10 @@ struct SendConfirmationStep: View {
         }
         if store.sendFlow.previewError != nil { return AppLocalization.string("Unavailable") }
         if store.sendFlow.isPreparingPreview || !quoteIsCurrent { return AppLocalization.string("Estimating…") }
-        // The quote priced the network's rate, the wallet's own choice of
-        // coins and one recipient; the build prices what was asked instead.
-        guard let quote = confirmedQuote, !store.sendFlow.utxoOptionsChangeTheQuote else {
+        // The quote priced the network's rate or Normal priority, the
+        // wallet's own choice of coins and one recipient; the build prices
+        // what was asked instead.
+        guard let quote = confirmedQuote, !store.sendFlow.optionsChangeTheQuote else {
             return AppLocalization.string("Set when the transaction is built")
         }
         return "≈ " + store.amounts.compactNetworkFee(
@@ -105,7 +106,7 @@ struct SendConfirmationStep: View {
     /// stays while the fee is being quoted, so the card does not jump.
     private var totalText: String? {
         guard let coin = selectedCoin, coin.isNativeCoin else { return nil }
-        guard let total = confirmedQuote?.total, !store.sendFlow.utxoOptionsChangeTheQuote,
+        guard let total = confirmedQuote?.total, !store.sendFlow.optionsChangeTheQuote,
               !store.sendFlow.isPreparingPreview,
               store.sendFlow.previewError == nil, quoteIsCurrent else { return networkFeeText }
         return "≈ " + store.amounts.formattedAssetAmount(total, symbol: coin.symbol, deploymentId: coin.id)

@@ -15,6 +15,8 @@ extension WalletAction {
         case .addKeys: AppLocalization.string("Add Keys")
         case .stake: AppLocalization.string("Staking")
         case .scanBlocks: AppLocalization.string("Sync Local Wallet")
+        case .importKeyImages: AppLocalization.string("Import Key Images")
+        case .proofs: AppLocalization.string("Proofs")
         case .coins: AppLocalization.string("Addresses and Coins")
         case .heldTokens: AppLocalization.string("Tokens Held")
         case .tokenApprovals: AppLocalization.string("Token Approvals")
@@ -49,6 +51,8 @@ extension WalletAction {
         case .addKeys: "key"
         case .stake: "link.circle"
         case .scanBlocks: "square.stack.3d.down.right"
+        case .importKeyImages: "square.and.arrow.down"
+        case .proofs: "checkmark.seal.text.page"
         case .coins: "list.bullet.rectangle"
         case .heldTokens: "circle.hexagongrid"
         case .tokenApprovals: "checkmark.shield"

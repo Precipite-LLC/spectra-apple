@@ -21,23 +21,29 @@ struct WalletDerivationOptionsView: View {
                     } else {
                         SeedPhraseReadingSection(entry: draft.seedEntry)
                     }
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                        Text(AppLocalization.string("Control the derivation path this wallet uses."))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        // Starts at the chosen profile's path; an edit makes it
-                        // custom, and Reset returns to the profile.
-                        if let profilePath = draft.profileDerivationPath {
-                            SeedPathSlotEditor(
-                                title: AppLocalization.string("Custom Path"),
-                                path: Binding(
-                                    get: { draft.derivationPath ?? profilePath },
-                                    set: { draft.customDerivationPath = $0 == profilePath ? "" : $0 }
-                                ), defaultPath: profilePath
-                            )
+                    // A Monero seed has no path and takes no override: the
+                    // card has nothing to hold.
+                    if draft.profileDerivationPath != nil || draft.asksPassphrase || draft.asksHmacKey {
+                        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                            // Starts at the chosen profile's path; an edit makes
+                            // it custom, and Reset returns to the profile.
+                            if let profilePath = draft.profileDerivationPath {
+                                Text(AppLocalization.string("Control the derivation path this wallet uses."))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                SeedPathSlotEditor(
+                                    title: AppLocalization.string("Custom Path"),
+                                    path: Binding(
+                                        get: { draft.derivationPath ?? profilePath },
+                                        set: { draft.customDerivationPath = $0 == profilePath ? "" : $0 }
+                                    ), defaultPath: profilePath
+                                )
+                            }
+                            if draft.asksPassphrase || draft.asksHmacKey {
+                                PowerUserOverridesSection(draft: draft)
+                            }
                         }
-                        PowerUserOverridesSection(draft: draft)
+                        .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                     }
-                    .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                 }
                 .spectraScreenPadding()
             }
@@ -154,28 +160,34 @@ private struct PowerUserOverridesSection: View {
             ).font(.caption).foregroundStyle(.spectraWarning.opacity(0.9))
         }
     }
+    /// Only the overrides this method takes on this network: core refuses
+    /// any other.
     private var stage1Overrides: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            AdvancedOverrideTextField(
-                title: AppLocalization.string("Passphrase"),
-                detail: AppLocalization.string("BIP-39 passphrase (“25th word”). Blank = none."),
-                text: $draft.overridePassphrase, isSecure: true)
-            // A new wallet's passphrase is typed twice: a typo in it makes a
-            // wallet no one can restore, and nothing else would catch it.
-            if draft.isCreateMode, !draft.overridePassphrase.isEmpty {
+            if draft.asksPassphrase {
                 AdvancedOverrideTextField(
-                    title: AppLocalization.string("Confirm Passphrase"),
-                    detail: AppLocalization.string("Type the passphrase again, exactly."),
-                    text: $draft.overridePassphraseConfirmation, isSecure: true)
-                if let error = draft.passphraseConfirmationError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                    title: AppLocalization.string("Passphrase"),
+                    detail: AppLocalization.string("BIP-39 passphrase (“25th word”). Blank = none."),
+                    text: $draft.overridePassphrase, isSecure: true)
+                // A new wallet's passphrase is typed twice: a typo in it makes
+                // a wallet no one can restore, and nothing else would catch it.
+                if draft.isCreateMode, !draft.overridePassphrase.isEmpty {
+                    AdvancedOverrideTextField(
+                        title: AppLocalization.string("Confirm Passphrase"),
+                        detail: AppLocalization.string("Type the passphrase again, exactly."),
+                        text: $draft.overridePassphraseConfirmation, isSecure: true)
+                    if let error = draft.passphraseConfirmationError {
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                    }
                 }
             }
-            AdvancedOverrideTextField(
-                title: AppLocalization.string("HMAC Master Key"),
-                detail: AppLocalization.string(
-                    "Custom master HMAC key for supported chains. Blank uses the chain default."),
-                text: $draft.overrideHmacKey)
+            if draft.asksHmacKey {
+                AdvancedOverrideTextField(
+                    title: AppLocalization.string("HMAC Master Key"),
+                    detail: AppLocalization.string(
+                        "Custom master HMAC key for supported chains. Blank uses the chain default."),
+                    text: $draft.overrideHmacKey)
+            }
         }
     }
 }
@@ -228,6 +240,20 @@ private struct AdvancedOverrideTextField: View {
 private struct NewPhraseLengthSection: View {
     @Bindable var draft: WalletImportDraft
 
+    /// What the chosen format means for whoever restores it.
+    private var lengthNote: String? {
+        let format = draft.createdLengths.first { Int($0.wordCount) == draft.selectedSeedPhraseWordCount }?.format
+        return switch format {
+        case .bip39Phrase:
+            AppLocalization.string("Twelve words are enough for most wallets; longer phrases are as safe and longer to write down.")
+        case .moneroPhrase:
+            AppLocalization.string("Every Monero wallet restores this seed. It records no date, so restoring it elsewhere needs a restore height, or scans from the start of the chain.")
+        case .polyseed:
+            AppLocalization.string("A Polyseed records when it was made, so restoring it scans from then. Monero's own CLI and GUI do not read it.")
+        default: nil
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             HStack(alignment: .firstTextBaseline) {
@@ -239,9 +265,11 @@ private struct NewPhraseLengthSection: View {
                     Label(AppLocalization.string("Regenerate"), systemImage: "arrow.clockwise").font(.caption.weight(.semibold))
                 }.buttonStyle(.glass).tint(.accentColor)
             }
-            // A network whose created format has one length — Monero's 25,
-            // TON's 24 — has nothing to choose.
+            // A network that creates one length — TON's 24 — has nothing to
+            // choose. Lengths of different formats — Monero's seed and
+            // Polyseed — are named by their format.
             if draft.createdLengths.count > 1 {
+                let formats = Set(draft.createdLengths.map(\.format))
                 HStack(spacing: SpectraLayout.Space.xs) {
                     ForEach(draft.createdLengths, id: \.wordCount) { length in
                         let count = Int(length.wordCount)
@@ -249,10 +277,13 @@ private struct NewPhraseLengthSection: View {
                         Button {
                             draft.selectedSeedPhraseWordCount = count
                         } label: {
-                            Text(AppLocalization.format("%lld words", count: count, count))
+                            let note = formats.count > 1 ? draft.formatNote(length.format) : nil
+                            Text(note.map(AppLocalization.string)
+                                ?? AppLocalization.format("%lld words", count: count, count))
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(isSelected ? Color.white : Color.primary)
-                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2).minimumScaleFactor(0.8)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .spectraSelectableFill(isSelected: isSelected, cornerRadius: SpectraLayout.Radius.inner)
                         }
@@ -261,8 +292,9 @@ private struct NewPhraseLengthSection: View {
                     }
                 }
             }
-            Text(AppLocalization.string("Twelve words are enough for most wallets; longer phrases are as safe and longer to write down."))
-                .font(.caption).foregroundStyle(.secondary)
+            if let lengthNote {
+                Text(lengthNote).font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
     }

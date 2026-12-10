@@ -161,6 +161,7 @@ struct WalletSecretStep: View {
                 .secretShield()
                 .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
                 .keyboardAnchor()
+            if draft.asksRestoreHeight { RestoreHeightCard(draft: draft) }
             namedAccountCard
             tonWalletVersionCard
             WalletAddressPreviewCard(store: store, draft: draft)
@@ -286,7 +287,7 @@ struct WalletSecretStep: View {
     /// when something behind it changes which addresses the seed derives.
     private var customizedDerivationOptionNames: [String] {
         var names: [String] = []
-        if isCreateMode, let shortest = draft.createdLengths.first, draft.selectedSeedPhraseWordCount != Int(shortest.wordCount) {
+        if isCreateMode, let standard = draft.createdLengths.first, draft.selectedSeedPhraseWordCount != Int(standard.wordCount) {
             names.append(AppLocalization.string("Phrase Length"))
         }
         if draft.derivationAccount != 0 || draft.derivationProfile != draft.derivationProfiles.first {

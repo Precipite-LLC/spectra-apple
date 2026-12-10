@@ -14,7 +14,7 @@ extension SendFlowState {
             nonce: nonce, customFees: fees, gasLimit: nil, calldataHex: nil, accessListJson: nil)
         return SendReviewInput(walletId: walletId, holdingKey: holdingKey,
             amount: amountInput, destination: address, overrides: overrides, memo: paymentMemo,
-            utxo: utxoSendOptions(for: selectedHolding()))
+            options: sendOptions(for: selectedHolding()))
     }
 
     func build() async {

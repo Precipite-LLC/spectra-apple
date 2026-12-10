@@ -27,13 +27,13 @@ final class SendFlowState {
             recipientChanged()
         }
     }
-    /// A memo and a Bitcoin send's options belong to the network they were
-    /// typed for, so another holding clears them.
+    /// A memo and a send's options belong to the network they were typed
+    /// for, so another holding clears them.
     var holdingKey: String = "" {
         didSet {
             guard holdingKey != oldValue else { return }
             clearMemo()
-            clearUtxoOptions()
+            clearSendOptions()
             recipientChanged()
         }
     }
@@ -52,8 +52,11 @@ final class SendFlowState {
     /// The coins a Bitcoin send spends, all of them; empty lets the wallet
     /// choose.
     var utxoCoins: [CoinOutpoint] = []
-    /// The recipients a Bitcoin send pays after the first, in order.
+    /// The recipients a Bitcoin or Monero send pays after the first, in
+    /// order.
     var furtherRecipients: [SendPaymentDraft] = []
+    /// A Monero send's fee priority; Normal is the one its quote prices.
+    var feePriority: FeePriority = .normal
     /// What the last scanned code filled in, said for as long as the
     /// recipient is still the one it named.
     var scannedPayment: ScannedPayment?
@@ -185,10 +188,11 @@ final class SendFlowState {
         memoText = ""
     }
 
-    func clearUtxoOptions() {
+    func clearSendOptions() {
         utxoFeeRate = ""
         utxoCoins = []
         furtherRecipients = []
+        feePriority = .normal
     }
 
     func resetComposer() {
@@ -199,7 +203,7 @@ final class SendFlowState {
         amount = ""
         address = ""
         clearMemo()
-        clearUtxoOptions()
+        clearSendOptions()
         clearDestinationCheck()
         clearEvmOverrides()
         clearRecipientResolution()
@@ -212,35 +216,41 @@ final class SendFlowState {
         return PaymentMemo(kind: memoKind, value: memoText)
     }
 
-    /// Whether a send of `holding` takes a fee rate, chosen coins and
-    /// further recipients: core's answer for its network, and only for the
-    /// network's own coin.
-    static func takesUtxoOptions(_ holding: AssetHolding?) -> Bool {
-        guard let holding else { return false }
-        return holding.isNativeCoin && takesUtxoSendOptions(chain: holding.chainId)
+    /// What a send of `holding` may say beyond its recipient and amount:
+    /// core's answer for its network, and only for the network's own coin.
+    static func optionsOffered(_ holding: AssetHolding?) -> SendOptionsOffered {
+        guard let holding, holding.isNativeCoin else {
+            return SendOptionsOffered(feeRate: false, feePriority: false, coins: false, furtherRecipients: false)
+        }
+        return sendOptionsOffered(chain: holding.chainId)
     }
 
-    /// The fee rate, coins and further recipients as core reads them, for a
-    /// send of `holding`; `nil` where its network or asset takes none. The
-    /// fee rate is the network's while the field is empty; every recipient
-    /// row goes as typed, for core to judge.
-    func utxoSendOptions(for holding: AssetHolding?) -> UtxoSendOptions? {
-        guard Self.takesUtxoOptions(holding) else { return nil }
+    /// The options as core reads them, for a send of `holding`: each one its
+    /// network offers, `nil` where it offers none. The fee rate is the
+    /// network's while the field is empty, and the priority Normal's. A
+    /// recipient row left blank names no recipient and is dropped; any other
+    /// goes as typed, for core to judge.
+    func sendOptions(for holding: AssetHolding?) -> SendOptions? {
+        let offered = Self.optionsOffered(holding)
+        guard offered.feeRate || offered.feePriority || offered.coins || offered.furtherRecipients else { return nil }
         let feeRate = AmountPresentation.canonicalDecimalInput(utxoFeeRate)
-        return UtxoSendOptions(
-            feeRate: feeRate.isEmpty ? nil : feeRate, coins: utxoCoins,
-            additionalPayments: furtherRecipients.map {
+        return SendOptions(
+            feeRate: offered.feeRate && !feeRate.isEmpty ? feeRate : nil,
+            feePriority: offered.feePriority && feePriority != .normal ? feePriority : nil,
+            coins: offered.coins ? utxoCoins : [],
+            additionalPayments: offered.furtherRecipients ? furtherRecipients.map {
                 SendPayment(address: $0.address.trimmingCharacters(in: .whitespacesAndNewlines),
                             amount: AmountPresentation.canonicalDecimalInput($0.amount))
-            })
+            }.filter { !$0.address.isEmpty || !$0.amount.isEmpty } : [])
     }
 
-    /// Whether the send says more than the quote priced: a fee rate, chosen
-    /// coins or a further recipient, which only the built transaction's
-    /// review prices.
-    var utxoOptionsChangeTheQuote: Bool {
-        guard let options = utxoSendOptions(for: selectedHolding()) else { return false }
-        return options.feeRate != nil || !options.coins.isEmpty || !options.additionalPayments.isEmpty
+    /// Whether the send says more than the quote priced: a fee rate or
+    /// priority, chosen coins or a further recipient, which only the built
+    /// transaction's review prices.
+    var optionsChangeTheQuote: Bool {
+        guard let options = sendOptions(for: selectedHolding()) else { return false }
+        return options.feeRate != nil || options.feePriority != nil || !options.coins.isEmpty
+            || !options.additionalPayments.isEmpty
     }
 
     /// Dismissing resets the composer; one that is not on screen is reset here.

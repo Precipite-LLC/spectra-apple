@@ -19,10 +19,10 @@ struct WalletCoinsView: View {
     @State private var speedingUp: UnspentOutput?
 
     /// Whether a coin waiting to confirm can be sped up from here: core
-    /// builds the child on a network whose sends take coin options, and
-    /// signing it needs the wallet's keys.
+    /// builds the child on a network it offers that for, and signing it
+    /// needs the wallet's keys.
     private var offersChildPaysForParent: Bool {
-        takesUtxoSendOptions(chain: wallet.chainId) && !wallet.signing.isWatchOnly
+        SpectraCore.offersChildPaysForParent(chain: wallet.chainId) && !wallet.signing.isWatchOnly
     }
 
     var body: some View {
