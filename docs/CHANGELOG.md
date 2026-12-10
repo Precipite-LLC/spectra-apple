@@ -1,5 +1,46 @@
 # Changelog
 
+## Beta 283: Show localized Fee Basis on send page
+
+- **The send page's fee note reads in the app's language, as Fee Basis**
+  (`SendNetworkStep.swift`, `SendPreview.hasDetailRows`)
+  - Core's fee note, `feeBasis`, is a `LocalizableMessage` shown through
+    `localizedText` (before: `feeRateDescription`, English on a Chinese
+    screen, as core sent it).
+  - The row's label is Fee Basis (before: Fee Rate, which most notes are
+    not).
+  - The row shows on every network that gives a note; an EVM preview gives
+    none, its Max Fee and Priority Fee rows being the rate (before: hidden
+    for EVM networks by the view).
+- **The transaction detail's Fee Rate row is removed**
+  (`TransactionDetailView.swift`, `AmountPresentation.storedFeeRateText`;
+  core never set the field it read, so the row never showed).
+- **`unused-strings.py` holds the tables to core's sentences built with
+  `LocalizableMessage::sentence`** as well as `new`, `refused` and `failed`.
+- **A Bitcoin stake is registered by a Babylon Genesis wallet the user
+  picks** (`WalletStakingView.swift`, `StakingState.registrationWalletId`,
+  `StakingRequest.registrationWalletId`)
+  - The stake form lists the user's signing Babylon Genesis wallets in a
+    menu, says what the chosen one does, and builds only once one is chosen;
+    with none, it says to add one.
+  - A registering wallet with a password has its own password field, and
+    signing passes it to core as `registrationPassword`; it is forgotten with
+    the page, as the wallet's own is.
+- **A Bitcoin stake's review shows its terms** (`StakingTransactionView.swift`,
+  `BitcoinStakeTerms`): the staking and unbonding times in blocks, the
+  unbonding fee, the slashing rate, the registering wallet and address, the
+  registration's BABY fee, and that the first broadcast registers the stake.
+- Tests: 1 new
+  - staking state 1: a Bitcoin stake built without its registering wallet,
+    or signed without that wallet's password, or keeping the password after
+    the page is left.
+  - staking render, updated: a Bitcoin stake's review failing to draw its
+    terms, or signing or submitting while it draws.
+- Total: 14 .swift files changed, +201 −38 lines; scripts:
+  `scripts/unused-strings.py`; resource files: `resources/strings/` (3
+  changed); `make lint` and `make check-ui` passing; tests passing in
+  `make test-ios` 126 → 127 and `make test-mac` 121 → 122.
+
 ## Beta 282: Add Bitcoin fee-bump sheet and coin freezing
 
 - **A pending Bitcoin send is sped up or cancelled from a sheet of its own**

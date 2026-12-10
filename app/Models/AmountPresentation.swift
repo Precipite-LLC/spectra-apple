@@ -160,12 +160,6 @@ struct AmountPresentation {
         guard let fee = transaction.confirmedNetworkFee else { return nil }
         return formattedNetworkFee(fee, chain: transaction.chainId)
     }
-    func storedFeeRateText(for transaction: TransactionRecord) -> String? {
-        guard let description = transaction.feeRateDescription?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !description.isEmpty
-        else { return nil }
-        return description
-    }
     /// What the detail sheet names as the record's history source: an
     /// indexer's proper name. Spectra's own reader is not named.
     func historySourceText(for transaction: TransactionRecord) -> String? {

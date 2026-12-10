@@ -29,12 +29,19 @@ import SpectraCore
     var positionId: String?
     var amount = ""
     var lockupSeconds = ""
+    /// The wallet on `rules.registrationWalletChain` that registers a stake:
+    /// a Babylon Genesis wallet for a Bitcoin stake. Kept across stakes on
+    /// the page.
+    var registrationWalletId = ""
     var extraTarget = ""
     /// Asked for once and used by every step on the page — reading
     /// positions, building, signing, checking — and kept through a failure
     /// so it can be corrected rather than retyped. Forgotten when the page
     /// closes or another wallet is chosen.
     var password = ""
+    /// The registering wallet's password, asked for apart from the
+    /// wallet's own and forgotten as it is.
+    var registrationPassword = ""
     var request: Request?
     var isLoading = false
     var hasLoadedPositions = false
@@ -119,6 +126,7 @@ import SpectraCore
         generation = UUID()
         request = nil
         password = ""
+        registrationPassword = ""
         session.reset()
     }
 
@@ -221,7 +229,16 @@ import SpectraCore
             positionId: positionId,
             amount: rules.amountAllowed && !amount.isEmpty
                 ? AmountPresentation.canonicalDecimalInput(amount) : nil,
-            lockupSeconds: delay)
+            lockupSeconds: delay,
+            registrationWalletId: rules.registrationWalletChain != nil && !registrationWalletId.isEmpty
+                ? registrationWalletId : nil)
+    }
+
+    /// The wallet that registers the stake under review, else the one
+    /// chosen for the next.
+    var registeringWalletId: String? {
+        if let artifact = session.artifact { return artifact.staking?.registrationWalletId }
+        return rules.registrationWalletChain != nil && !registrationWalletId.isEmpty ? registrationWalletId : nil
     }
 
     func perform(_ id: UUID, store: AppState) async {
@@ -231,6 +248,9 @@ import SpectraCore
         let requiresPassword =
             store.wallet(for: session.artifact?.walletId ?? wallet)?.signing.requiresPassword ?? true
         let suppliedPassword = requiresPassword ? password : nil
+        let registrationPassword = registeringWalletId.flatMap {
+            store.wallet(for: $0)?.signing.requiresPassword ?? true ? self.registrationPassword : nil
+        }
         defer { if self.request?.id == id { self.request = nil } }
         do {
             switch request.operation {
@@ -265,7 +285,7 @@ import SpectraCore
                     authenticate: {
                         await self.authorize(AppLocalization.string("Authorize transaction signing"), store: store)
                     },
-                    sign: { try await self.operations.sign($0, $1, $2) })
+                    sign: { try await self.operations.sign($0, $1, $2, registrationPassword) })
             case .broadcast:
                 if let submitted = await session.broadcast(submit: {
                     try await self.operations.broadcast($0, $1)

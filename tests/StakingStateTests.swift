@@ -77,7 +77,7 @@ struct StakingStateTests: IsolatedAppStateSuite {
     @Test func closingDuringSigningAuthorizationNeverInvokesSigner() async throws {
         var operations = StakingTestSupport.operations()
         var signed = false
-        operations.sign = { _, _, _ in
+        operations.sign = { _, _, _, _ in
             signed = true
             return StakingTestSupport.artifact(stage: .signed)
         }
@@ -115,7 +115,7 @@ struct StakingStateTests: IsolatedAppStateSuite {
             #expect(password == "build-password")
             return StakingTestSupport.artifact()
         }
-        operations.sign = { id, digest, password in
+        operations.sign = { id, digest, password, _ in
             signs += 1
             #expect(id == "staking-review")
             #expect(digest == "immutable-review")
@@ -152,6 +152,43 @@ struct StakingStateTests: IsolatedAppStateSuite {
         #expect(staking.session.progress?.transaction?.status == .pending, "Acceptance never establishes confirmation")
     }
 
+    @Test func aBitcoinStakeNamesItsRegisteringWalletAndSignsWithThatWalletsPassword() async throws {
+        var operations = StakingTestSupport.operations()
+        var reviewed = StakingTestSupport.artifact(chain: .bitcoin)
+        reviewed.staking?.registrationWalletId = "babylon-wallet"
+        operations.build = { request, _ in
+            #expect(request.registrationWalletId == "babylon-wallet")
+            return reviewed
+        }
+        var signed = 0
+        operations.sign = { _, _, password, registrationPassword in
+            signed += 1
+            #expect(password == "bitcoin-password")
+            #expect(registrationPassword == "babylon-password", "The registering wallet signs with its own password")
+            var artifact = reviewed
+            artifact.stage = .signed
+            return artifact
+        }
+        let staking = StakingState(
+            chain: .bitcoin, bridge: bridge, operations: operations, authentication: { _ in nil })
+        let store = makeState()
+        staking.selectWallet("wallet")
+        #expect(staking.rules.registrationWalletChain == .babylon)
+        staking.validatorId = "validator"
+        staking.amount = "0.005"
+        staking.registrationWalletId = "babylon-wallet"
+        staking.password = "bitcoin-password"
+        staking.registrationPassword = "babylon-password"
+        staking.begin(.build)
+        await staking.perform(try #require(staking.request?.id), store: store)
+        #expect(staking.registeringWalletId == "babylon-wallet")
+        staking.begin(.sign)
+        await staking.perform(try #require(staking.request?.id), store: store)
+        #expect(signed == 1)
+        staking.cancel()
+        #expect(staking.registrationPassword.isEmpty, "Forgotten with the page")
+    }
+
     @Test func broadcastCompletionSurvivesClosingTheScreen() async throws {
         var operations = StakingTestSupport.operations()
         let gate = SuspensionGate<SendArtifact>()
@@ -184,7 +221,7 @@ struct StakingStateTests: IsolatedAppStateSuite {
             keyActions += 1
             return StakingTestSupport.artifact()
         }
-        operations.sign = { _, _, _ in
+        operations.sign = { _, _, _, _ in
             keyActions += 1
             return StakingTestSupport.artifact(stage: .signed)
         }
@@ -241,7 +278,7 @@ struct StakingStateTests: IsolatedAppStateSuite {
             keyActions += 1
             return StakingTestSupport.artifact()
         }
-        operations.sign = { _, _, _ in
+        operations.sign = { _, _, _, _ in
             keyActions += 1
             return StakingTestSupport.artifact(stage: .signed)
         }
@@ -276,7 +313,7 @@ struct StakingStateTests: IsolatedAppStateSuite {
             #expect(password == "repair-password")
             return recovered
         }
-        operations.sign = { id, digest, password in
+        operations.sign = { id, digest, password, _ in
             signs += 1
             #expect(id == "staking-review")
             #expect(digest == "reviewed-recovery")

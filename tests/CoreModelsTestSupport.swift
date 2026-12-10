@@ -60,7 +60,7 @@ extension TransactionRecord {
             chainId: chainId, amount: amount, address: address, transactionHash: transactionHash,
             nonce: nonce, receiptBlockNumber: nil, receiptGasUsed: nil,
             receiptEffectiveGasPriceGwei: nil, receiptNetworkFee: nil,
-            feeRateDescription: nil, confirmationCount: nil, confirmedNetworkFee: nil,
+            confirmationCount: nil, confirmedNetworkFee: nil,
             usedChangeOutput: nil, sourceDerivationPath: nil,
             changeDerivationPath: nil, sourceAddress: nil, changeAddress: nil,
             failureReason: failureReason, historySource: nil,

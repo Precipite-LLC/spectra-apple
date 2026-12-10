@@ -3,11 +3,10 @@ import SpectraCore
 import SwiftUI
 extension SendPreview {
     /// Whether the preview says anything the fee rows and the amount page
-    /// have not: an EVM fee rate is already rows of its own, and the balance
-    /// and maximum are the amount page's.
-    func hasDetailRows(isEVM: Bool) -> Bool {
+    /// have not: the balance and maximum are the amount page's.
+    var hasDetailRows: Bool {
         if case .utxo = terms { return true }
-        return (!isEVM && feeRateDescription != nil) || estimatedTransactionBytes != nil
+        return feeBasis != nil || estimatedTransactionBytes != nil
     }
 }
 /// A holding's `id` is the deployment id core derives; every projection

@@ -8,6 +8,8 @@ struct StakingTransactionView: View {
     @Bindable var store: AppState
     @Bindable var staking: StakingState
     let progress: SendProgress
+    /// Whether signing waits for the registering wallet's password too.
+    let registrationRequiresPassword: Bool
     @Binding var confirmsSigning: Bool
     @Binding var confirmsBroadcast: Bool
 
@@ -31,7 +33,8 @@ struct StakingTransactionView: View {
                     .buttonStyle(.glassProminent)
                     .disabled(
                         staking.isBusy || artifact.review.networkFee == nil
-                            || (needsPassword && staking.password.isEmpty))
+                            || (needsPassword && staking.password.isEmpty)
+                            || (registrationRequiresPassword && staking.registrationPassword.isEmpty))
                     .accessibilityIdentifier("staking.sign")
             } else if canBroadcast {
                 Button(AppLocalization.string(progress.next.title)) { confirmsBroadcast = true }
@@ -135,6 +138,7 @@ struct StakingTransactionView: View {
                     Text(AppLocalization.string("staking.delayed_reward_payout")).font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                if let terms = review.bitcoinStake { bitcoinStakeRows(terms) }
             } else {
                 Text(AppLocalization.string("staking.review_unavailable")).font(.caption).foregroundStyle(
                     .red)
@@ -143,6 +147,40 @@ struct StakingTransactionView: View {
             Text(AppLocalization.string("staking.saved_review")).font(.caption).foregroundStyle(
                 .secondary)
         }.textSelection(.enabled).padding(SpectraLayout.cardPadding).spectraElevatedFill()
+    }
+
+    /// A Bitcoin stake's terms: how long it locks, what unbonding costs,
+    /// what a slashing takes, and the Babylon Genesis wallet that registers
+    /// it and what that costs.
+    @ViewBuilder private func bitcoinStakeRows(_ terms: BitcoinStakeTerms) -> some View {
+        let registration = Chain.babylon
+        SpectraValueRow(
+            label: AppLocalization.string("staking.staking_time"),
+            value: AppLocalization.format(
+                "staking.blocks_format", count: Int(terms.stakingBlocks), Int64(terms.stakingBlocks)))
+        SpectraValueRow(
+            label: AppLocalization.string("staking.unbonding_time"),
+            value: AppLocalization.format(
+                "staking.blocks_format", count: Int(terms.unbondingBlocks), Int64(terms.unbondingBlocks)))
+        SpectraValueRow(
+            label: AppLocalization.string("staking.unbonding_fee"),
+            value: AmountPresentation.exactAmount(terms.unbondingFee, symbol: artifact.chainId.coinSymbol))
+        if let rate = Decimal(string: terms.slashingRate, locale: Locale(identifier: "en_US_POSIX")) {
+            SpectraValueRow(
+                label: AppLocalization.string("staking.slashing_rate"),
+                value: rate.formatted(.percent.precision(.fractionLength(0...4)).locale(AppLocalization.locale)))
+        }
+        if let name = artifact.staking?.registrationWalletId.flatMap({ store.wallet(for: $0)?.name }) {
+            SpectraValueRow(label: AppLocalization.string("staking.registration_wallet"), value: name)
+        }
+        SpectraValueRow(
+            label: AppLocalization.string("staking.registration_address"), value: terms.registrationAddress,
+            style: .identifier)
+        SpectraValueRow(
+            label: AppLocalization.string("staking.registration_fee"),
+            value: AmountPresentation.exactAmount(terms.registrationFee, symbol: registration.coinSymbol))
+        Text(AppLocalization.string("staking.registration_explanation")).font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     private var statusCard: some View {

@@ -249,7 +249,6 @@ struct TransactionDetailView: View {
         if amounts.receiptNetworkFeeText(for: tx) != nil {
             add(AppLocalization.string("Confirmed Fee"), amounts.confirmedNetworkFeeText(for: tx))
         }
-        add(AppLocalization.string("Fee Rate"), amounts.storedFeeRateText(for: tx))
         add(AppLocalization.string("Used Change Output"), tx.storedUsedChangeOutputText)
         add(AppLocalization.string("Source Path"), tx.sourceDerivationPath)
         add(AppLocalization.string("Change Path"), tx.changeDerivationPath)

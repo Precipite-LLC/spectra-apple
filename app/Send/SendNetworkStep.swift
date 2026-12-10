@@ -185,18 +185,15 @@ struct SendNetworkStep: View {
         }
     }
 
-    /// What the fee section above has not already said. The EVM rows state
-    /// the fee rate, and the amount page states the balance and the maximum,
-    /// so those are not repeated here — the repeat of the rate rounded the
-    /// priority fee the rows gave as 0.001 gwei to "0.00".
+    /// What the fee section above has not already said. The amount page
+    /// states the balance and the maximum, so those are not repeated here.
     @ViewBuilder
     private func sendPreviewDetailsContent(for selectedCoin: AssetHolding) -> some View {
-        let isEVM = selectedCoin.chainId.isEVM
-        if let preview = store.sendPreview(for: selectedCoin), preview.hasDetailRows(isEVM: isEVM) {
+        if let preview = store.sendPreview(for: selectedCoin), preview.hasDetailRows {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                 Divider().opacity(SpectraLayout.dividerOpacity).padding(.vertical, SpectraLayout.Space.xs)
-                if let feeRateDescription = preview.feeRateDescription, !isEVM {
-                    SpectraValueRow(label: AppLocalization.string("Fee Rate"), value: feeRateDescription)
+                if let feeBasis = preview.feeBasis {
+                    SpectraValueRow(label: AppLocalization.string("Fee Basis"), value: feeBasis.localizedText)
                 }
                 if let estimatedTransactionBytes = preview.estimatedTransactionBytes {
                     SpectraValueRow(label: AppLocalization.string("Estimated Size"), value: AppLocalization.format("%lld bytes", count: Int(estimatedTransactionBytes), estimatedTransactionBytes))

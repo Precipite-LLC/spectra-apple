@@ -10,6 +10,7 @@ import Testing
 struct StakingRenderTests: IsolatedAppStateSuite {
     enum RenderStage: String, CaseIterable {
         case positions, queuedRewards, prepared, withdrawalFees, signed, pending, confirmed, recovery, repaired
+        case bitcoinStake
     }
 
     @Test(arguments: RenderStage.allCases)
@@ -18,7 +19,7 @@ struct StakingRenderTests: IsolatedAppStateSuite {
         var operations = StakingTestSupport.operations()
         var signed = false
         var broadcast = false
-        operations.sign = { _, _, _ in
+        operations.sign = { _, _, _, _ in
             signed = true
             return StakingTestSupport.artifact(stage: .signed)
         }
@@ -26,11 +27,13 @@ struct StakingRenderTests: IsolatedAppStateSuite {
             broadcast = true
             return StakingTestSupport.artifact(stage: .signed, submitted: true)
         }
-        let chain: Chain = [.queuedRewards, .recovery, .withdrawalFees, .repaired].contains(stage) ? .icp : .solana
+        let chain: Chain =
+            stage == .bitcoinStake
+            ? .bitcoin : [.queuedRewards, .recovery, .withdrawalFees, .repaired].contains(stage) ? .icp : .solana
         let staking = StakingState(chain: chain, bridge: bridge, operations: operations)
         staking.selectWallet("wallet")
         var artifact = StakingTestSupport.artifact(
-            stage: [.prepared, .withdrawalFees, .repaired].contains(stage) ? .prepared : .signed,
+            stage: [.prepared, .withdrawalFees, .repaired, .bitcoinStake].contains(stage) ? .prepared : .signed,
             submitted: stage == .pending || stage == .confirmed || stage == .recovery, chain: chain)
         if stage == .withdrawalFees {
             artifact.staking?.action = .withdraw
@@ -47,6 +50,16 @@ struct StakingRenderTests: IsolatedAppStateSuite {
             artifact.review.networkFee = NetworkFee(amount: "0", bound: .exact, value: nil)
             artifact.review.staking?.refundableDeposit = nil
             artifact.review.staking?.fundingAlreadyCompleted = true
+        }
+        if stage == .bitcoinStake {
+            artifact.amount = "0.005"
+            artifact.staking?.amount = "0.005"
+            artifact.staking?.registrationWalletId = "babylon-wallet"
+            artifact.review.networkFee = NetworkFee(amount: "0.00000282", bound: .exact, value: nil)
+            artifact.review.staking?.refundableDeposit = nil
+            artifact.review.staking?.bitcoinStake = BitcoinStakeTerms(
+                stakingBlocks: 64000, unbondingBlocks: 301, unbondingFee: "0.000096", slashingRate: "0.001",
+                registrationAddress: "bbn1xtt4fmd7jpacmj3rsrtw7jxzt9ywk9ufvz0w8j", registrationFee: "0.0098")
         }
         var progress = StakingTestSupport.progress(artifact)
         staking.session.endpoints = ["node-a", "node-b"]
@@ -71,6 +84,7 @@ struct StakingRenderTests: IsolatedAppStateSuite {
             } else {
                 StakingTransactionView(
                     store: store, staking: staking, progress: progress,
+                    registrationRequiresPassword: stage == .bitcoinStake,
                     confirmsSigning: .constant(false), confirmsBroadcast: .constant(false))
             }
         }.frame(width: RenderWindow.phoneSize.width, height: RenderWindow.phoneSize.height).background(.background)

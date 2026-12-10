@@ -27,6 +27,16 @@ struct WalletStakingView: View {
         return store.amounts.formattedAssetAmount(coin.amount, symbol: coin.symbol, deploymentId: coin.id)
     }
     private var requiresPassword: Bool { wallet?.signing.requiresPassword ?? true }
+    /// The wallets that can register a stake of this network: the user's
+    /// signing wallets on the network the rules name.
+    private var registrationWallets: [WalletState] {
+        guard let network = staking.rules.registrationWalletChain else { return [] }
+        return store.wallets.filter { $0.chainId == network && !$0.signing.isWatchOnly }
+    }
+    private var registeringWallet: WalletState? { staking.registeringWalletId.flatMap(store.wallet(for:)) }
+    private var registrationRequiresPassword: Bool {
+        staking.registeringWalletId != nil && (registeringWallet?.signing.requiresPassword ?? true)
+    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -37,10 +47,14 @@ struct WalletStakingView: View {
                 } else if requiresPassword {
                     passwordCard
                 }
+                if registrationRequiresPassword, let registering = staking.registeringWalletId {
+                    registrationPasswordCard(registering)
+                }
                 if !staking.walletId.isEmpty {
                     if let progress = staking.session.progress {
                         StakingTransactionView(
                             store: store, staking: staking, progress: progress,
+                            registrationRequiresPassword: registrationRequiresPassword,
                             confirmsSigning: $confirmsSigning, confirmsBroadcast: $confirmsBroadcast)
                     } else {
                         StakingPositionsView(
@@ -105,6 +119,49 @@ struct WalletStakingView: View {
                 .textContentType(.password).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
             Text(AppLocalization.string("staking.password_once")).font(.caption).foregroundStyle(.secondary)
         }.padding(SpectraLayout.cardPadding).spectraCardFill()
+    }
+
+    /// The registering wallet's password, typed apart from this wallet's:
+    /// each wallet has its own.
+    private func registrationPasswordCard(_ walletId: String) -> some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SecureField(
+                AppLocalization.format(
+                    "staking.registration_password_format", store.wallet(for: walletId)?.name ?? walletId),
+                text: $staking.registrationPassword
+            )
+            .textContentType(.password).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
+            Text(AppLocalization.string("staking.password_once")).font(.caption).foregroundStyle(.secondary)
+        }.padding(SpectraLayout.cardPadding).spectraCardFill()
+    }
+
+    /// The wallet that registers a stake on another network, chosen from
+    /// the user's own.
+    @ViewBuilder private var registrationWalletPicker: some View {
+        if let network = staking.rules.registrationWalletChain {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                if registrationWallets.isEmpty {
+                    Text(AppLocalization.format("staking.registration_wallet_missing_format", network.displayName))
+                        .font(.subheadline)
+                } else {
+                    HStack {
+                        Text(AppLocalization.string("staking.registration_wallet")).font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Picker(AppLocalization.string("staking.registration_wallet"), selection: $staking.registrationWalletId) {
+                            Text(AppLocalization.string("staking.choose_registration_wallet")).tag("")
+                            ForEach(registrationWallets, id: \.id) { wallet in
+                                Text(verbatim: wallet.name).tag(wallet.id)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(.secondary)
+                        .accessibilityIdentifier("staking.registrationWallet")
+                    }
+                }
+                Text(AppLocalization.format("staking.registration_wallet_help_format", network.displayName))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func mechanics(_ entry: StakingChainEntry) -> some View {
@@ -185,6 +242,7 @@ struct WalletStakingView: View {
                         .secondary)
                 }
             }
+            registrationWalletPicker
             if staking.rules.lockupRequired {
                 TextField(AppLocalization.string("staking.dissolve_delay"), text: $staking.lockupSeconds)
                     .keyboardType(.numberPad).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
@@ -198,7 +256,9 @@ struct WalletStakingView: View {
             } label: {
                 Label(AppLocalization.string("Build Transaction"), systemImage: "hammer.fill")
             }.buttonStyle(.glassProminent)
-                .disabled(wallet?.signing.isWatchOnly != false || (requiresPassword && staking.password.isEmpty))
+                .disabled(
+                    wallet?.signing.isWatchOnly != false || (requiresPassword && staking.password.isEmpty)
+                        || (staking.rules.registrationWalletChain != nil && staking.registrationWalletId.isEmpty))
                 .accessibilityIdentifier("staking.build")
             if staking.isBusy { ProgressView() }
             if let error = staking.stepError {

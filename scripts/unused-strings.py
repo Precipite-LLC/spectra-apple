@@ -122,14 +122,13 @@ def scan():
         if key not in source_keys:
             failures.append(f"  {'RuntimeStrings.en.json':<36} Swift names a missing key {key!r}")
 
-    # Core's sentences with values (`refused`, `failed`,
-    # `LocalizableMessage::new`) are the ones a front end can only translate by
-    # table: an untranslated one reads in English with its values in, which is
-    # the gap this closes. Test modules are out of scope; they make up
-    # sentences of their own.
+    # Core's sentences (`refused`, `failed`, `LocalizableMessage::new` and
+    # `::sentence`) are the ones a front end can only translate by table: an
+    # untranslated one reads in English, with its values in. Test modules are
+    # out of scope; they make up sentences of their own.
     rust = '\n'.join(CONTINUATION.sub('', text) for path, text in sources
                      if path.suffix == '.rs' and path.is_relative_to(CORE / 'core/src'))
-    sentence = r'(?:\brefused|\bfailed|LocalizableMessage::new)\(\s*"((?:[^"\\]|\\.)*)"'
+    sentence = r'(?:\brefused|\bfailed|LocalizableMessage::(?:new|sentence))\(\s*"((?:[^"\\]|\\.)*)"'
     for key in sorted(set(re.findall(sentence, rust))):
         if key not in source_keys:
             failures.append(f"  {'RuntimeStrings.en.json':<36} core names an untranslated sentence {key!r}")

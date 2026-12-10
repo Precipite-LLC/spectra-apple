@@ -11,7 +11,9 @@ struct StakingOperations {
     var saved: @MainActor () async throws -> [SendArtifact]
     var build: @MainActor (StakingRequest, String?) async throws -> SendArtifact
     var endpoints: @MainActor (Chain) async throws -> [String]
-    var sign: @MainActor (String, String, String?) async throws -> SendArtifact
+    /// The artifact, its review digest, its wallet's password and, for a
+    /// stake another network registers, the registering wallet's.
+    var sign: @MainActor (String, String, String?, String?) async throws -> SendArtifact
     var broadcast: @MainActor (String, [String]) async throws -> SendArtifact
     var inspect: @MainActor (String) async throws -> SendArtifact
     /// Core's answer for a staged artifact, read by its id.
@@ -28,7 +30,10 @@ struct StakingOperations {
             saved: { try await bridge.ready().listSends() },
             build: { try await bridge.ready().buildStaking(request: $0, password: $1) },
             endpoints: { try await bridge.ready().stakingBroadcastEndpoints(chainId: $0) },
-            sign: { try await bridge.ready().signSend(id: $0, reviewDigest: $1, password: $2) },
+            sign: {
+                try await bridge.ready().signSend(
+                    id: $0, reviewDigest: $1, password: $2, registrationPassword: $3)
+            },
             broadcast: { try await bridge.ready().broadcastSend(id: $0, endpoints: $1) },
             inspect: { try await bridge.ready().inspectSend(id: $0) },
             progress: { try await bridge.ready().sendProgress(id: $0.id) },

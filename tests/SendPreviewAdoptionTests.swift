@@ -13,7 +13,7 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
         let store = SendPreviewStore()
         let preview = SendPreview(
             estimatedNetworkFee: "0.000005", spendableBalance: "1", maxSendable: "0.999995",
-            feeRateDescription: nil, estimatedTransactionBytes: nil, terms: .flat)
+            feeBasis: nil, estimatedTransactionBytes: nil, terms: .flat)
         let quote = OwnedSendPreview(walletId: "w", holdingKey: "solana:native", chainId: Chain.solana, amount: "1",
             preview: preview, networkFeeValue: nil, amountValue: nil,
             shortcuts: [100: "0.999994999"], recipient: nil)
@@ -42,7 +42,7 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
             walletId: "w", holdingKey: "ethereum:native", chainId: .ethereum, amount: "1",
             preview: SendPreview(
                 estimatedNetworkFee: "0.00042", spendableBalance: "1", maxSendable: "0.99958",
-                feeRateDescription: nil, estimatedTransactionBytes: nil,
+                feeBasis: nil, estimatedTransactionBytes: nil,
                 terms: .evm(terms: EvmFeeTerms(
                     nonce: 7, gasLimit: 21_000, maxFeePerGasGwei: "20", maxPriorityFeePerGasGwei: "1.5"))),
             networkFeeValue: nil, amountValue: nil, shortcuts: [:],

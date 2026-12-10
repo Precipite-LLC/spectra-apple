@@ -124,7 +124,7 @@ struct SendComposerViewTests: IsolatedAppStateSuite {
     private func applyPreviewFixture(to state: AppState) {
         let preview = SendPreview(
             estimatedNetworkFee: "0.00042", spendableBalance: "1.5", maxSendable: "1.49958",
-            feeRateDescription: nil, estimatedTransactionBytes: nil,
+            feeBasis: nil, estimatedTransactionBytes: nil,
             terms: .evm(terms: EvmFeeTerms(
                 nonce: 12, gasLimit: 21_000, maxFeePerGasGwei: "20", maxPriorityFeePerGasGwei: "1")))
         state.sendFlow.previewStore.apply(OwnedSendPreview(

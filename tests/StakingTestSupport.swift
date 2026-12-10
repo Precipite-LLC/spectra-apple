@@ -68,7 +68,7 @@ enum StakingTestSupport {
         StakingOperations(
             validators: { _, _ in [] }, positions: { _, _, _, _ in [] }, saved: { [] },
             build: { _, _ in artifact() }, endpoints: { _ in ["node-a", "node-b"] },
-            sign: { _, _, _ in artifact(stage: .signed) },
+            sign: { _, _, _, _ in artifact(stage: .signed) },
             broadcast: { _, _ in artifact(stage: .signed, submitted: true) },
             inspect: { id in artifact(id) }, progress: progress,
             recheck: { id, _ in artifact(id, stage: .signed, submitted: true) },
