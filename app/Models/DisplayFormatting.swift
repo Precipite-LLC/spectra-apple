@@ -77,6 +77,10 @@ extension SendArtifact {
                     AmountPresentation.localizedDecimal(deposit), chainId.coinSymbol)
             case .transferHook(let program):
                 AppLocalization.format("This token runs program %@ on every transfer, and it can refuse this one.", program)
+            case .texHop(let amount):
+                AppLocalization.format(
+                    "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
+                    AmountPresentation.localizedDecimal(amount), chainId.coinSymbol)
             }
         }
     }

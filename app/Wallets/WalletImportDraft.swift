@@ -156,6 +156,16 @@ final class WalletImportDraft {
     var resolvedDerivationOverrides: WalletDerivationOverrides {
         WalletDerivationOverrides(passphrase: overridePassphrase, hmacKey: overrideHmacKey)
     }
+    /// The formats a view-key watch on the chosen network reads, as core
+    /// describes them: Monero's address and private view key, or a Zcash
+    /// unified full viewing key alone.
+    var viewKeyFormats: [WalletSecretFormatNote] {
+        guard let chain else { return [] }
+        return walletSetupDescriptor(chain: chain).options.first { $0.method == .watchViewKey }?.formats ?? []
+    }
+    /// Whether the key is given with the wallet's address: Monero's is; a
+    /// Zcash viewing key names its own.
+    var viewKeyTakesAddress: Bool { viewKeyFormats.contains { $0.format == .address } }
     /// The watched addresses, one per non-blank line.
     var watchOnlyEntries: [String] {
         watchOnlyInput.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -169,7 +179,7 @@ final class WalletImportDraft {
         case .watchAddresses: .watchAddresses(addresses: watchOnlyEntries)
         case .watchAccountXpub: .watchAccountXpub(xpub: accountXpubInput.trimmingCharacters(in: .whitespacesAndNewlines))
         case .watchViewKey: .watchViewKey(
-            address: watchOnlyInput.trimmingCharacters(in: .whitespacesAndNewlines),
+            address: viewKeyTakesAddress ? watchOnlyInput.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
             viewKey: viewKeyInput.trimmingCharacters(in: .whitespacesAndNewlines))
         case .watchMultisig: .watchMultisig(policy: descriptorInput.trimmingCharacters(in: .whitespacesAndNewlines))
         case .createPhrase, .importPhrase, nil: .phrase
@@ -206,7 +216,7 @@ final class WalletImportDraft {
         case .watchAddresses(let addresses): guard !addresses.isEmpty else { return nil }
         case .watchAccountXpub(let xpub): guard !xpub.isEmpty else { return nil }
         case .watchViewKey(let address, let viewKey):
-            guard !address.isEmpty, !viewKey.isEmpty, isRestoreHeightValid else { return nil }
+            guard address?.isEmpty != true, !viewKey.isEmpty, isRestoreHeightValid else { return nil }
         case .watchMultisig(let policy): guard !policy.isEmpty else { return nil }
         case .phrase, .privateKey: guard isSecretComplete else { return nil }
         }
@@ -222,7 +232,8 @@ final class WalletImportDraft {
         switch importKind {
         case .watchAddresses(let addresses): return !addresses.isEmpty
         case .watchAccountXpub(let xpub): return !xpub.isEmpty
-        case .watchViewKey(let address, let viewKey): return !address.isEmpty && !viewKey.isEmpty && isRestoreHeightValid
+        case .watchViewKey(let address, let viewKey):
+            return address?.isEmpty != true && !viewKey.isEmpty && isRestoreHeightValid
         case .watchMultisig(let policy): return !policy.isEmpty
         case .phrase, .privateKey: break
         }

@@ -8,6 +8,7 @@ extension WalletKeyKind {
         case .moneroSpendKey: AppLocalization.string("Spend Key")
         case .moneroViewKey: AppLocalization.string("View Key")
         case .accountPublicKey: AppLocalization.string("Account Public Key")
+        case .zcashViewingKey: AppLocalization.string("Viewing Key")
         }
     }
 
@@ -17,6 +18,7 @@ extension WalletKeyKind {
         case .moneroSpendKey: AppLocalization.string("With the view key and the address, restores this wallet.")
         case .moneroViewKey: AppLocalization.string("With the address, shows this wallet's funds without spending them.")
         case .accountPublicKey: AppLocalization.string("Watches every address of this account without spending.")
+        case .zcashViewingKey: AppLocalization.string("Shows this account's shielded and transparent funds, received and sent, without spending them.")
         }
     }
 

@@ -314,8 +314,9 @@ final class SendFlowState {
 
     /// Read a scanned code — a bare address or a payment URI — against the
     /// network and the asset being sent, and fill in the amount and memo it
-    /// asks for. Returns the address in core's stored form. Without an asset
-    /// there is nothing to judge the code against.
+    /// asks for, and the recipients a ZIP-321 code pays after the first,
+    /// which replace the ones typed. Returns the address in core's stored
+    /// form. Without an asset there is nothing to judge the code against.
     func applyScannedPayment(_ payload: String) throws -> String {
         guard let coin = selectedHolding() else {
             throw DisplayedError(AppLocalization.string(
@@ -328,6 +329,11 @@ final class SendFlowState {
             if let memo = payment.memo {
                 memoKind = memo.kind
                 memoText = memo.value
+            }
+            if !payment.furtherPayments.isEmpty {
+                furtherRecipients = payment.furtherPayments.map {
+                    SendPaymentDraft(address: $0.address, amount: AmountPresentation.decimalFieldText($0.amount))
+                }
             }
             scannedPayment = payment
             return payment.address
@@ -454,7 +460,8 @@ struct SendRecipientProblem: Equatable {
     }
 }
 
-/// One further recipient of a Bitcoin send, as typed.
+/// One further recipient of a Bitcoin or transparent Zcash send, as typed
+/// or scanned.
 struct SendPaymentDraft: Identifiable, Equatable {
     let id = UUID()
     var address = ""

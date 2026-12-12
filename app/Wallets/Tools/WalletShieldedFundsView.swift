@@ -4,7 +4,7 @@ import SwiftUI
 /// A Zcash wallet's shielded funds, as core keeps them: the scan from the
 /// wallet's restore height through a lightwalletd server, the unified address
 /// it receives at, moving its transparent funds into the shielded pool, and
-/// paying from it. Core builds each transaction; this page signs and
+/// paying from it, which a wallet watched by its viewing key cannot. Core builds each transaction; this page signs and
 /// broadcasts it through the same stages as any send.
 struct WalletShieldedFundsView: View {
     let store: AppState
@@ -13,6 +13,10 @@ struct WalletShieldedFundsView: View {
     @State private var error: String?
     @State private var scan = ScanRun()
     @State private var flow: PrivateFundsFlow?
+
+    /// A wallet watched by its viewing key scans and shows its funds and
+    /// spends none of them.
+    private var canSpend: Bool { !wallet.signing.isWatchOnly }
 
     var body: some View {
         List {
@@ -61,7 +65,8 @@ struct WalletShieldedFundsView: View {
                 }
                 Button(AppLocalization.string("Cancel")) { scan.cancel() }
             } else {
-                // The first batch makes the shielded account from the seed.
+                // The first batch makes the shielded account from the seed,
+                // or a watched wallet's from its viewing key.
                 if !status.ready && wallet.signing.requiresPassword {
                     SecureField(AppLocalization.string("Wallet Password"), text: $scan.password)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
@@ -91,11 +96,15 @@ struct WalletShieldedFundsView: View {
             if status.shieldable != "0" {
                 LabeledContent(AppLocalization.string("Transparent, to Shield"),
                                balance: AmountPresentation.exactAmount(status.shieldable, symbol: symbol), isHidden: store.preferences.hideBalances)
-                Button(AppLocalization.string("Shield Transparent Funds")) { flow = .moveIn }
-                    .disabled(scan.isRunning)
+                if canSpend {
+                    Button(AppLocalization.string("Shield Transparent Funds")) { flow = .moveIn }
+                        .disabled(scan.isRunning)
+                }
             }
-            Button(AppLocalization.string("Send Shielded Funds")) { flow = .send }
-                .disabled(scan.isRunning || status.spendable == "0")
+            if canSpend {
+                Button(AppLocalization.string("Send Shielded Funds")) { flow = .send }
+                    .disabled(scan.isRunning || status.spendable == "0")
+            }
         } footer: {
             if !status.complete {
                 Text(AppLocalization.string("The scan is not finished; funds it has not reached are not counted."))
@@ -159,22 +168,50 @@ struct WalletShieldedFundsView: View {
 }
 
 
-/// Shielding, or a payment's recipient, amount and memo; then the
-/// transaction core builds, signed and broadcast through the stages to the
-/// network's lightwalletd servers.
+/// One recipient of a shielded payment, as typed or scanned.
+private struct ShieldedPaymentDraft: Identifiable {
+    let id = UUID()
+    var address = ""
+    var amount = ""
+    var memo = ""
+
+    var isBlank: Bool {
+        [address, amount, memo].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+}
+
+/// Shielding, or a payment's recipients, each with its amount and memo;
+/// then the transaction core builds, signed and broadcast through the
+/// stages to the network's lightwalletd servers.
 private struct ShieldedTransactionView: View {
     let store: AppState
     let wallet: WalletState
     let flow: PrivateFundsFlow
-    @State private var recipient = ""
-    @State private var amount = ""
-    @State private var memo = ""
+    @State private var payments = [ShieldedPaymentDraft()]
 
-    /// Shielding asks for nothing and is built as the sheet opens.
+    /// Shielding asks for nothing and is built as the sheet opens. A
+    /// recipient row left blank is dropped; the first is required.
     private var formIsComplete: Bool? {
         guard flow == .send else { return nil }
-        return !recipient.trimmingCharacters(in: .whitespaces).isEmpty
-            && !amount.trimmingCharacters(in: .whitespaces).isEmpty
+        let first = payments[0]
+        return !first.address.trimmingCharacters(in: .whitespaces).isEmpty
+            && !first.amount.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// A scanned ZIP-321 code fills its row's amount and memo, and the
+    /// payments it asks for after the first replace the rows after it.
+    private func readScan(into id: UUID, _ payload: String) throws -> String {
+        let scanned = try readScannedPayment(chain: wallet.chainId, tokenContract: nil, payload: payload)
+        guard let index = payments.firstIndex(where: { $0.id == id }) else { return scanned.address }
+        if let amount = scanned.amount { payments[index].amount = AmountPresentation.decimalFieldText(amount) }
+        if let memo = scanned.memo { payments[index].memo = memo.value }
+        if !scanned.furtherPayments.isEmpty {
+            payments = Array(payments[...index]) + scanned.furtherPayments.map {
+                ShieldedPaymentDraft(
+                    address: $0.address, amount: AmountPresentation.decimalFieldText($0.amount), memo: $0.memo ?? "")
+            }
+        }
+        return scanned.address
     }
 
     var body: some View {
@@ -188,18 +225,38 @@ private struct ShieldedTransactionView: View {
             endpoints: { try await store.bridge.ready().zcashShieldedBroadcastEndpoints(chain: $0) },
             build: build
         ) {
+            ForEach($payments) { $payment in
+                let isFirst = payment.id == payments.first?.id
+                Section {
+                    AddressEntryRow(
+                        title: AppLocalization.string("Destination Address"), text: $payment.address, chain: wallet.chainId,
+                        contacts: store.addressBook.entries.filter { $0.chainId == wallet.chainId },
+                        readScan: { [id = payment.id] in try readScan(into: id, $0) })
+                    TextField(AppLocalization.string("Amount"), text: $payment.amount)
+                        .keyboardType(.decimalPad).monospacedDigit()
+                    TextField(AppLocalization.string("Memo (Optional)"), text: $payment.memo, axis: .vertical)
+                        .lineLimit(1...4)
+                    if !isFirst {
+                        Button(AppLocalization.string("Remove Recipient"), role: .destructive) {
+                            payments.removeAll { $0.id == payment.id }
+                        }
+                    }
+                } header: {
+                    if !isFirst { Text(AppLocalization.string("Further Recipients")) }
+                } footer: {
+                    if payment.id == payments.last?.id {
+                        Text(AppLocalization.string(
+                            "A unified or Sapling address receives privately; a transparent one is public. A memo reaches only a shielded recipient, and only the recipient reads it. A TEX address is paid through a one-time transparent address of this wallet."
+                        ))
+                    }
+                }
+            }
             Section {
-                AddressEntryRow(
-                    title: AppLocalization.string("Destination Address"), text: $recipient, chain: wallet.chainId,
-                    contacts: store.addressBook.entries.filter { $0.chainId == wallet.chainId })
-                TextField(AppLocalization.string("Amount"), text: $amount)
-                    .keyboardType(.decimalPad).monospacedDigit()
-                TextField(AppLocalization.string("Memo (Optional)"), text: $memo, axis: .vertical)
-                    .lineLimit(1...4)
-            } footer: {
-                Text(AppLocalization.string(
-                    "A unified or Sapling address receives privately; a transparent one is public. A memo reaches only a shielded recipient, and only the recipient reads it."
-                ))
+                Button {
+                    payments.append(ShieldedPaymentDraft())
+                } label: {
+                    Label(AppLocalization.string("Add Recipient"), systemImage: "plus.circle")
+                }
             }
         } summary: { artifact in
             switch artifact?.operation {
@@ -224,15 +281,18 @@ private struct ShieldedTransactionView: View {
     }
 
     private func build() async throws -> SendArtifact {
-        let recipient = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-        let amount = AmountPresentation.canonicalDecimalInput(amount)
-        let memo = memo.trimmingCharacters(in: .whitespacesAndNewlines)
         switch flow {
         case .moveIn:
             return try await store.bridge.ready().buildZcashShielding(walletId: wallet.id)
         case .send:
-            return try await store.bridge.ready().buildZcashShieldedSend(
-                walletId: wallet.id, recipient: recipient, amount: amount, memo: memo.isEmpty ? nil : memo)
+            let sent = payments.enumerated().filter { $0.offset == 0 || !$0.element.isBlank }.map { _, payment in
+                let memo = payment.memo.trimmingCharacters(in: .whitespacesAndNewlines)
+                return SendPayment(
+                    address: payment.address.trimmingCharacters(in: .whitespacesAndNewlines),
+                    amount: AmountPresentation.canonicalDecimalInput(payment.amount),
+                    memo: memo.isEmpty ? nil : memo)
+            }
+            return try await store.bridge.ready().buildZcashShieldedSend(walletId: wallet.id, payments: sent)
         }
     }
 }
@@ -256,6 +316,11 @@ struct PrivatePaymentSummary: View {
                 value: store.amounts.formattedNativeAmount(artifact.amount, chain: wallet.chainId))
             if let memo {
                 LabeledContent(AppLocalization.string("Memo")) { Text(verbatim: memo).lineLimit(4) }
+            }
+        }
+        if !artifact.additionalPayments.isEmpty {
+            Section(AppLocalization.string("Further Recipients")) {
+                FurtherRecipientRows(payments: artifact.additionalPayments, chain: artifact.chainId, symbol: artifact.symbol)
             }
         }
     }

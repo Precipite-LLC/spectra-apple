@@ -26,7 +26,8 @@ struct SendPaymentsSection: View {
 }
 
 /// The recipients a send pays after its first, in order: what each is paid,
-/// and its whole address, as a review states what is signed.
+/// its whole address and the memo it carries, as a review states what is
+/// signed.
 struct FurtherRecipientRows: View {
     let payments: [SendPayment]
     let chain: Chain
@@ -40,6 +41,11 @@ struct FurtherRecipientRows: View {
                 Text(readableAddress(payment.address, chain: chain)).font(.caption.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                if let memo = payment.memo {
+                    Text(verbatim: memo).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

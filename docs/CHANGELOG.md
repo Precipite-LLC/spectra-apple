@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 285: Send shielded Zcash to several recipients
+
+- **A transaction's detail shows the text memo core read for it**
+  (`TransactionDetailView.swift`, `TransactionRecord.memo`).
+- **A shielded Zcash payment pays several recipients, each with its memo**
+  (`WalletShieldedFundsView.swift`, `buildZcashShieldedSend(walletId:payments:)`)
+  - The form takes further recipients, added and removed by row, and a row
+    left blank after the first is dropped (before: one recipient).
+  - A scanned ZIP-321 code fills its row's amount and memo and replaces the
+    rows after it with the payments it asks for.
+  - The summary lists the further recipients after the first.
+- **A scanned ZIP-321 code fills the send page's further recipients**
+  (`SendFlowState.applyScannedPayment(_:)`, `ScannedPayment.furtherPayments`).
+- **A further recipient's row shows the memo it carries**
+  (`FurtherRecipientRows`).
+- **A Zcash wallet is watched by its viewing key, and exports one**
+  (`SetupView.swift`, `WalletImportDraft.viewKeyFormats`,
+  `WalletKeyExportView.swift`, `WalletKeyKind.zcashViewingKey`)
+  - Watch with View Key asks for the address only where core's formats name
+    one, so a Zcash watch takes the key alone; the key's placeholder is
+    core's format note (before: always an address, and "64 hex digits").
+  - Add Wallet describes the method as scanning a wallet's funds from its
+    viewing key, and a Zcash key's footnote says it shows what the account
+    receives and spends (before: Monero's wording for both).
+  - Export Keys offers the viewing key where core lists it.
+  - A watched wallet's shielded funds page shows no Shield or Send button.
+- **A TEX payment's review says it goes in two transactions**
+  (`reviewWarningMessages`, `ReviewWarning.texHop`), with what waits at the
+  one-time address if the second is never mined.
+- Tests: 0 new
+  - import methods, updated: a Zcash viewing-key watch sending the address
+    typed beside its key.
+- Total: 10 .swift files changed (0 new), +164 −46 lines; resource files:
+  `resources/strings/` (3 changed); `make lint` and `make check-ui`
+  passing; tests passing in `make test-ios` 129 → 129 and `make test-mac`
+  124 → 124.
+
 ## Beta 284: Add per-network send options and Monero proofs
 
 - **The send page offers each option core says the network's coin takes**

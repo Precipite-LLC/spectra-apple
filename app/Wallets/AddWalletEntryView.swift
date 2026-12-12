@@ -177,7 +177,7 @@ extension WalletSetupMethod {
         case .importPrivateKey: AppLocalization.string("Add one account from its private key.")
         case .watchAddresses: AppLocalization.string("Track public addresses without adding private keys.")
         case .watchAccountXpub: AppLocalization.string("Track a whole account from its extended public key.")
-        case .watchViewKey: AppLocalization.string("Scan what a wallet receives from its address and private view key.")
+        case .watchViewKey: AppLocalization.string("Scan a wallet's funds from its viewing key, without its spending key.")
         case .watchMultisig: AppLocalization.string("Watch a multisig account from the policy its address derives from.")
         }
     }

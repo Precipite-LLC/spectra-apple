@@ -62,6 +62,14 @@ struct ImportMethodTests {
         #expect(!draft.canImportWallet)
         draft.restoreHeightInput = "3000000"
         #expect(try #require(draft.importCommit(name: "")).restoreHeight == 3_000_000)
+        // A Zcash viewing key names its own addresses: an address typed
+        // beside it goes nowhere.
+        draft.configure(chain: .zcash, method: .watchViewKey)
+        draft.watchOnlyInput = "t1…"
+        draft.viewKeyInput = " uview1… "
+        draft.restoreHeightInput = ""
+        #expect(draft.importKind == .watchViewKey(address: nil, viewKey: "uview1…"))
+        #expect(draft.canImportWallet)
         draft.configure(chain: .bitcoin, method: .watchMultisig)
         #expect(!draft.canImportWallet)
         draft.descriptorInput = "\n wsh(sortedmulti(2,…)) \n"

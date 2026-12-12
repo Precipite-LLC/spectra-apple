@@ -187,6 +187,10 @@ struct TransactionDetailView: View {
         let tx = displayedTransaction
         return spectraDetailCard(title: AppLocalization.string("Details")) {
             SpectraValueRow(systemImage: "network", label: AppLocalization.string("Network"), value: tx.chainName)
+            if let memo = tx.memo {
+                Divider().opacity(SpectraLayout.dividerOpacity)
+                SpectraValueRow(systemImage: "text.bubble", label: AppLocalization.string("Memo"), value: memo)
+            }
             if let networkFeeText {
                 Divider().opacity(SpectraLayout.dividerOpacity)
                 SpectraValueRow(systemImage: "fuelpump.fill", label: AppLocalization.string("Network Fee"), value: networkFeeText)

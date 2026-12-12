@@ -194,15 +194,26 @@ struct SetupView: View {
                         Text(AppLocalization.string("Spectra watches the account and builds its transactions for its signers to sign."))
                             .font(.caption).foregroundStyle(.secondary)
                     } else if draft.method == .watchViewKey {
-                        Text(AppLocalization.string("Primary Address")).font(.headline).foregroundStyle(Color.primary)
-                        TextField(chain.displayName, text: $draft.watchOnlyInput).textInputAutocapitalization(.never)
+                        // Monero's key comes with the wallet's address; a
+                        // Zcash viewing key names its own addresses.
+                        let takesAddress = draft.viewKeyTakesAddress
+                        if takesAddress {
+                            Text(AppLocalization.string("Primary Address")).font(.headline).foregroundStyle(Color.primary)
+                            TextField(chain.displayName, text: $draft.watchOnlyInput).textInputAutocapitalization(.never)
+                                .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
+                                .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
+                        }
+                        Text(takesAddress ? AppLocalization.string("Private View Key") : AppLocalization.string("Viewing Key"))
+                            .font(.headline).foregroundStyle(Color.primary)
+                        TextField(
+                            draft.viewKeyFormats.first { $0.format != .address }.map { AppLocalization.string($0.note) } ?? "",
+                            text: $draft.viewKeyInput, axis: .vertical
+                        ).lineLimit(1...6).textInputAutocapitalization(.never)
                             .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
                             .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        Text(AppLocalization.string("Private View Key")).font(.headline).foregroundStyle(Color.primary)
-                        TextField(AppLocalization.string("64 hex digits"), text: $draft.viewKeyInput).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
-                            .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        Text(AppLocalization.string("A view key shows what the wallet receives, not what it spends: its balance does not drop when it pays from another device."))
+                        Text(takesAddress
+                             ? AppLocalization.string("A view key shows what the wallet receives, not what it spends: its balance does not drop when it pays from another device.")
+                             : AppLocalization.string("A viewing key shows what the account receives and spends, shielded and transparent, and cannot spend it."))
                             .font(.caption).foregroundStyle(.secondary)
                     } else {
                         let validation = watchedAddressValidationMessage(
