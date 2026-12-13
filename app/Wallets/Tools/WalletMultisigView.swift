@@ -265,6 +265,9 @@ private struct MultisigSessionView: View {
                 if session.fee != "0" {
                     LabeledContent(AppLocalization.string("Network Fee"), value: amount(session.fee))
                 }
+                if let deposit = session.deposit {
+                    LabeledContent(AppLocalization.string("Reserved Deposit"), value: amount(deposit))
+                }
             }
             Section {
                 ForEach(Array(session.signers.enumerated()), id: \.offset) { _, signer in

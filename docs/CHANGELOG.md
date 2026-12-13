@@ -1,5 +1,24 @@
 # Changelog
 
+## Beta 288: Show reserved deposit in multisig sessions
+
+- **A multisig session shows the deposit its next signature reserves**
+  (`app/Wallets/Tools/WalletMultisigView.swift`): a "Reserved Deposit" row under the network fee, from core's
+  new `MultisigSession.deposit`, which a Substrate multisig's first
+  approval sets.
+- **The string tables are synced from spectra-core** (`resources/strings/`), with ten new
+  sentences: "Reserved Deposit" and core's refusals of a Safe transaction
+  that calls the Safe itself, of a 32-byte message on EVM networks, of a
+  Tron multisig `fee_limit` above an ordinary transfer's, of a Cardano
+  multisig transaction that moves native assets or that no signatures
+  satisfy within its validity, of a CIP-30 deregistration that does not
+  state its refund, and of a Substrate multisig transfer that is not yet
+  finalized, failed on execution or was not executed.
+- Total: 1 .swift file changed (0 new), +3 −0 lines; resource files:
+  `resources/strings/` (3 changed); `make lint` and `make check-ui`
+  passing; tests passing in `make test-ios` 129 → 129 and `make test-mac`
+  124 → 124.
+
 ## Beta 287: Sync string tables with five new refusals
 
 - **The string tables are synced from spectra-core** (`resources/strings/`), with five new
