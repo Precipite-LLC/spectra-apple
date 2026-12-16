@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta 289: Sync string tables with an XRP refusal
+
+- **The string tables are synced from spectra-core** (`resources/strings/`), with one new
+  sentence: core's refusal of an XRP payment too small to create the
+  account it pays.
+- Docs: `AGENTS.md` (CHANGELOG: a `Measured:` line gives the date alone
+  and names the device generically).
+- Total: no .swift file changed; resource files: `resources/strings/`
+  (3 changed); `make lint` and `make check-ui` passing; tests passing in
+  `make test-ios` 129 → 129; `make test-mac` not run.
+
 ## Beta 288: Show reserved deposit in multisig sessions
 
 - **A multisig session shows the deposit its next signature reserves**

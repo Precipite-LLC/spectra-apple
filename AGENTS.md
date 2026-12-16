@@ -86,6 +86,9 @@ How to write it:
 - **Each section ends with these, in order, when they apply:**
   - `Measured:` one line per run: date, device or simulator, result, key
     numbers only, before → after.
+    Give the date only, not a time of day, and name the device generically
+    ("iOS simulator", "iPhone", "development machine"): no model, memory, OS or tool point release, screen, path,
+    network, location, account name or real balance.
   - `Tests: N new`: one line per area, "area N: what it guards against". Not
     what each test checks. An existing test that was only updated is left out
     unless what it guards changed.
