@@ -84,6 +84,7 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
             { $0.sendFlow.evmManualNonceEnabled.toggle() }, { $0.sendFlow.evmManualNonce = "invalid" },
             { $0.sendFlow.useCustomEvmFees.toggle() }, { $0.sendFlow.customEvmMaxFeeGwei = "invalid" },
             { $0.sendFlow.customEvmPriorityFeeGwei = "invalid" },
+            { $0.sendFlow.memoKind = .memoText; $0.sendFlow.memoText = "other" },
             { $0.sendFlow.previewRequestId = UUID() },
         ]
         for edit in edits {

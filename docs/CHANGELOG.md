@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 290: Quote sends with the entered memo
+
+- **The send form quotes with the memo entered** (`app/Send/SendFlowState.swift`,
+  `SendFlowState+Preview.swift`): the memo goes to core's quote, and editing
+  it or its kind asks for a new one (before: the quote took no memo).
+- **A send evicted with the one it spent states so** (`app/Models/CoreModels.swift`):
+  core's new failure reason has its sentence.
+- **The string tables are synced from spectra-core** (`resources/strings/`), with eighteen
+  new sentences and four removed: core's refusals and fee notes for Tron
+  energy and bandwidth, a Solana token account's rent, a fee bump that
+  evicts too much, a send evicted with the one it spent, an XRP or Stellar
+  multisig fee above its ceiling, and the Filecoin, Cosmos and Tezos
+  quotes.
+- Tests: 0 new; the form-edit list of `SendPreviewAdoptionTests` gains the
+  memo.
+- Total: 3 .swift files changed (0 new), +18 −6 lines, and 1 test file;
+  resource files: `resources/strings/` (3 changed); `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 129 → 129;
+  `make test-mac` not run.
+
 ## Beta 289: Sync string tables with an XRP refusal
 
 - **The string tables are synced from spectra-core** (`resources/strings/`), with one new

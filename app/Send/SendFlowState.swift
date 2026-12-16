@@ -43,9 +43,15 @@ final class SendFlowState {
     var address: String = "" {
         didSet { if address != oldValue { recipientChanged() } }
     }
-    /// The destination tag or memo for the recipient, where the network takes one.
-    var memoKind: PaymentMemoKind? = nil
-    var memoText: String = ""
+    /// The destination tag or memo for the recipient, where the network
+    /// takes one. The quote prices it, so a change to the memo core reads
+    /// quotes the form again.
+    var memoKind: PaymentMemoKind? = nil {
+        didSet { if memoKind != oldValue, !memoText.isEmpty { schedulePreview() } }
+    }
+    var memoText: String = "" {
+        didSet { if memoText != oldValue { schedulePreview() } }
+    }
     /// A Bitcoin send's fee rate in sat/vB as typed; empty for the
     /// network's current rate.
     var utxoFeeRate: String = ""

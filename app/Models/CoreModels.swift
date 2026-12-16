@@ -251,6 +251,10 @@ extension TransactionRecord: @retroactive Identifiable {
             return AppLocalization.string("Rebroadcast outcome unknown; check network status before retrying.")
         case .replaced(let transactionHash):
             return AppLocalization.format("Replaced by transaction %@, which pays a higher fee.", transactionHash)
+        case .ancestorReplaced(let transactionHash):
+            return AppLocalization.format(
+                "Evicted by transaction %@, which replaced a transaction this one depends on.", transactionHash
+            )
         case .reported(let message):
             return message
         }

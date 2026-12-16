@@ -12,6 +12,7 @@ struct SendPreviewInputSnapshot: Equatable {
     let feesEnabled: Bool
     let maxFee: String
     let priorityFee: String
+    let memo: PaymentMemo?
 }
 
 extension SendFlowState {
@@ -21,12 +22,13 @@ extension SendFlowState {
             amount: amountInput, destination: address,
             nonceEnabled: evmManualNonceEnabled, nonce: evmManualNonce,
             feesEnabled: useCustomEvmFees, maxFee: customEvmMaxFeeGwei,
-            priorityFee: customEvmPriorityFeeGwei)
+            priorityFee: customEvmPriorityFeeGwei, memo: paymentMemo)
     }
 
     /// Every completion, including errors and loading cleanup, belongs to one
     /// request. Core quotes and checks the recipient in the same call, and
-    /// quotes an empty amount provisionally, for a share of the holding.
+    /// quotes an empty amount provisionally, for a share of the holding. The
+    /// memo is quoted too: a network whose fee grows with it prices it.
     ///
     /// The selected holding is read when the request starts and again when
     /// its answer lands: an answer for a form the composer has since moved
@@ -60,7 +62,7 @@ extension SendFlowState {
             let fees = customEvmFeeConfiguration()
             let preview = try await bridge.ready().previewOwnedSend(
                 walletId: input.walletId, holdingKey: input.holdingKey, amount: input.amount,
-                destination: input.destination, explicitNonce: nonce, customFees: fees)
+                destination: input.destination, explicitNonce: nonce, customFees: fees, memo: input.memo)
             adoptPreviewResult(.success(preview), requestId: requestId, input: input)
         } catch {
             adoptPreviewResult(.failure(error), requestId: requestId, input: input)
