@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 293: Show the reason for an expired send
+
+- **A send that expired without landing shows that reason** (`app/Models/CoreModels.swift`): core's
+  new `TransactionFailure` case is given its sentence (before: such a send
+  showed the unconfirmed-broadcast sentence).
+- **The string tables are synced from spectra-core** (`resources/strings/`), with two
+  new sentences: the expiry reason, and core's refusal of a rune send from
+  an address whose inscribed coins the indexer lists in part.
+- Total: 1 .swift file changed, +4 −0 lines; resource files: `resources/strings/` (3
+  changed); core package rebuilt for `WalletState` and
+  `TransactionFailure`; `make lint` and `make check-ui` passing; tests passing in
+  `make test-ios` 129 → 129.
+
 ## Beta 292: Reword the incomplete approvals footer
 
 - **An approvals list that is not whole says approvals could not be read**

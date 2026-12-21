@@ -245,6 +245,10 @@ extension TransactionRecord: @retroactive Identifiable {
         switch failureReason {
         case .executionFailed:
             return AppLocalization.string("The transaction failed during on-chain execution.")
+        case .expired:
+            return AppLocalization.string(
+                "The transaction's validity window passed without the network including it; nothing was sent."
+            )
         case .submissionOutcomeUnknown:
             return AppLocalization.string("Submission outcome unknown; check network status before sending again.")
         case .rebroadcastOutcomeUnknown:
