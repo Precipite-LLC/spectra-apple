@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 294: Sync the string tables
+
+- **The string tables are synced from spectra-core** (`resources/strings/`): nine
+  sentences added, for refusals of Aptos gas, EVM replacement fees and
+  Cardano multisig scripts and outputs, and one removed.
+- Total: no source file changed; resource files: `resources/strings/` (3 changed); core
+  package rebuilt; `make lint` and `make check-ui` passing; tests passing in
+  `make test-ios` 129 → 129.
+
 ## Beta 293: Show the reason for an expired send
 
 - **A send that expired without landing shows that reason** (`app/Models/CoreModels.swift`): core's
