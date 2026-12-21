@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 292: Reword the incomplete approvals footer
+
+- **An approvals list that is not whole says approvals could not be read**
+  (`app/Wallets/Tools/WalletApprovalsView.swift`): the footer reads "Not every approval could be read; more may
+  stand." (before: it named the indexer's list, and core now also marks a
+  list incomplete when an allowance read failed).
+- **The string tables are synced from spectra-core** (`resources/strings/`), with
+  three new sentences and one reworded: core's refusal when the device's
+  clock and a network's time are apart, of a top-up to a fully unbonding
+  nomination pool position and of a Substrate multisig approval that
+  expired, and the approvals footer.
+- Total: 1 .swift file changed, +1 −1 lines; resource files: `resources/strings/` (3
+  changed); `make lint` and `make check-ui` passing; tests passing in
+  `make test-ios` 129 → 129.
+
 ## Beta 291: Sync string tables with Aptos and Tron notes
 
 - **The string tables are synced from spectra-core** (`resources/strings/`), with five new

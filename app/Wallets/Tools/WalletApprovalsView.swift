@@ -25,7 +25,7 @@ struct WalletApprovalsView: View {
                     }
                 } footer: {
                     if !approvals.complete {
-                        Text(AppLocalization.string("The indexer's list stopped short; more approvals may stand."))
+                        Text(AppLocalization.string("Not every approval could be read; more may stand."))
                     }
                 }
             } else if let error {
