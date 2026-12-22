@@ -276,6 +276,19 @@ private struct MultisigSessionView: View {
         "\(formatNativeAmount(chain: session.chain, smallestUnit: smallestUnit).map(AmountPresentation.localizedDecimal) ?? smallestUnit) \(session.chain.coinSymbol)"
     }
 
+    /// An amount as core states it in its coin or token; the raw count where
+    /// the wallet's token list does not name the token.
+    private func amount(_ amount: String?, _ symbol: String?, raw: String) -> String {
+        guard let amount, let symbol else { return raw }
+        return "\(AmountPresentation.localizedDecimal(amount)) \(symbol)"
+    }
+
+    private func amount(_ output: MultisigOutput) -> String {
+        output.unlimited
+            ? [AppLocalization.string("Unlimited"), output.symbol].compactMap(\.self).joined(separator: " ")
+            : amount(output.amount, output.symbol, raw: output.value)
+    }
+
     var body: some View {
         Form {
             if session.problem != nil {
@@ -310,13 +323,16 @@ private struct MultisigSessionView: View {
         }
         if !session.inputs.isEmpty {
             Section(AppLocalization.string("Spends")) {
-                ForEach(session.inputs, id: \.outpoint) { input in
+                ForEach(Array(session.inputs.enumerated()), id: \.offset) { _, input in
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                        LabeledContent(amount(input.value)) {
+                        LabeledContent(amount(input.amount, input.symbol, raw: input.value)) {
                             Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
                         }
                         Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
                             .lineLimit(1).truncationMode(.middle)
+                        if let asset = input.asset {
+                            Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -324,8 +340,12 @@ private struct MultisigSessionView: View {
         Section(AppLocalization.string("Pays")) {
             ForEach(Array(session.outputs.enumerated()), id: \.offset) { _, output in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    LabeledContent(output.asset == nil ? amount(output.value) : output.value) {
-                        if output.isChange { Text(AppLocalization.string("Change")) }
+                    LabeledContent(amount(output)) {
+                        if output.isChange {
+                            Text(AppLocalization.string("Change"))
+                        } else if output.isAllowance {
+                            Text(AppLocalization.string("Allowance"))
+                        }
                     }
                     Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
                         .lineLimit(1).truncationMode(.middle)
@@ -335,8 +355,12 @@ private struct MultisigSessionView: View {
                     if let memo = output.memo {
                         Text(verbatim: memo).font(.caption.monospaced())
                     }
-                    if let data = output.data {
+                    // A token call's data is what the row already says.
+                    if output.asset == nil, let data = output.data {
                         Text(verbatim: data).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    ForEach(Array(output.warnings.enumerated()), id: \.offset) { _, warning in
+                        Label(warning.localizedText, systemImage: "exclamationmark.triangle").font(.callout)
                     }
                 }
             }

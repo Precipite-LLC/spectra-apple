@@ -1,5 +1,25 @@
 # Changelog
 
+## Beta 297: Show multisig token amounts, allowances and warnings
+
+- **A multisig session shows its tokens' amounts, its allowances and core's
+  warnings** (`WalletMultisigView.swift`):
+  - An input's and output's amount is core's, in the coin's or token's own
+    unit with its symbol (before: a token's was a raw integer); one the
+    wallet's token list lacks keeps the raw integer.
+  - An output that lets a spender take a token later is labelled Allowance,
+    and Unlimited stands for an amount without limit.
+  - Core's `MultisigOutput.warnings` show under the output they are about.
+  - A native asset held by a coin being spent is a row of its own under
+    Spends, with its id.
+  - A token call's data is no longer shown as hex; the data of a call core
+    does not decode still is.
+- **The string tables are synced from spectra-core** (`resources/strings/`): fifteen
+  sentences added.
+- Total: 1 .swift file changed, +29 −5 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 129 → 129.
+
 ## Beta 296: Show multisig problems and notices; name new send and coin states
 
 - **A multisig session that cannot be reviewed is listed and can be discarded**
