@@ -247,6 +247,7 @@ extension CoinHold {
         case .inscribed: AppLocalization.string("Inscribed")
         case .assets: AppLocalization.string("Carries Other Assets")
         case .unlisted: AppLocalization.string("Not Listed by the Ordinals Indexer")
+        case .postageSized: AppLocalization.string("May Carry an Inscription")
         }
     }
 
@@ -255,7 +256,7 @@ extension CoinHold {
         case .maturing: "hourglass"
         case .inscribed: "seal"
         case .assets: "square.stack.3d.up"
-        case .unlisted: "questionmark.circle"
+        case .unlisted, .postageSized: "questionmark.circle"
         }
     }
 }

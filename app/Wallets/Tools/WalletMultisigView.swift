@@ -51,7 +51,11 @@ struct WalletMultisigView: View {
                 if !sessions.isEmpty {
                     Section(AppLocalization.string("Transactions")) {
                         ForEach(sessions, id: \.id) { session in
-                            Button { opened = session } label: { row(session) }
+                            if session.problem != nil {
+                                MultisigProblemRow(session: session, isWorking: isWorking) { await discard(session) }
+                            } else {
+                                Button { opened = session } label: { row(session) }
+                            }
                         }
                     }
                 }
@@ -67,7 +71,10 @@ struct WalletMultisigView: View {
         .task { await load() }
         .navigationDestination(item: $opened) { session in
             if let account {
-                MultisigSessionView(store: store, account: account, session: session) { await load() }
+                MultisigSessionView(store: store, account: account, session: session) {
+                    try await readAccount()
+                    return sessions?.first { $0.id == session.id }
+                }
             }
         }
     }
@@ -82,11 +89,15 @@ struct WalletMultisigView: View {
         }
     }
 
+    private func readAccount() async throws {
+        let service = try await store.bridge.ready()
+        account = try await service.multisigAccount(walletId: wallet.id)
+        sessions = try await service.multisigSessions(walletId: wallet.id)
+    }
+
     private func load() async {
         do {
-            let service = try await store.bridge.ready()
-            account = try await service.multisigAccount(walletId: wallet.id)
-            sessions = try await service.multisigSessions(walletId: wallet.id)
+            try await readAccount()
             error = nil
         } catch {
             self.error = userErrorMessage(error)
@@ -115,6 +126,10 @@ struct WalletMultisigView: View {
             pasted = ""
             opened = session
         }
+    }
+
+    private func discard(_ session: MultisigSession) async {
+        await work { try await store.bridge.ready().discardMultisig(sessionId: session.id) }
     }
 
     private func work(_ body: () async throws -> Void) async {
@@ -188,13 +203,60 @@ private struct MultisigSignerRow: View {
     }
 }
 
+/// A session core cannot review: why, when it was built or read here, and
+/// its one action, to discard it.
+private struct MultisigProblemRow: View {
+    let session: MultisigSession
+    let isWorking: Bool
+    let discard: () async -> Void
+    @State private var isConfirmingDiscard = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            if let problem = session.problem {
+                Label(problem.localizedText, systemImage: "exclamationmark.triangle").font(.callout)
+            }
+            if let createdAt = session.createdAt {
+                Text(Date(timeIntervalSince1970: TimeInterval(createdAt)).appFormatted(time: .shortened))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            // Borderless, so that the row itself is not the button.
+            Button(AppLocalization.string("Discard"), role: .destructive) { isConfirmingDiscard = true }
+                .buttonStyle(.borderless)
+                .disabled(isWorking)
+        }
+        .multisigDiscardDialog(isPresented: $isConfirmingDiscard, discard: discard)
+    }
+}
+
+private extension View {
+    /// Asks before a session is discarded.
+    func multisigDiscardDialog(isPresented: Binding<Bool>, discard: @escaping () async -> Void) -> some View {
+        confirmationDialog(
+            AppLocalization.string("Discard Transaction"),
+            isPresented: isPresented,
+            titleVisibility: .visible
+        ) {
+            Button(AppLocalization.string("Discard"), role: .destructive) {
+                spectraHaptic(.medium)
+                Task { await discard() }
+            }
+            Button(AppLocalization.string("Cancel"), role: .cancel) {}
+        } message: {
+            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
+        }
+    }
+}
+
 /// One session: what it spends and pays, who has signed, and what can be
-/// done with it now.
+/// done with it now, as last read; pulling the page, or an action on it,
+/// reads it again.
 private struct MultisigSessionView: View {
     let store: AppState
     let account: MultisigAccount
     @State var session: MultisigSession
-    let changed: () async -> Void
+    /// Reads the sessions again; this one as it is now, if it still is.
+    let reload: () async throws -> MultisigSession?
     @Environment(\.dismiss) private var dismiss
     @State private var signerId: String?
     @State private var password = ""
@@ -216,103 +278,107 @@ private struct MultisigSessionView: View {
 
     var body: some View {
         Form {
-            Section(AppLocalization.string("Transaction")) {
-                Text(verbatim: session.transactionId).font(.caption.monospaced()).textSelection(.enabled)
-                if let sequence = session.sequence {
-                    LabeledContent(AppLocalization.string("Sequence"), value: sequence)
+            if session.problem != nil {
+                Section {
+                    MultisigProblemRow(session: session, isWorking: isWorking) { await discard() }
                 }
-                if let expiresAt = session.expiresAt {
-                    LabeledContent(AppLocalization.string("Expires")) {
-                        Text(Date(timeIntervalSince1970: TimeInterval(expiresAt)), style: .date)
-                    }
-                }
-                if let height = session.expiresAtHeight {
-                    LabeledContent(AppLocalization.string("Expires After"), value: String(height))
-                }
+            } else {
+                reviewed
+                actions
             }
-            if !session.inputs.isEmpty {
-                Section(AppLocalization.string("Spends")) {
-                    ForEach(session.inputs, id: \.outpoint) { input in
-                        VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                            LabeledContent(amount(input.value)) {
-                                Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
-                            }
-                            Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
-                                .lineLimit(1).truncationMode(.middle)
-                        }
-                    }
-                }
-            }
-            Section(AppLocalization.string("Pays")) {
-                ForEach(Array(session.outputs.enumerated()), id: \.offset) { _, output in
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                        LabeledContent(output.asset == nil ? amount(output.value) : output.value) {
-                            if output.isChange { Text(AppLocalization.string("Change")) }
-                        }
-                        Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
-                            .lineLimit(1).truncationMode(.middle)
-                        if let asset = output.asset {
-                            Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                        }
-                        if let memo = output.memo {
-                            Text(verbatim: memo).font(.caption.monospaced())
-                        }
-                        if let data = output.data {
-                            Text(verbatim: data).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
-                        }
-                    }
-                }
-                if session.fee != "0" {
-                    LabeledContent(AppLocalization.string("Network Fee"), value: amount(session.fee))
-                }
-                if let deposit = session.deposit {
-                    LabeledContent(AppLocalization.string("Reserved Deposit"), value: amount(deposit))
-                }
-            }
-            Section {
-                ForEach(Array(session.signers.enumerated()), id: \.offset) { _, signer in
-                    MultisigSignerRow(store: store, signer: signer)
-                }
-            } header: {
-                Text(AppLocalization.format("%lld of %lld signed", Int64(session.signedWeight), Int64(session.threshold)))
-            }
-            actions
             if let error { WalletToolErrorSection(message: error) }
         }
         .navigationTitle(AppLocalization.string("Multisig Transaction")).inlineNavigationTitle()
-        .confirmationDialog(
-            AppLocalization.string("Discard Transaction"),
-            isPresented: $isConfirmingDiscard,
-            titleVisibility: .visible
-        ) {
-            Button(AppLocalization.string("Discard"), role: .destructive) {
-                spectraHaptic(.medium)
-                Task { await discard() }
+        .pageRefreshable { await pull() }
+        .multisigDiscardDialog(isPresented: $isConfirmingDiscard) { await discard() }
+    }
+
+    @ViewBuilder private var reviewed: some View {
+        Section(AppLocalization.string("Transaction")) {
+            Text(verbatim: session.transactionId).font(.caption.monospaced()).textSelection(.enabled)
+            if let sequence = session.sequence {
+                LabeledContent(AppLocalization.string("Sequence"), value: sequence)
             }
-            Button(AppLocalization.string("Cancel"), role: .cancel) {}
-        } message: {
-            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
+            if let expiresAt = session.expiresAt {
+                LabeledContent(AppLocalization.string("Expires")) {
+                    Text(Date(timeIntervalSince1970: TimeInterval(expiresAt)), style: .date)
+                }
+            }
+            if let height = session.expiresAtHeight {
+                LabeledContent(AppLocalization.string("Expires After"), value: String(height))
+            }
+        }
+        if !session.inputs.isEmpty {
+            Section(AppLocalization.string("Spends")) {
+                ForEach(session.inputs, id: \.outpoint) { input in
+                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                        LabeledContent(amount(input.value)) {
+                            Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
+                        }
+                        Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                }
+            }
+        }
+        Section(AppLocalization.string("Pays")) {
+            ForEach(Array(session.outputs.enumerated()), id: \.offset) { _, output in
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                    LabeledContent(output.asset == nil ? amount(output.value) : output.value) {
+                        if output.isChange { Text(AppLocalization.string("Change")) }
+                    }
+                    Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
+                        .lineLimit(1).truncationMode(.middle)
+                    if let asset = output.asset {
+                        Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                    }
+                    if let memo = output.memo {
+                        Text(verbatim: memo).font(.caption.monospaced())
+                    }
+                    if let data = output.data {
+                        Text(verbatim: data).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+            }
+            if session.fee != "0" {
+                LabeledContent(AppLocalization.string("Network Fee"), value: amount(session.fee))
+            }
+            if let deposit = session.deposit {
+                LabeledContent(AppLocalization.string("Reserved Deposit"), value: amount(deposit))
+            }
+        }
+        Section {
+            ForEach(Array(session.signers.enumerated()), id: \.offset) { _, signer in
+                MultisigSignerRow(store: store, signer: signer)
+            }
+        } header: {
+            Text(AppLocalization.format("%lld of %lld signed", Int64(session.signedWeight), Int64(session.threshold)))
         }
     }
 
     @ViewBuilder private var actions: some View {
+        if let notice = session.notice {
+            Section { Label(notice.localizedText, systemImage: "exclamationmark.triangle").font(.callout) }
+        }
         Section {
             if let txid = session.submittedTxid {
                 LabeledContent(AppLocalization.string("Submitted"), value: txid).font(.caption.monospaced())
             } else {
-                if signers.count > 1 {
-                    Picker(AppLocalization.string("Signer"), selection: Binding(get: { signer?.id }, set: { signerId = $0 })) {
-                        ForEach(signers, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+                if session.takesSignatures {
+                    if signers.count > 1 {
+                        Picker(AppLocalization.string("Signer"), selection: Binding(get: { signer?.id }, set: { signerId = $0 })) {
+                            ForEach(signers, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+                        }
                     }
-                }
-                if signer?.signing.requiresPassword == true {
-                    SecureField(AppLocalization.string("Wallet Password"), text: $password)
-                }
-                if signer != nil {
-                    Button(AppLocalization.string(account.submission == .byApproval ? "Approve" : "Sign")) {
-                        Task { await sign() }
+                    if signer?.signing.requiresPassword == true {
+                        SecureField(AppLocalization.string("Wallet Password"), text: $password)
                     }
-                    .disabled(isWorking)
+                    if signer != nil {
+                        Button(AppLocalization.string(account.submission == .byApproval ? "Approve" : "Sign")) {
+                            Task { await sign() }
+                        }
+                        .disabled(isWorking)
+                    }
                 }
                 if session.complete {
                     switch account.submission {
@@ -391,15 +457,32 @@ private struct MultisigSessionView: View {
         }
     }
 
+    private func pull() async {
+        error = nil
+        await refresh()
+    }
+
+    /// The session as core reads it now; as it was, where it cannot be read.
+    private func refresh() async {
+        do {
+            if let current = try await reload() { session = current }
+        } catch {
+            if self.error == nil { self.error = userErrorMessage(error) }
+        }
+    }
+
     private func work(_ body: () async throws -> Void) async {
         isWorking = true
         defer { isWorking = false }
         do {
             try await body()
             error = nil
-            await changed()
         } catch {
             self.error = userErrorMessage(error)
         }
+        // A refused action can have changed the session too: what came of an
+        // approval in flight is read first.
+        await refresh()
+        if error == session.notice?.localizedText { error = nil }
     }
 }
