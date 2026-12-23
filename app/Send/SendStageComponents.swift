@@ -12,7 +12,6 @@ extension SendStatus {
         switch self {
         case .awaitingSignature: AppLocalization.string("Built, awaiting signing")
         case .signed: AppLocalization.string("Signed, not submitted")
-        case .rejected: AppLocalization.string("Submission rejected")
         case .uncertain: AppLocalization.string("Submission uncertain")
         case .awaitingConfirmation: AppLocalization.string("Awaiting confirmation")
         case .confirmed: AppLocalization.string("Confirmed on-chain")
@@ -26,14 +25,14 @@ extension SendStatus {
         case .signed: "signature"
         case .awaitingConfirmation: "clock"
         case .confirmed: "checkmark"
-        case .rejected, .uncertain, .failed: "exclamationmark.triangle"
+        case .uncertain, .failed: "exclamationmark.triangle"
         }
     }
 
     var color: Color {
         switch self {
         case .confirmed: .green
-        case .rejected, .failed: .red
+        case .failed: .red
         case .awaitingSignature, .signed, .uncertain, .awaitingConfirmation: .spectraWarning
         }
     }
@@ -48,7 +47,6 @@ extension SubmissionOutcome {
     var title: String {
         switch self {
         case .accepted: AppLocalization.string("Node accepted")
-        case .rejected: AppLocalization.string("Node rejected")
         case .uncertain: AppLocalization.string("Submission uncertain")
         }
     }
@@ -56,7 +54,6 @@ extension SubmissionOutcome {
     var systemImage: String {
         switch self {
         case .accepted: "checkmark.circle"
-        case .rejected: "xmark.circle"
         case .uncertain: "questionmark.circle"
         }
     }
@@ -64,7 +61,6 @@ extension SubmissionOutcome {
     var color: Color {
         switch self {
         case .accepted: .green
-        case .rejected: .red
         case .uncertain: .spectraWarning
         }
     }

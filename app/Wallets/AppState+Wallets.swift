@@ -7,13 +7,18 @@ extension AppState {
     /// password goes to core as typed; core applies its password rule and
     /// says why a phrase was not revealed.
     func revealSeedPhrase(for wallet: WalletState, password: String? = nil) async throws -> String {
+        try await revealSeedPhrase(walletId: wallet.id, name: wallet.name, password: password)
+    }
+
+    /// The same by the wallet's id, for one of a store that does not open:
+    /// the secrets are sealed apart from the store.
+    func revealSeedPhrase(walletId: String, name: String, password: String?) async throws -> String {
         if let failure = await authenticate(.secretMaterial,
-            reason: AppLocalization.format("Authenticate to view seed phrase for %@", wallet.name)) {
+            reason: AppLocalization.format("Authenticate to view seed phrase for %@", name)) {
             throw SecretRevealError.authenticationFailed(failure)
         }
         let supplied = password.flatMap { $0.isEmpty ? nil : $0 }
         let service = try bridge.service()
-        let walletId = wallet.id
         // A synchronous call through the Keychain, the Secure Enclave and the
         // password check: off the main actor, so the UI does not stall on it.
         let reveal = try await Task.detached {
@@ -36,6 +41,16 @@ extension AppState {
             throw SecretRevealError.authenticationFailed(failure)
         }
         return try await bridge.ready().exportWalletKey(walletId: wallet.id, kind: kind, password: password)
+    }
+
+    /// The key a wallet of a store that does not open was imported from,
+    /// after device authentication.
+    func exportUnreadableWalletKey(walletId: String, name: String, password: String?) async throws -> WalletKeyExport {
+        if let failure = await authenticate(.secretMaterial,
+            reason: AppLocalization.format("Authenticate to export a key of %@", name)) {
+            throw SecretRevealError.authenticationFailed(failure)
+        }
+        return try await bridge.exportUnreadableWalletKey(walletId: walletId, password: password)
     }
 }
 

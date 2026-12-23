@@ -109,8 +109,8 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
         #expect(session.artifact == artifact, "Rendering must leave the durable transaction unchanged")
     }
 
-    /// What a token's own rules do is said before signing, in core's exact
-    /// amounts and with the symbol of the coin each is paid in.
+    /// What a token's own rules do, and a high fee, are said before signing, in
+    /// core's exact amounts and with the symbol of the asset each is in.
     @Test func transferTermWarningsAreWordedWithCoreAmounts() {
         let hook = "8vB8ZeymdzgkRnm9YPGMqAhNfCsc1vN5r5ga58GtYvb1"
         let fee = artifact(on: .solana, symbol: "FEE", warnings: [
@@ -129,6 +129,12 @@ struct SendStagesViewTests: IsolatedAppStateSuite {
         #expect(registration.count == 1)
         #expect(registration[0].contains(AmountPresentation.localizedDecimal("0.00125"))
             && registration[0].contains("NEAR"))
+        // A Safe's execution sends none of the coin its artifact names.
+        let execution = artifact(on: .ethereum, symbol: "ETH", warnings: [
+            .highFee(fee: "0.002", amount: "5", symbol: "USDC", feeValue: nil, amountValue: nil, currency: .usd),
+        ]).reviewWarningMessages
+        #expect(execution.count == 1)
+        #expect(execution[0].contains(AmountPresentation.exactAmount("5", symbol: "USDC")))
     }
 
     private func artifact(on chain: Chain, symbol: String, warnings: [ReviewWarning]) -> SendArtifact {

@@ -126,6 +126,7 @@ struct DappRenderTests: IsolatedAppStateSuite {
         outputs: [
             DappOutputReview(address: address, ada: "10", assets: [token], isScript: true),
         ],
+        scriptSpends: [DappOutputReview(address: address, ada: "4", assets: [token], isScript: true)],
         collateral: "5", mint: [DappAssetAmount(policyId: token.policyId, assetName: "4c50", name: nil, amount: "1")],
         stakeActions: [
             .register(deposit: "2"), .register(deposit: nil), .deregister(refund: "2"), .deregister(refund: nil),

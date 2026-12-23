@@ -34,11 +34,25 @@ import SpectraCore
         return svc
     }
 
+    /// The wallets a store `openState` reported unreadable still names. The
+    /// store stays closed and its file as it is.
+    func unreadableStore() async throws -> UnreadableStore {
+        try await service().unreadableStore(databasePath: sqliteDbPath())
+    }
+
+    /// The key one of those wallets was imported from.
+    func exportUnreadableWalletKey(walletId: String, password: String?) async throws -> WalletKeyExport {
+        try await service().exportUnreadableWalletKey(
+            databasePath: sqliteDbPath(), walletId: walletId, password: password)
+    }
+
     /// Delete a store `openState` reported unreadable, with the secrets of the
-    /// wallets it names, and bind the empty one core opens in its place.
-    func discardUnreadableStore() async throws {
+    /// wallets `unreadableStore` lists, and bind the empty one core opens in
+    /// its place. `acceptUnlisted` says the user was told that the list is not
+    /// complete; core refuses such a store without it.
+    func discardUnreadableStore(acceptUnlisted: Bool) async throws {
         let svc = try service()
-        _ = try await svc.discardState(databasePath: sqliteDbPath())
+        _ = try await svc.discardState(databasePath: sqliteDbPath(), acceptUnlisted: acceptUnlisted)
         if suppliedService == nil {
             _ = try await svc.configureNetworkRuntime(cacheDir: torCacheDirectory())
         }

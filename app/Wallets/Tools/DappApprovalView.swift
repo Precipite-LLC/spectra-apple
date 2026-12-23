@@ -101,20 +101,16 @@ struct DappApprovalView: View {
             LabeledContent(AppLocalization.string("Network Fee"), value: amount(review.fee, coin))
         }
         if !review.outputs.isEmpty {
-            Section(AppLocalization.string("Sent To")) {
-                ForEach(Array(review.outputs.enumerated()), id: \.offset) { _, output in
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                        address(output.address)
-                        Text(amount(output.ada, coin)).font(.subheadline.weight(.semibold))
-                        ForEach(Array(output.assets.enumerated()), id: \.offset) { _, asset in
-                            Text(amount(asset.amount, asset.label)).font(.subheadline)
-                        }
-                        if output.isScript {
-                            Label(AppLocalization.string("Smart Contract"), systemImage: "doc.text.magnifyingglass")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
+            Section(AppLocalization.string("Sent To")) { outputs(review.outputs) }
+        }
+        if !review.scriptSpends.isEmpty {
+            Section {
+                outputs(review.scriptSpends)
+            } header: {
+                Text(AppLocalization.string("Taken from Scripts"))
+            } footer: {
+                Text(AppLocalization.string(
+                    "Your signature may be what unlocks these funds. Spectra cannot tell whose they are."))
             }
         }
         if let collateral = review.collateral {
@@ -160,6 +156,23 @@ struct DappApprovalView: View {
             CopyButton(value: review.transactionId, padded: false) {
                 Text(verbatim: breakableAnywhere(review.transactionId)).font(.footnote.monospaced())
                     .foregroundStyle(Color.primary)
+            }
+        }
+    }
+
+    /// What each address holds or receives, one row each.
+    private func outputs(_ outputs: [DappOutputReview]) -> some View {
+        ForEach(Array(outputs.enumerated()), id: \.offset) { _, output in
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
+                address(output.address)
+                Text(amount(output.ada, coin)).font(.subheadline.weight(.semibold))
+                ForEach(Array(output.assets.enumerated()), id: \.offset) { _, asset in
+                    Text(amount(asset.amount, asset.label)).font(.subheadline)
+                }
+                if output.isScript {
+                    Label(AppLocalization.string("Smart Contract"), systemImage: "doc.text.magnifyingglass")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }

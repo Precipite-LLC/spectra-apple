@@ -38,8 +38,8 @@ enum StoreStatus: Equatable {
     /// lands here too: offering to discard data over an error that may pass
     /// would destroy it.
     case open
-    /// Core cannot read what is stored: discarding it is the only way out,
-    /// and nothing else can run.
+    /// Core cannot read what is stored. Nothing else can run: the way out is
+    /// to reveal the phrases of the wallets it names and then discard it.
     case unreadable
 }
 

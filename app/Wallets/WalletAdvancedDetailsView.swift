@@ -167,28 +167,8 @@ struct WalletAdvancedDetailsView: View {
                 seedReveal.clearSecret()
             }
         ) {
-            NavigationStack {
-                ZStack {
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                            Text(
-                                AppLocalization.string(
-                                    "Write this down and keep it offline. Anyone with this phrase can control your funds.")
-                            ).font(.subheadline).foregroundStyle(.secondary)
-                            // Numbered as it was shown when created, so it is copied
-                            // down in order. No Copy: Add to Another Network takes a
-                            // phrase to another network without the clipboard.
-                            SeedPhraseWordGrid(words: (seedReveal.revealed ?? "").split(whereSeparator: \.isWhitespace).map(String.init))
-                        }.secretShield().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
-                            .padding(SpectraLayout.Space.l)
-                    }
-                }.navigationTitle(AppLocalization.string("Seed Phrase")).inlineNavigationTitle().toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(AppLocalization.string("Done")) {
-                            seedReveal.isShowingSecret = false
-                        }
-                    }
-                }
+            SeedPhraseRevealSheet(phrase: seedReveal.revealed ?? "", done: { seedReveal.isShowingSecret = false }) {
+                EmptyView()
             }
         }
     }
@@ -199,5 +179,37 @@ struct WalletAdvancedDetailsView: View {
             try await store.revealSeedPhrase(for: wallet, password: password)
         })
         if let result { spectraNotificationHaptic(result ? .success : .error) }
+    }
+}
+
+/// A revealed phrase, wherever one is: its words behind the secret shield,
+/// gone when the sheet is.
+struct SeedPhraseRevealSheet<Notes: View>: View {
+    let phrase: String
+    let done: () -> Void
+    /// What else restoring the wallet takes, beside its words.
+    @ViewBuilder let notes: () -> Notes
+
+    var body: some View {
+        NavigationStack {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                    Text(
+                        AppLocalization.string(
+                            "Write this down and keep it offline. Anyone with this phrase can control your funds.")
+                    ).font(.subheadline).foregroundStyle(.secondary)
+                    // Numbered as it was shown when created, so it is copied
+                    // down in order. No Copy: Add to Another Network takes a
+                    // phrase to another network without the clipboard.
+                    SeedPhraseWordGrid(words: phrase.split(whereSeparator: \.isWhitespace).map(String.init))
+                    notes()
+                }.secretShield().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+                    .padding(SpectraLayout.Space.l)
+            }.navigationTitle(AppLocalization.string("Seed Phrase")).inlineNavigationTitle().toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(AppLocalization.string("Done"), action: done)
+                }
+            }
+        }
     }
 }

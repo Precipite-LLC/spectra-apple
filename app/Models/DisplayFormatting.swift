@@ -52,39 +52,57 @@ extension HighRiskSendWarning {
 
 extension SendArtifact {
     /// What core's review says before this transaction is signed, worded:
-    /// the same list wherever an artifact is reviewed. Exhaustive, so a new
-    /// warning does not compile until it has words.
+    /// the same list wherever an artifact is reviewed.
     @MainActor
     var reviewWarningMessages: [String] {
-        review.warnings.map { warning in
-            switch warning {
-            case .risk(let warning): warning.localizedText
-            case .contract(let warning): warning.localizedText
-            case .ownAddress:
-                AppLocalization.string("This destination belongs to your wallet. Confirm intentional self-send.")
-            case .tokenFee(let fee, let received):
-                AppLocalization.format(
-                    "The token takes %@ %@ of this amount on the way; the recipient receives %@ %@.",
-                    AmountPresentation.localizedDecimal(fee), symbol,
-                    AmountPresentation.localizedDecimal(received), symbol)
-            case .carriesNative(let amount):
-                AppLocalization.format(
-                    "The token goes with %@ %@, which the recipient keeps.",
-                    AmountPresentation.localizedDecimal(amount), chainId.coinSymbol)
-            case .registersRecipient(let deposit):
-                AppLocalization.format(
-                    "The token has not registered the recipient. This send registers it first for %@ %@, which the token keeps for the recipient.",
-                    AmountPresentation.localizedDecimal(deposit), chainId.coinSymbol)
-            case .transferHook(let program):
-                AppLocalization.format("This token runs program %@ on every transfer, and it can refuse this one.", program)
-            case .texHop(let amount):
-                AppLocalization.format(
-                    "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
-                    AmountPresentation.localizedDecimal(amount), chainId.coinSymbol)
-            case .highFee(let fee, let amount, let feeValue, let amountValue, let currency):
-                highFeeMessage(
-                    fee: fee, amount: amount, feeValue: feeValue, amountValue: amountValue, currency: currency)
-            }
+        review.warnings.map { $0.localizedText(chain: chainId, symbol: symbol) }
+    }
+}
+
+extension MultisigSession {
+    /// What core says of the whole session before a signer signs it, in a
+    /// send review's words.
+    @MainActor
+    var reviewWarningMessages: [String] {
+        warnings.map { $0.localizedText(chain: chain, symbol: chain.coinSymbol) }
+    }
+}
+
+extension ReviewWarning {
+    /// The warning, worded, of a transaction on `chain`. `symbol` is the
+    /// asset a token's own fee is taken in, which only a send is warned of; a
+    /// high fee names the asset it is measured against. Exhaustive, so a new
+    /// warning does not compile until it has words.
+    @MainActor
+    func localizedText(chain: Chain, symbol: String) -> String {
+        switch self {
+        case .risk(let warning): warning.localizedText
+        case .contract(let warning): warning.localizedText
+        case .ownAddress:
+            AppLocalization.string("This destination belongs to your wallet. Confirm intentional self-send.")
+        case .tokenFee(let fee, let received):
+            AppLocalization.format(
+                "The token takes %@ %@ of this amount on the way; the recipient receives %@ %@.",
+                AmountPresentation.localizedDecimal(fee), symbol,
+                AmountPresentation.localizedDecimal(received), symbol)
+        case .carriesNative(let amount):
+            AppLocalization.format(
+                "The token goes with %@ %@, which the recipient keeps.",
+                AmountPresentation.localizedDecimal(amount), chain.coinSymbol)
+        case .registersRecipient(let deposit):
+            AppLocalization.format(
+                "The token has not registered the recipient. This send registers it first for %@ %@, which the token keeps for the recipient.",
+                AmountPresentation.localizedDecimal(deposit), chain.coinSymbol)
+        case .transferHook(let program):
+            AppLocalization.format("This token runs program %@ on every transfer, and it can refuse this one.", program)
+        case .texHop(let amount):
+            AppLocalization.format(
+                "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
+                AmountPresentation.localizedDecimal(amount), chain.coinSymbol)
+        case .highFee(let fee, let amount, let sentSymbol, let feeValue, let amountValue, let currency):
+            highFeeMessage(
+                fee: fee, chain: chain, amount: amount, symbol: sentSymbol, feeValue: feeValue,
+                amountValue: amountValue, currency: currency)
         }
     }
 
@@ -92,13 +110,14 @@ extension SendArtifact {
     /// the currency it valued them in.
     @MainActor
     private func highFeeMessage(
-        fee: String, amount: String, feeValue: Double?, amountValue: Double?, currency: FiatCurrency
+        fee: String, chain: Chain, amount: String, symbol: String, feeValue: Double?, amountValue: Double?,
+        currency: FiatCurrency
     ) -> String {
         let amounts = AmountPresentation(assetPrecision: nil, valuation: nil, selectedFiatCurrency: currency)
         let sent = AmountPresentation.exactAmount(amount, symbol: symbol)
         return AppLocalization.format(
             "The network fee of %@ is high for an amount of %@. Check both before signing.",
-            amounts.compactNetworkFee(fee, value: feeValue, chain: chainId),
+            amounts.compactNetworkFee(fee, value: feeValue, chain: chain),
             amounts.formattedFiatIfAvailable(amountValue).map { "\(sent) (~\($0))" } ?? sent)
     }
 }

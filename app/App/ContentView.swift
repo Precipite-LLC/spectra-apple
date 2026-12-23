@@ -19,8 +19,7 @@ struct ContentView: View {
         #if os(iOS)
             if scenePhase != .active { return .snapshot }
         #endif
-        if store.isAppLocked { return .locked }
-        return store.storeStatus == .unreadable ? .unreadableStore : nil
+        return store.isAppLocked ? .locked : nil
     }
 
     #if os(iOS)
@@ -53,10 +52,14 @@ struct ContentView: View {
             // and then replaced it, or was covered a moment later as
             // unreadable. In place rather than a cover, so not one frame of
             // the tabs reaches the screen.
-            if store.storeStatus == .opening {
-                SpectraLogoScreen()
-            } else {
-                MainTabView(store: store)
+            switch store.storeStatus {
+            case .opening: SpectraLogoScreen()
+            case .open: MainTabView(store: store)
+            // Not a cover either: the snapshot and the lock go over its pages
+            // and sheets as over any other's, and it stands under them as it
+            // was. A cover gives way to the snapshot whenever the scene is
+            // inactive, as every authentication makes it.
+            case .unreadable: UnreadableStoreView(store: store)
             }
         }
         .accessibilityHidden(cover != nil)
@@ -121,7 +124,7 @@ struct ContentView: View {
 #endif
 
 private enum AppCover: Equatable {
-    case snapshot, locked, unreadableStore
+    case snapshot, locked
 }
 
 private struct AppCoverView: View {
@@ -136,11 +139,6 @@ private struct AppCoverView: View {
             ZStack {
                 SpectraBackdrop()
                 lockCard
-            }
-        case .unreadableStore:
-            ZStack {
-                SpectraBackdrop()
-                UnreadableStoreCard(store: store)
             }
         }
     }
@@ -173,44 +171,5 @@ private struct SpectraLogoScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AppLocalization.string("Spectra"))
-    }
-}
-
-/// The store holds data this build cannot read. Nothing else can run, so
-/// this is the whole app until the data is discarded.
-private struct UnreadableStoreCard: View {
-    let store: AppState
-    @State private var isConfirming = false
-    @State private var isDiscarding = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        VStack(spacing: SpectraLayout.Space.m) {
-            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 40, weight: .semibold))
-                .foregroundStyle(.spectraWarning)
-            Text(AppLocalization.string("content.unreadable.title")).font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
-            Text(AppLocalization.string("content.unreadable.detail")).font(.subheadline).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            if let errorMessage { Text(errorMessage).font(.caption).foregroundStyle(.red) }
-            Button(role: .destructive) {
-                isConfirming = true
-            } label: {
-                Label(AppLocalization.string("content.unreadable.reset"), systemImage: "trash")
-                    .font(.body.weight(.semibold)).frame(maxWidth: 220).padding(.vertical, SpectraLayout.Space.xs)
-            }
-            .buttonStyle(.glassProminent).tint(.red).controlSize(.large).disabled(isDiscarding)
-            .confirmationDialog(
-                AppLocalization.string("content.unreadable.confirm"), isPresented: $isConfirming, titleVisibility: .visible
-            ) {
-                Button(AppLocalization.string("content.unreadable.reset"), role: .destructive) {
-                    Task {
-                        isDiscarding = true
-                        errorMessage = await store.discardUnreadableStore()
-                        isDiscarding = false
-                    }
-                }
-            }
-        }.padding(SpectraLayout.Space.xl).spectraElevatedFill().padding(SpectraLayout.Space.xl)
     }
 }

@@ -1,5 +1,58 @@
 # Changelog
 
+## Beta 299: Show secrets of unreadable stores; review Safe executions; warn of multisig fees
+
+- **A store that cannot be read lists its wallets before it is reset**
+  (`UnreadableStoreView.swift`, `UnreadableStoreState.swift`)
+  - Each wallet the store still names shows its name, network, address and
+    derivation path, or Unknown (before: the page offered the reset alone).
+  - A wallet's own page reveals its phrase or the key it was imported from,
+    after device authentication and the wallet's password where it has one; a
+    watch-only wallet has neither.
+  - The page, and the sheet showing the phrase, say when the wallet also had a
+    passphrase and when its derivation path is lost.
+  - A list that is not complete says so, and its reset takes a second
+    confirmation, which alone passes `acceptUnlisted` to core.
+  - Where the wallets cannot be listed, the page shows why and offers Retry
+    instead of a reset.
+  - The page stands in place of the tabs (`ContentView.swift`; before: a
+    cover, which the snapshot replaced during every authentication).
+- **A Safe's transaction is executed as a send of the owner's**
+  (`WalletMultisigView.swift`)
+  - Execute opens a sheet on that owner's wallet, built with core's
+    `buildSafeExecution`, which shows the Safe, what its transaction pays and
+    the network fee before it is signed (before: it was signed and submitted
+    with no fee shown).
+  - Submit calls `submitMultisig` with the session alone.
+- **A multisig transaction that failed after it was submitted can be
+  discarded** (`WalletMultisigView.swift`): Discard shows whenever the session
+  has no submitted transaction or carries a notice.
+- **A multisig session shows core's warning of a high network fee** beside the
+  fee (`WalletMultisigView.swift`, `DisplayFormatting.swift`).
+- **A high-fee warning names the asset it is measured against**
+  (`DisplayFormatting.swift`; before: always the reviewed transaction's own
+  symbol).
+- **A Cardano dapp review lists what a transaction takes from scripts**
+  (`DappApprovalView.swift`), in a section of its own after Sent To.
+- **The rejected send status and submission outcome are gone**
+  (`SendStageComponents.swift`), as core no longer reports them.
+- **A pending transaction that can only be cancelled says that only a plain
+  payment can be sped up** (`TransactionDetailView.swift`; before: it spoke of
+  token transfers alone).
+- **The sheets that show a phrase and a key are views of their own**
+  (`SeedPhraseRevealSheet`, `WalletKeyRevealSheet`), shared with the page for a
+  store that cannot be read.
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  31 sentences added, 13 removed, one reworded.
+- Tests: 3 new
+  - store status 2: a reset that loses unlisted wallets without a second
+    confirmation; a reset without a list.
+  - Safe execution 1: an execution built for the Safe's wallet instead of the
+    owner's.
+- Total: 20 .swift files changed (3 new), +712 −223 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 137 → 140.
+
 ## Beta 298: Discard unsent sends; warn of high fees; keep the first device key
 
 - **A send that was never submitted can be discarded** (`SendDiscard.swift`,

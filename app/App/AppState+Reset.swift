@@ -27,13 +27,13 @@ extension AppState {
         return nil
     }
     /// Replace a store core could not read. `nil` once the app runs on the
-    /// new, empty store; otherwise why it does not, for the cover to show.
-    func discardUnreadableStore() async -> String? {
+    /// new, empty store; otherwise why it does not, for its page to show.
+    func discardUnreadableStore(acceptUnlisted: Bool) async -> String? {
         if let failure = await authenticate(.resetData, reason: AppLocalization.string("Authenticate to reset wallet data")) {
             return failure
         }
         do {
-            try await bridge.discardUnreadableStore()
+            try await bridge.discardUnreadableStore(acceptUnlisted: acceptUnlisted)
         } catch {
             return userErrorMessage(error)
         }

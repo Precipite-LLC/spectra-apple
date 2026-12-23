@@ -39,7 +39,6 @@ struct WalletKeyExportView: View {
     @State private var listingError: String?
     @State private var password = ""
     @State private var reveal = SecretRevealState<WalletKeyExport>()
-    @State private var didCopy = false
 
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
@@ -94,11 +93,10 @@ struct WalletKeyExportView: View {
             password = ""
             reveal.deactivate()
         }
-        .pageSheet(isPresented: $reveal.isShowingSecret, onDismiss: {
-            didCopy = false
-            reveal.clearSecret()
-        }) {
-            if let export = reveal.revealed { exportSheet(export) }
+        .pageSheet(isPresented: $reveal.isShowingSecret, onDismiss: { reveal.clearSecret() }) {
+            if let export = reveal.revealed {
+                WalletKeyRevealSheet(export: export) { reveal.isShowingSecret = false }
+            }
         }
     }
 
@@ -121,8 +119,16 @@ struct WalletKeyExportView: View {
         })
         if result == true { password = "" }
     }
+}
 
-    private func exportSheet(_ export: WalletKeyExport) -> some View {
+/// A revealed key, wherever one is: behind the secret shield, copied to this
+/// device alone for a minute, and gone when the sheet is.
+struct WalletKeyRevealSheet: View {
+    let export: WalletKeyExport
+    let done: () -> Void
+    @State private var didCopy = false
+
+    var body: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
@@ -148,7 +154,7 @@ struct WalletKeyExportView: View {
             .navigationTitle(export.kind.title).inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(AppLocalization.string("Done")) { reveal.isShowingSecret = false }
+                    Button(AppLocalization.string("Done"), action: done)
                 }
             }
         }

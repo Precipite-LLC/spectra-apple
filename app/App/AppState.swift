@@ -152,7 +152,7 @@ final class AppState {
     /// What core has said about the stored data. Observed: until it answers
     /// the app draws none of the wallet — a home screen drawn before the
     /// answer showed the empty-wallet welcome, then gave way to the wallets
-    /// or to the unreadable cover.
+    /// or to the page for unreadable data.
     var storeStatus: StoreStatus = .opening
     /// Set when core could not be given the keychain-backed secret store.
     /// Observed: nothing that touches a seed or a private key works without

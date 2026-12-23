@@ -106,8 +106,7 @@ extension SendProgress {
             : settled == .failed ? .failed
             : artifact.stage == .prepared ? .awaitingSignature
             : artifact.attempts.isEmpty ? .signed
-            : artifact.attempts.contains { $0.outcome == .accepted } ? .awaitingConfirmation
-            : artifact.attempts.contains { $0.outcome == .uncertain } ? .uncertain : .rejected
+            : artifact.attempts.contains { $0.outcome == .accepted } ? .awaitingConfirmation : .uncertain
         return SendProgress(
             artifact: artifact, transaction: transaction, status: status ?? stands,
             next: next ?? reached, canRebroadcast: canRebroadcast, canRepair: canRepair,

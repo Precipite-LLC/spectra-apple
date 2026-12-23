@@ -3,8 +3,9 @@ import SwiftUI
 
 /// A multisig account as core reads its policy, and its sessions: build a
 /// spend, read one another signer sent, and open one to sign it, hand it on,
-/// or submit it once enough signers have signed. Core decides who may sign
-/// and how a session reaches the network; this view only asks.
+/// or submit it, or execute it from a Safe's owner, once enough signers have
+/// signed. Core decides who may sign and how a session reaches the network;
+/// this view only asks.
 struct WalletMultisigView: View {
     let store: AppState
     let wallet: WalletState
@@ -239,99 +240,36 @@ private extension View {
     }
 }
 
-/// One session: what it spends and pays, who has signed, and what can be
-/// done with it now, as last read; pulling the page, or an action on it,
-/// reads it again.
-private struct MultisigSessionView: View {
-    let store: AppState
-    let account: MultisigAccount
-    @State var session: MultisigSession
-    /// Reads the sessions again; this one as it is now, if it still is.
-    let reload: () async throws -> MultisigSession?
-    @Environment(\.dismiss) private var dismiss
-    @State private var signerId: String?
-    @State private var password = ""
-    @State private var error: String?
-    @State private var isWorking = false
-    @State private var isConfirmingDiscard = false
-
-    private var signers: [WalletState] {
-        account.signerWalletIds.compactMap { id in store.wallets.first { $0.id == id } }
-    }
-
-    private var signer: WalletState? {
-        signers.first { $0.id == signerId } ?? signers.first
-    }
-
-    private func amount(_ smallestUnit: String) -> String {
-        "\(formatNativeAmount(chain: session.chain, smallestUnit: smallestUnit).map(AmountPresentation.localizedDecimal) ?? smallestUnit) \(session.chain.coinSymbol)"
+@MainActor
+private extension MultisigSession {
+    func amount(_ smallestUnit: String) -> String {
+        "\(formatNativeAmount(chain: chain, smallestUnit: smallestUnit).map(AmountPresentation.localizedDecimal) ?? smallestUnit) \(chain.coinSymbol)"
     }
 
     /// An amount as core states it in its coin or token; the raw count where
     /// the wallet's token list does not name the token.
-    private func amount(_ amount: String?, _ symbol: String?, raw: String) -> String {
+    func amount(_ amount: String?, _ symbol: String?, raw: String) -> String {
         guard let amount, let symbol else { return raw }
         return "\(AmountPresentation.localizedDecimal(amount)) \(symbol)"
     }
 
-    private func amount(_ output: MultisigOutput) -> String {
+    func amount(_ output: MultisigOutput) -> String {
         output.unlimited
             ? [AppLocalization.string("Unlimited"), output.symbol].compactMap(\.self).joined(separator: " ")
             : amount(output.amount, output.symbol, raw: output.value)
     }
+}
+
+/// What a session pays or lets another take, its fee and what core warns of
+/// in either, wherever the session is reviewed.
+private struct MultisigPaysSection: View {
+    let session: MultisigSession
 
     var body: some View {
-        Form {
-            if session.problem != nil {
-                Section {
-                    MultisigProblemRow(session: session, isWorking: isWorking) { await discard() }
-                }
-            } else {
-                reviewed
-                actions
-            }
-            if let error { WalletToolErrorSection(message: error) }
-        }
-        .navigationTitle(AppLocalization.string("Multisig Transaction")).inlineNavigationTitle()
-        .pageRefreshable { await pull() }
-        .multisigDiscardDialog(isPresented: $isConfirmingDiscard) { await discard() }
-    }
-
-    @ViewBuilder private var reviewed: some View {
-        Section(AppLocalization.string("Transaction")) {
-            Text(verbatim: session.transactionId).font(.caption.monospaced()).textSelection(.enabled)
-            if let sequence = session.sequence {
-                LabeledContent(AppLocalization.string("Sequence"), value: sequence)
-            }
-            if let expiresAt = session.expiresAt {
-                LabeledContent(AppLocalization.string("Expires")) {
-                    Text(Date(timeIntervalSince1970: TimeInterval(expiresAt)), style: .date)
-                }
-            }
-            if let height = session.expiresAtHeight {
-                LabeledContent(AppLocalization.string("Expires After"), value: String(height))
-            }
-        }
-        if !session.inputs.isEmpty {
-            Section(AppLocalization.string("Spends")) {
-                ForEach(Array(session.inputs.enumerated()), id: \.offset) { _, input in
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                        LabeledContent(amount(input.amount, input.symbol, raw: input.value)) {
-                            Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
-                        }
-                        Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
-                            .lineLimit(1).truncationMode(.middle)
-                        if let asset = input.asset {
-                            Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-        }
         Section(AppLocalization.string("Pays")) {
             ForEach(Array(session.outputs.enumerated()), id: \.offset) { _, output in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    LabeledContent(amount(output)) {
+                    LabeledContent(session.amount(output)) {
                         if output.isChange {
                             Text(AppLocalization.string("Change"))
                         } else if output.isAllowance {
@@ -356,12 +294,131 @@ private struct MultisigSessionView: View {
                 }
             }
             if session.fee != "0" {
-                LabeledContent(AppLocalization.string("Network Fee"), value: amount(session.fee))
+                LabeledContent(AppLocalization.string("Network Fee"), value: session.amount(session.fee))
+            }
+            ForEach(session.reviewWarningMessages, id: \.self) { warning in
+                Label(warning, systemImage: "exclamationmark.triangle").font(.callout)
             }
             if let deposit = session.deposit {
-                LabeledContent(AppLocalization.string("Reserved Deposit"), value: amount(deposit))
+                LabeledContent(AppLocalization.string("Reserved Deposit"), value: session.amount(deposit))
             }
         }
+    }
+}
+
+/// One of a Safe's owners executes its session: a transaction of that
+/// owner's own, built, reviewed, signed and broadcast like any other tool's.
+struct SafeExecutionView: View {
+    let store: AppState
+    /// The Safe's address.
+    let safe: String
+    let session: MultisigSession
+    /// The owner's wallet that signs the execution and pays its fee.
+    let executor: WalletState
+    let build: @MainActor (_ sessionId: String, _ executorWalletId: String) async throws -> SendArtifact
+
+    var body: some View {
+        WalletOperationSheet(
+            store: store, wallet: executor, title: AppLocalization.string("Execute Transaction"),
+            authenticationReason: AppLocalization.format("Authenticate to sign from %@", executor.name),
+            submittedText: AppLocalization.string("Submitted. The Safe's transaction is done once this confirms."),
+            build: { try await build(session.id, executor.id) }
+        ) { _ in
+            Section {
+                LabeledContent(AppLocalization.string("Safe")) {
+                    Text(readableAddress(safe, chain: session.chain)).font(.caption.monospaced())
+                }
+            } footer: {
+                Text(AppLocalization.format(
+                    "This executes the Safe's transaction shown here. %@ signs it and pays its network fee.", executor.name))
+            }
+            MultisigPaysSection(session: session)
+        }
+    }
+}
+
+/// One session: what it spends and pays, who has signed, and what can be
+/// done with it now, as last read; pulling the page, or an action on it,
+/// reads it again.
+private struct MultisigSessionView: View {
+    let store: AppState
+    let account: MultisigAccount
+    @State var session: MultisigSession
+    /// Reads the sessions again; this one as it is now, if it still is.
+    let reload: () async throws -> MultisigSession?
+    @Environment(\.dismiss) private var dismiss
+    @State private var signerId: String?
+    @State private var password = ""
+    @State private var error: String?
+    @State private var isWorking = false
+    @State private var isConfirmingDiscard = false
+    /// The owner whose execution of a Safe's session is on screen.
+    @State private var executing: WalletState?
+
+    private var signers: [WalletState] {
+        account.signerWalletIds.compactMap { id in store.wallets.first { $0.id == id } }
+    }
+
+    private var signer: WalletState? {
+        signers.first { $0.id == signerId } ?? signers.first
+    }
+
+    var body: some View {
+        Form {
+            if session.problem != nil {
+                Section {
+                    MultisigProblemRow(session: session, isWorking: isWorking) { await discard() }
+                }
+            } else {
+                reviewed
+                actions
+            }
+            if let error { WalletToolErrorSection(message: error) }
+        }
+        .navigationTitle(AppLocalization.string("Multisig Transaction")).inlineNavigationTitle()
+        .pageRefreshable { await pull() }
+        .multisigDiscardDialog(isPresented: $isConfirmingDiscard) { await discard() }
+        .pageSheet(item: $executing, onDismiss: { Task { await pull() } }) { executor in
+            NavigationStack {
+                SafeExecutionView(store: store, safe: account.address, session: session, executor: executor) {
+                    try await store.bridge.ready().buildSafeExecution(sessionId: $0, executorWalletId: $1)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var reviewed: some View {
+        Section(AppLocalization.string("Transaction")) {
+            Text(verbatim: session.transactionId).font(.caption.monospaced()).textSelection(.enabled)
+            if let sequence = session.sequence {
+                LabeledContent(AppLocalization.string("Sequence"), value: sequence)
+            }
+            if let expiresAt = session.expiresAt {
+                LabeledContent(AppLocalization.string("Expires")) {
+                    Text(Date(timeIntervalSince1970: TimeInterval(expiresAt)), style: .date)
+                }
+            }
+            if let height = session.expiresAtHeight {
+                LabeledContent(AppLocalization.string("Expires After"), value: String(height))
+            }
+        }
+        if !session.inputs.isEmpty {
+            Section(AppLocalization.string("Spends")) {
+                ForEach(Array(session.inputs.enumerated()), id: \.offset) { _, input in
+                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                        LabeledContent(session.amount(input.amount, input.symbol, raw: input.value)) {
+                            Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
+                        }
+                        Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
+                            .lineLimit(1).truncationMode(.middle)
+                        if let asset = input.asset {
+                            Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        MultisigPaysSection(session: session)
         Section {
             ForEach(Array(session.signers.enumerated()), id: \.offset) { _, signer in
                 MultisigSignerRow(store: store, signer: signer)
@@ -398,13 +455,11 @@ private struct MultisigSessionView: View {
                 if session.complete {
                     switch account.submission {
                     case .asIs:
-                        Button(AppLocalization.string("Submit")) { Task { await submit(executor: nil) } }.disabled(isWorking)
+                        Button(AppLocalization.string("Submit")) { Task { await submit() } }.disabled(isWorking)
                     case .byExecutor:
                         if let signer {
-                            Button(AppLocalization.format("Execute as %@", signer.name)) {
-                                Task { await submit(executor: signer) }
-                            }
-                            .disabled(isWorking)
+                            Button(AppLocalization.format("Execute as %@", signer.name)) { executing = signer }
+                                .disabled(isWorking)
                         }
                     case .byApproval:
                         EmptyView()
@@ -414,7 +469,8 @@ private struct MultisigSessionView: View {
             ShareLink(item: session.data) {
                 Label(AppLocalization.string("Share Transaction"), systemImage: "square.and.arrow.up")
             }
-            if session.submittedTxid == nil {
+            // One whose transaction failed keeps its id beside the notice of it.
+            if session.submittedTxid == nil || session.notice != nil {
                 Button(AppLocalization.string("Discard"), role: .destructive) { isConfirmingDiscard = true }
                     .disabled(isWorking)
             }
@@ -451,18 +507,8 @@ private struct MultisigSessionView: View {
         }
     }
 
-    private func submit(executor: WalletState?) async {
-        if let executor,
-           let failure = await store.authenticate(.send, reason: AppLocalization.format("Authenticate to sign from %@", executor.name)) {
-            error = failure
-            return
-        }
-        await work {
-            session = try await store.bridge.ready().submitMultisig(
-                sessionId: session.id, executorWalletId: executor?.id,
-                password: executor == nil || password.isEmpty ? nil : password)
-            password = ""
-        }
+    private func submit() async {
+        await work { session = try await store.bridge.ready().submitMultisig(sessionId: session.id) }
     }
 
     private func discard() async {
