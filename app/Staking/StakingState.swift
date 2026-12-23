@@ -8,6 +8,7 @@ import SpectraCore
         case resume(String)
         case recheck
         case repair
+        case discard
     }
     struct Request {
         let id = UUID()
@@ -329,6 +330,11 @@ import SpectraCore
                     operation: .build,
                     prepare: { try await self.operations.repair(artifact.id, suppliedPassword) },
                     endpoints: { try await self.operations.endpoints($0) })
+            case .discard:
+                // The page reads its saved transactions again for the session
+                // this leaves it with.
+                _ = await session.discard(
+                    delete: { try await self.operations.discard($0) }, leave: { self.startStake() })
             }
         } catch {
             guard current(token) else { return }

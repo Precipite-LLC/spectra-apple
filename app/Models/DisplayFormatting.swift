@@ -81,8 +81,25 @@ extension SendArtifact {
                 AppLocalization.format(
                     "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
                     AmountPresentation.localizedDecimal(amount), chainId.coinSymbol)
+            case .highFee(let fee, let amount, let feeValue, let amountValue, let currency):
+                highFeeMessage(
+                    fee: fee, amount: amount, feeValue: feeValue, amountValue: amountValue, currency: currency)
             }
         }
+    }
+
+    /// The fee beside everything sent, each with what core valued it at, in
+    /// the currency it valued them in.
+    @MainActor
+    private func highFeeMessage(
+        fee: String, amount: String, feeValue: Double?, amountValue: Double?, currency: FiatCurrency
+    ) -> String {
+        let amounts = AmountPresentation(assetPrecision: nil, valuation: nil, selectedFiatCurrency: currency)
+        let sent = AmountPresentation.exactAmount(amount, symbol: symbol)
+        return AppLocalization.format(
+            "The network fee of %@ is high for an amount of %@. Check both before signing.",
+            amounts.compactNetworkFee(fee, value: feeValue, chain: chainId),
+            amounts.formattedFiatIfAvailable(amountValue).map { "\(sent) (~\($0))" } ?? sent)
     }
 }
 

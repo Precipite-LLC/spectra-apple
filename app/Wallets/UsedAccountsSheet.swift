@@ -117,7 +117,7 @@ struct UsedAccountsSheet: View {
     private func prepare() async {
         guard endpoints == nil, let chain = draft.chain else { return }
         do {
-            let begun = try await FundsScanRun.begin(request, chain: chain, service: store.bridge.service())
+            let begun = try await FundsScanRun.begin(request, chain: chain, service: store.bridge.ready())
             candidateCount = begun.candidates().count
             endpoints = await begun.endpoints()
         } catch {

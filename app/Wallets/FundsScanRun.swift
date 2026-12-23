@@ -63,7 +63,7 @@ final class FundsScanRun {
     /// and a new run may own it.
     private func run(_ request: FundsFinderRequest, chain: Chain?, bridge: WalletServiceBridge) async {
         do {
-            let scan = try await Self.begin(request, chain: chain, service: bridge.service())
+            let scan = try await Self.begin(request, chain: chain, service: bridge.ready())
             while !Task.isCancelled {
                 let batch = await scan.nextBatch()
                 guard !Task.isCancelled else { return }

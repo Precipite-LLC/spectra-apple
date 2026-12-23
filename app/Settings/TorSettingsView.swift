@@ -134,7 +134,7 @@ struct TorSettingsView: View {
     private var aboutSection: some View {
         Section(AppLocalization.string("About")) {
             LabeledContent(AppLocalization.string("Tor client"), value: AppLocalization.string("tor.client.arti"))
-            LabeledContent(AppLocalization.string("Stream isolation"), value: AppLocalization.string("Per connection"))
+            LabeledContent(AppLocalization.string("Stream isolation"), value: AppLocalization.string("Per destination"))
             LabeledContent(AppLocalization.string("Onion routing hops"), value: "3")
         }
     }

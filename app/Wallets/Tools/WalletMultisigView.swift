@@ -232,19 +232,10 @@ private struct MultisigProblemRow: View {
 private extension View {
     /// Asks before a session is discarded.
     func multisigDiscardDialog(isPresented: Binding<Bool>, discard: @escaping () async -> Void) -> some View {
-        confirmationDialog(
-            AppLocalization.string("Discard Transaction"),
+        discardTransactionDialog(
             isPresented: isPresented,
-            titleVisibility: .visible
-        ) {
-            Button(AppLocalization.string("Discard"), role: .destructive) {
-                spectraHaptic(.medium)
-                Task { await discard() }
-            }
-            Button(AppLocalization.string("Cancel"), role: .cancel) {}
-        } message: {
-            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
-        }
+            message: AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."),
+            discard: discard)
     }
 }
 

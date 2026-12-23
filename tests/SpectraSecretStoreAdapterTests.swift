@@ -46,6 +46,17 @@ struct SpectraSecretStoreAdapterTests {
             #expect(try storedBytes(service: service, account: account) == Data("sealed by core".utf8))
         }
     }
+    /// A second instance of the app that minted a device key at the same time
+    /// leaves the first one stored; every other class takes the later value.
+    @Test func onlyADeviceKeyStaysTheFirstOneStored() throws {
+        let account = "test.first.\(UUID().uuidString)"
+        for kind in [SecretClass.seed, .privateKey, .generic, .deviceKey] {
+            try adapter.saveSecret(kind: kind, key: account, value: "first")
+            defer { try? adapter.deleteSecret(kind: kind, key: account) }
+            try adapter.saveSecret(kind: kind, key: account, value: "second")
+            #expect(try adapter.loadSecret(kind: kind, key: account) == (kind == .deviceKey ? "first" : "second"))
+        }
+    }
     @Test func deletedValueIsGoneAndReportsNotFound() throws {
         let account = "test.deleted.\(UUID().uuidString)"
         try adapter.saveSecret(kind: .seed, key: account, value: "sealed by core")

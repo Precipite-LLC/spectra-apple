@@ -46,7 +46,7 @@ import SpectraCore
     }
 
     /// The service without waiting for the database: for synchronous calls
-    /// that read the Keychain (seed reveal, funds scan) or register the store.
+    /// that read the Keychain (seed reveal) or register the store.
     /// Those calls block on the Keychain and on key derivation, so callers run
     /// them off the main actor.
     func service() throws -> WalletService {

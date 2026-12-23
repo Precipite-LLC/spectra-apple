@@ -196,4 +196,91 @@ struct SendSessionTests: IsolatedAppStateSuite {
         await older.value
         #expect(session.progress?.status == .confirmed)
     }
+
+    /// Built or signed, a send nothing was submitted of is deleted by its id,
+    /// and its page is left with the session already empty.
+    @Test(arguments: [SendStage.prepared, .signed])
+    func discardingAnUnsubmittedSendLeavesItsPage(stage: SendStage) async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send", stage: stage))
+        session.endpoints = ["node"]
+        var deleted: [String] = []
+        var left = 0
+        let discarded = await session.discard(delete: { deleted.append($0) }, leave: {
+            left += 1
+            #expect(session.artifact == nil)
+        })
+        #expect(discarded)
+        #expect(deleted == ["send"])
+        #expect(left == 1)
+        #expect(session.endpoints.isEmpty && !session.isBusy)
+    }
+
+    /// Core says which sends can be: one that may be on the network cannot.
+    @Test func aSendCoreKeepsIsNotDiscarded() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send", stage: .signed), canDiscard: false)
+        let discarded = await session.discard(
+            delete: { _ in Issue.record("A submitted send is not deleted") },
+            leave: { Issue.record("Its page is not left") })
+        #expect(!discarded)
+        #expect(session.artifact?.id == "send")
+    }
+
+    @Test func aSendIsNeverDiscardedAndBroadcastAtOnce() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send", stage: .signed))
+        session.endpoints = ["node"]
+        session.selectedEndpoints = ["node"]
+        let deletion = SuspensionGate<Void>()
+        let discard = Task { await session.discard(delete: { _ in await deletion.wait() }, leave: {}) }
+        await deletion.reached()
+        #expect(session.operation == .discard && session.isBusy)
+        let submitted = await session.broadcast { _, _ in
+            Issue.record("A send being deleted is not submitted")
+            return self.artifact("send", stage: .signed)
+        }
+        #expect(submitted == nil)
+        deletion.resume()
+        #expect(await discard.value)
+
+        session.progress = .staged(artifact("next", stage: .signed))
+        let submission = SuspensionGate<SendArtifact>()
+        let broadcast = Task { await session.broadcast { _, _ in await submission.wait() } }
+        await submission.reached()
+        let discarded = await session.discard(
+            delete: { _ in Issue.record("A send being submitted is not deleted") }, leave: {})
+        #expect(!discarded)
+        submission.resume(artifact("next", stage: .signed))
+        #expect(await broadcast.value?.id == "next")
+    }
+
+    /// A composer closed while core deletes the send, and open again on
+    /// another, is not closed under it.
+    @Test func discardCompletionLeavesTheSendThatReplacedItAlone() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("old", stage: .signed))
+        let gate = SuspensionGate<Void>()
+        let work = Task {
+            await session.discard(delete: { _ in await gate.wait() }, leave: { Issue.record("Not this page's send") })
+        }
+        await gate.reached()
+        session.reset()
+        session.progress = .staged(artifact("new"))
+        gate.resume()
+        #expect(await work.value, "The saved list is still read again")
+        #expect(session.artifact?.id == "new")
+    }
+
+    @Test func aRefusedDiscardKeepsTheSendAndSaysWhy() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send", stage: .signed))
+        let discarded = await session.discard(
+            delete: { _ in throw DisplayedError("It may be on the network.") },
+            leave: { Issue.record("Its page is not left") })
+        #expect(!discarded)
+        #expect(session.artifact?.id == "send")
+        #expect(session.error == "It may be on the network.")
+        #expect(!session.isBusy)
+    }
 }

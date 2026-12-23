@@ -1,8 +1,9 @@
 import Foundation
 import SpectraCore
 
-// Building, signing and broadcasting the staged send. Core does each step and
-// keeps the artifact; `session` adopts its answers for the composer that asked.
+// Building, signing, broadcasting and discarding the staged send. Core does
+// each step and keeps the artifact; `session` adopts its answers for the
+// composer that asked.
 extension SendFlowState {
     private func reviewInput() throws -> SendReviewInput {
         if let error = customEvmFeeValidationError ?? evmNonceValidationError {
@@ -50,6 +51,12 @@ extension SendFlowState {
     /// this composer closes; `nil` if nothing was broadcast.
     func broadcast() async -> SendArtifact? {
         await session.broadcast(submit: { try await self.bridge.ready().broadcastSend(id: $0, endpoints: $1) })
+    }
+
+    /// Whether core deleted the staged send; `leave` closes the composer it
+    /// was on.
+    func discard(leave: () -> Void) async -> Bool {
+        await session.discard(delete: { try await self.bridge.ready().discardSend(id: $0) }, leave: leave)
     }
 
     func loadSavedArtifacts() async {

@@ -99,12 +99,8 @@ struct AddCustomEndpointView: View {
                             } else {
                                 .addCustomEndpoint(capabilities: Array(capabilities), chainId: chain, api: selected, endpoint: url)
                             }
-                            let transition = try await store.stateCommands.apply(.setAppSetting(update: update))
-                            if transition.events.contains(where: { if case .appSettingRejected = $0 { return true }; return false }) {
-                                errorMessage = AppLocalization.string("endpoints.invalidEndpointMessage")
-                            } else {
-                                dismiss()
-                            }
+                            try await store.stateCommands.apply(.setAppSetting(update: update))
+                            dismiss()
                         } catch { errorMessage = userErrorMessage(error) }
                         isSaving = false
                     }

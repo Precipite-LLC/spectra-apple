@@ -371,4 +371,36 @@ struct StakingStateTests: IsolatedAppStateSuite {
         await staking.perform(try #require(staking.request?.id), store: makeState())
         #expect(repairs == 0)
     }
+
+    @Test func discardingASavedReviewReturnsToTheForm() async throws {
+        var operations = StakingTestSupport.operations()
+        var deleted: [String] = []
+        operations.discard = { deleted.append($0) }
+        let staking = StakingState(chain: .solana, bridge: bridge, operations: operations)
+        staking.selectWallet("wallet")
+        staking.session.progress = StakingTestSupport.progress(StakingTestSupport.artifact(stage: .signed))
+        let session = staking.session.id
+        staking.begin(.discard)
+        #expect(staking.isBusy, "Signing and submission wait for it")
+        await staking.perform(try #require(staking.request?.id), store: makeState())
+        #expect(deleted == ["staking-review"])
+        #expect(staking.session.artifact == nil)
+        #expect(staking.session.id != session, "The page reads its saved transactions again for a new session")
+        #expect(!staking.isBusy)
+    }
+
+    /// A rebuilt neuron has no submission of its own, but its funding is on
+    /// chain: core keeps it, and the page does not offer to delete it.
+    @Test func aRebuiltNeuronIsNotDiscarded() async throws {
+        var operations = StakingTestSupport.operations()
+        operations.discard = { _ in Issue.record("A funded neuron's review is not deleted") }
+        var recovered = StakingTestSupport.artifact(chain: .icp)
+        recovered.review.staking?.fundingAlreadyCompleted = true
+        let staking = StakingState(chain: .icp, bridge: bridge, operations: operations)
+        staking.selectWallet("wallet")
+        staking.session.progress = .staged(recovered, canDiscard: false)
+        staking.begin(.discard)
+        await staking.perform(try #require(staking.request?.id), store: makeState())
+        #expect(staking.session.artifact == recovered)
+    }
 }

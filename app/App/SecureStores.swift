@@ -42,16 +42,25 @@ private struct KeychainBackedSecureStore: Sendable {
         ]
     }
 
-    func save(_ value: String, for account: String) throws {
-        let stored: [String: Any] = [
+    private func stored(_ value: String) -> [String: Any] {
+        [
             kSecValueData as String: Data(value.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
         ]
-        var status = SecItemUpdate(query(for: account) as CFDictionary, stored as CFDictionary)
-        if status == errSecItemNotFound {
-            status = SecItemAdd(query(for: account).merging(stored) { $1 } as CFDictionary, nil)
-        }
+    }
+
+    func save(_ value: String, for account: String) throws {
+        let status = SecItemUpdate(query(for: account) as CFDictionary, stored(value) as CFDictionary)
+        guard status != errSecItemNotFound else { return try saveFirst(value, for: account) }
         guard status == errSecSuccess else { throw KeychainStoreError.keychain(status) }
+    }
+    /// Store `value` unless `account` already holds one, which then stays:
+    /// the Keychain adds an item once, whichever process asks.
+    func saveFirst(_ value: String, for account: String) throws {
+        let status = SecItemAdd(query(for: account).merging(stored(value)) { $1 } as CFDictionary, nil)
+        guard status == errSecSuccess || status == errSecDuplicateItem else {
+            throw KeychainStoreError.keychain(status)
+        }
     }
     /// `missingValue` only when the Keychain holds nothing under `account`. A
     /// failed read — the device locked, an entitlement missing — throws what
@@ -194,8 +203,12 @@ final class SpectraSecretStoreAdapter: SecretStore, Sendable {
         catch KeychainStoreError.missingValue { throw SecretStoreError.NotFound }
         catch { throw SecretStoreError.Backend(reason: String(describing: error)) }
     }
+    /// The first device key stored stays, whichever instance of the app stored
+    /// it: core reads back the one to seal with, and a second one would open
+    /// nothing sealed under the first.
     func saveSecret(kind: SecretClass, key: String, value: String) throws {
-        do { try Self.storage(kind).save(value, for: key) }
+        let storage = Self.storage(kind)
+        do { try kind == .deviceKey ? storage.saveFirst(value, for: key) : storage.save(value, for: key) }
         catch { throw SecretStoreError.Backend(reason: String(describing: error)) }
     }
     func deleteSecret(kind: SecretClass, key: String) throws {

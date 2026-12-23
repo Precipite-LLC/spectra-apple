@@ -2,8 +2,8 @@ import SpectraCore
 import SwiftUI
 
 /// Signing and submission are explicit steps over one immutable core review;
-/// which of them, and whether a check or a repair is offered, is core's
-/// `SendProgress`.
+/// which of them, and whether a check, a repair or a discard is offered, is
+/// core's `SendProgress`.
 struct StakingTransactionView: View {
     @Bindable var store: AppState
     @Bindable var staking: StakingState
@@ -61,6 +61,7 @@ struct StakingTransactionView: View {
             }
             Button(AppLocalization.string("staking.close_review")) { staking.startStake() }
                 .buttonStyle(.glass).disabled(staking.isBusy)
+            DiscardSendButton(progress: progress, isBusy: staking.isBusy) { staking.begin(.discard) }
         }
     }
 

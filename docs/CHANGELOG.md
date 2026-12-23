@@ -1,5 +1,47 @@
 # Changelog
 
+## Beta 298: Discard unsent sends; warn of high fees; keep the first device key
+
+- **A send that was never submitted can be discarded** (`SendDiscard.swift`,
+  `SendView.swift`, `SendSession.swift`)
+  - Discard, below the review of a built or signed send, asks first, deletes
+    it through core's `discardSend`, closes the composer and reads the resume
+    list again (before: a signed send nobody broadcast kept its coins or nonce
+    reserved).
+  - The question about a signed send says that a copy kept elsewhere can still
+    be sent.
+  - No signature or submission starts while a discard runs, and no discard
+    while one of those does.
+- **A saved staking transaction can be discarded the same way**
+  (`StakingTransactionView.swift`, `StakingState.swift`); it returns to the
+  staking form.
+- **A review words core's warning of a high network fee**
+  (`DisplayFormatting.swift`), the fee and the amount each with its value.
+- **The first device key stored stays** (`SecureStores.swift`): the Keychain
+  adds it once, whichever instance of the app asks, and core seals with the
+  one it reads back.
+- **A refused custom endpoint says why** (`AddCustomEndpointView.swift`), in
+  core's words (before: one sentence for every reason).
+- **A scan for funds or used accounts waits for the store to open**
+  (`FundsScanRun.swift`, `UsedAccountsSheet.swift`), which says whether to use
+  Tor (before: it could start first).
+- **The Tor page says streams are isolated per destination**
+  (`TorSettingsView.swift`; before: per connection), as core now isolates
+  them.
+- **The multisig pages' discard question is shared with sends**
+  (`discardTransactionDialog`, moved to `SendDiscard.swift`).
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  18 sentences added, two removed.
+- Tests: 8 new
+  - send session 5: a submitted send deleted; a discard beside a submission; a
+    composer closed under another send; a refusal left unsaid.
+  - staking state 2: a discard that stays on the page; a funded ICP stake
+    deleted.
+  - secret store 1: a second device key replacing the first.
+- Total: 21 .swift files changed (1 new), +300 −38 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 129 → 137.
+
 ## Beta 297: Show multisig token amounts, allowances and warnings
 
 - **A multisig session shows its tokens' amounts, its allowances and core's

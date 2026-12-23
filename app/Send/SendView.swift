@@ -163,6 +163,11 @@ struct SendView: View {
             if let progress = store.sendFlow.session.progress {
                 SendStagesView(store: store, progress: progress)
                 if progress.next == .sign, store.stagedSendRequiresPassword { passwordCard }
+                // What is deleted is what was on screen when it was confirmed.
+                DiscardSendButton(progress: progress, isBusy: isSendBusy) { [session = store.sendFlow.session.id] in
+                    guard store.sendFlow.session.isCurrent(session) else { return }
+                    await store.discardPreparedSend()
+                }
             } else {
                 SendConfirmationStep(store: store)
             }

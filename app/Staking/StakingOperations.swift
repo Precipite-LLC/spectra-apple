@@ -20,6 +20,7 @@ struct StakingOperations {
     var progress: @MainActor (SendArtifact) async throws -> SendProgress
     var recheck: @MainActor (String, String?) async throws -> SendArtifact
     var repair: @MainActor (String, String?) async throws -> SendArtifact
+    var discard: @MainActor (String) async throws -> Void
 
     static func live(bridge: WalletServiceBridge) -> Self {
         Self(
@@ -38,7 +39,8 @@ struct StakingOperations {
             inspect: { try await bridge.ready().inspectSend(id: $0) },
             progress: { try await bridge.ready().sendProgress(id: $0.id) },
             recheck: { try await bridge.ready().recheckStaking(id: $0, password: $1) },
-            repair: { try await bridge.ready().repairStaking(id: $0, password: $1) }
+            repair: { try await bridge.ready().repairStaking(id: $0, password: $1) },
+            discard: { try await bridge.ready().discardSend(id: $0) }
         )
     }
 }

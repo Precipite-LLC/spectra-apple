@@ -76,6 +76,7 @@ enum StakingTestSupport {
                 var reviewed = artifact(id, chain: .icp)
                 reviewed.review.staking?.fundingAlreadyCompleted = true
                 return reviewed
-            })
+            },
+            discard: { _ in })
     }
 }

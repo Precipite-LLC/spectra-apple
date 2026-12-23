@@ -8,7 +8,7 @@ import SpectraCore
 @MainActor
 @Observable
 final class SendSession {
-    enum Operation: Equatable { case build, resume, sign, broadcast }
+    enum Operation: Equatable { case build, resume, sign, broadcast, discard }
     private(set) var id = UUID()
     private(set) var operation: Operation?
     /// The staged transaction, its history record and what core allows next.
@@ -129,6 +129,28 @@ final class SendSession {
             if isCurrent(request) { self.error = userErrorMessage(error) }
         }
         return result
+    }
+
+    /// Delete the staged transaction, which was never submitted. Once core has,
+    /// this session is reset and `leave` takes the page off it, unless another
+    /// has taken its place since. Returns whether core deleted it, which holds
+    /// for the application even after this session's form closes.
+    func discard(delete: (String) async throws -> Void, leave: () -> Void) async -> Bool {
+        guard operation == nil, let progress, progress.canDiscard else { return false }
+        let request = id
+        operation = .discard
+        defer { finish(request) }
+        do {
+            try await delete(progress.artifact.id)
+        } catch {
+            if isCurrent(request) { self.error = userErrorMessage(error) }
+            return false
+        }
+        if id == request {
+            reset()
+            leave()
+        }
+        return true
     }
 
     /// Read core's answer for the staged transaction again: its history

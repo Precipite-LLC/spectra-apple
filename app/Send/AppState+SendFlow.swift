@@ -133,6 +133,13 @@ extension AppState {
         await handleBroadcastCompletion(submitted)
     }
 
+    /// Delete the staged send, close the composer as a finished send does, and
+    /// read the list that offered it again.
+    func discardPreparedSend() async {
+        guard await sendFlow.discard(leave: { cancelSend() }) else { return }
+        await sendFlow.loadSavedArtifacts()
+    }
+
     /// Application completion is independent of the originating form's lifetime.
     func handleBroadcastCompletion(_ submitted: SendArtifact) async {
         await refreshTransactionProjection()
