@@ -87,18 +87,16 @@ extension ResetScope {
 
 extension AppState {
     enum SecretRevealError: LocalizedError {
-        case unavailable
+        case refused(RevealRefusal, RecoverySecret)
         case authenticationFailed(String)
-        case passwordRequired
-        case invalidPassword
-        case passwordNotRequired
         var errorDescription: String? {
             switch self {
-            case .unavailable: return AppLocalization.string("No seed phrase is stored for this wallet.")
             case .authenticationFailed(let reason): return reason
-            case .passwordRequired: return AppLocalization.string("Enter the wallet password to view this seed phrase.")
-            case .invalidPassword: return AppLocalization.string("The wallet password is incorrect.")
-            case .passwordNotRequired: return AppLocalization.string("This wallet has no password.")
+            case .refused(.notStored, .phrase): return AppLocalization.string("No seed phrase is stored for this wallet.")
+            case .refused(.notStored, .passphrase): return AppLocalization.string("No passphrase is stored for this wallet.")
+            case .refused(.passwordRequired, _): return AppLocalization.string("Enter the wallet password first.")
+            case .refused(.incorrectPassword, _): return AppLocalization.string("The wallet password is incorrect.")
+            case .refused(.passwordNotRequired, _): return AppLocalization.string("This wallet has no password.")
             }
         }
     }

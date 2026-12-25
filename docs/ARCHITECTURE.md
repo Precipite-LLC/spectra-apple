@@ -39,6 +39,14 @@ Import and rename completions may update only the session that submitted
 them. Dismissal invalidates the session and clears secret inputs; a core
 commit still refreshes the domain projection even when its form is gone.
 
+## The store on disk
+
+`WalletServiceBridge` names the database core opens, in the app's Documents
+directory. Before it opens it, at every launch, it marks the directory core
+names in `shieldedStateDirectory` as excluded from device backups: each Zcash
+wallet's shielded database is there, unencrypted, and a rescan finds what is in
+it again.
+
 ## Sends
 
 The composer's requests — recipient resolution, quotes, core's progress for a

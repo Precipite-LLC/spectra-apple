@@ -41,15 +41,27 @@ struct WalletServiceBridgeTests {
             restoreHeight: nil, namedAccount: nil, tonWalletVersion: nil, upgradeWalletId: nil))
         #expect(outcome.wallets.count == 1)
         #expect(outcome.wallets[0].signing == .seedPhrase(passwordProtected: false))
-        #expect(try bridge.service().revealSeedPhrase(walletId: outcome.wallets[0].id, password: nil) == .phrase(phrase: "test test test test test test test test test test test junk"))
+        #expect(try bridge.service().revealSeedPhrase(walletId: outcome.wallets[0].id, password: nil) == .phrase(phrase: "test test test test test test test test test test test junk", hasPassphrase: false))
         let reopened = WalletServiceBridge(databasePath: path, service: try WalletService(endpoints: []))
         let stored = try await reopened.ready().portfolioSnapshot().wallets
         #expect(stored.count == 1)
         _ = try await bridge.ready().applyStateCommand(command: .removeWallet(walletId: outcome.wallets[0].id))
         // Removing the wallet removes its secrets with it.
-        #expect(
-            (try? bridge.service().revealSeedPhrase(walletId: outcome.wallets[0].id, password: nil))
-                != .phrase(phrase: "test test test test test test test test test test test junk"))
+        #expect(try bridge.service().revealSeedPhrase(walletId: outcome.wallets[0].id, password: nil) == .refused(reason: .notStored))
+    }
+
+    @Test func shieldedZcashStateIsKeptOutOfBackupsFromTheFirstOpen() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("state.db").path
+        let shielded = try #require(shieldedStateDirectory(databasePath: path))
+        _ = try await WalletServiceBridge(databasePath: path, service: try WalletService(endpoints: [])).ready()
+        func isExcluded(_ path: String) throws -> Bool? {
+            try URL(fileURLWithPath: path).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+        #expect(try isExcluded(shielded) == true)
+        #expect(try isExcluded(path) == false)
     }
 
     /// A sentence with values is looked up by its template and filled in.

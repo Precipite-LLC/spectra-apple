@@ -208,7 +208,8 @@ struct WalletDetailView: View {
             if let url = displayedWallet.chainId.faucetURL {
                 openURL(url)
             }
-        case .addToNetwork, .rename, .revealPhrase, .exportKeys, .delete: isShowingManagePage = true
+        case .addToNetwork, .rename, .revealPhrase, .revealPassphrase, .exportKeys, .delete:
+            isShowingManagePage = true
         case .history, .multisig, .addKeys, .stake, .scanBlocks, .importKeyImages, .proofs, .coins, .heldTokens,
              .tokenApprovals, .nfts,
              .dapps, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
@@ -263,8 +264,8 @@ struct WalletDetailView: View {
             WalletTrustLinesView(store: store, wallet: displayedWallet)
         case .signMessage, .verifyMessage:
             WalletMessageView(store: store, wallet: displayedWallet, canSign: action == .signMessage)
-        case .send, .receive, .openInExplorer, .getTestCoins, .addToNetwork, .rename, .revealPhrase, .exportKeys,
-             .delete:
+        case .send, .receive, .openInExplorer, .getTestCoins, .addToNetwork, .rename, .revealPhrase, .revealPassphrase,
+             .exportKeys, .delete:
             EmptyView()
         }
     }

@@ -3,34 +3,37 @@ import SpectraCore
 
 extension AppState {
     func wallet(for walletId: String) -> WalletState? { walletDerivedCache.walletById[walletId] }
-    /// Reveal a wallet's seed phrase after device authentication. The
-    /// password goes to core as typed; core applies its password rule and
-    /// says why a phrase was not revealed.
-    func revealSeedPhrase(for wallet: WalletState, password: String? = nil) async throws -> String {
-        try await revealSeedPhrase(walletId: wallet.id, name: wallet.name, password: password)
-    }
-
-    /// The same by the wallet's id, for one of a store that does not open:
-    /// the secrets are sealed apart from the store.
-    func revealSeedPhrase(walletId: String, name: String, password: String?) async throws -> String {
-        if let failure = await authenticate(.secretMaterial,
-            reason: AppLocalization.format("Authenticate to view seed phrase for %@", name)) {
+    /// Reveal a wallet's seed phrase, or what the phrase needs beside it,
+    /// after device authentication. By the wallet's id, so it serves one of a
+    /// store that does not open too: the secrets are sealed apart from the
+    /// store. The password goes to core as typed; core applies its password
+    /// rule and says why nothing was revealed.
+    func reveal(_ secret: RecoverySecret, walletId: String, name: String, password: String?) async throws -> RevealedRecovery {
+        let reason = switch secret {
+        case .phrase: AppLocalization.format("Authenticate to view seed phrase for %@", name)
+        case .passphrase: AppLocalization.format("Authenticate to view the passphrase of %@", name)
+        }
+        if let failure = await authenticate(.secretMaterial, reason: reason) {
             throw SecretRevealError.authenticationFailed(failure)
         }
         let supplied = password.flatMap { $0.isEmpty ? nil : $0 }
         let service = try bridge.service()
         // A synchronous call through the Keychain, the Secure Enclave and the
         // password check: off the main actor, so the UI does not stall on it.
-        let reveal = try await Task.detached {
-            try service.revealSeedPhrase(walletId: walletId, password: supplied)
+        return try await Task.detached {
+            switch secret {
+            case .phrase:
+                switch try service.revealSeedPhrase(walletId: walletId, password: supplied) {
+                case .phrase(let phrase, let hasPassphrase): return .phrase(phrase, hasPassphrase: hasPassphrase)
+                case .refused(let reason): throw SecretRevealError.refused(reason, secret)
+                }
+            case .passphrase:
+                switch try service.revealPassphrase(walletId: walletId, password: supplied) {
+                case .passphrase(let passphrase, let hmacKey): return .passphrase(passphrase, hmacKey: hmacKey)
+                case .refused(let reason): throw SecretRevealError.refused(reason, secret)
+                }
+            }
         }.value
-        switch reveal {
-        case .phrase(let phrase): return phrase
-        case .notStored: throw SecretRevealError.unavailable
-        case .passwordRequired: throw SecretRevealError.passwordRequired
-        case .incorrectPassword: throw SecretRevealError.invalidPassword
-        case .passwordNotRequired: throw SecretRevealError.passwordNotRequired
-        }
     }
 
     /// One of `wallet`'s keys, written as other wallets import it, after

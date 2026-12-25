@@ -36,6 +36,7 @@ extension WalletAction {
         case .addToNetwork: AppLocalization.string("Add to Another Network")
         case .rename: AppLocalization.string("Name")
         case .revealPhrase: AppLocalization.string("Show Seed Phrase")
+        case .revealPassphrase: AppLocalization.string("Show Passphrase")
         case .exportKeys: AppLocalization.string("Export Keys")
         case .delete: AppLocalization.string("Delete Wallet")
         }
@@ -71,7 +72,7 @@ extension WalletAction {
         case .verifyMessage: "checkmark.seal"
         case .addToNetwork: "plus.square.on.square"
         case .rename: "pencil"
-        case .revealPhrase: DeviceBiometry.current.symbol
+        case .revealPhrase, .revealPassphrase: DeviceBiometry.current.symbol
         case .exportKeys: "key.horizontal"
         case .delete: "trash"
         }

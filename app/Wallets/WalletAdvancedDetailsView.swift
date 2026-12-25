@@ -14,7 +14,9 @@ struct WalletAdvancedDetailsView: View {
     let derivationPathsText: String?
     let firstActivityDateText: String
     @Environment(\.scenePhase) private var scenePhase
-    @State private var seedReveal = SecretRevealState<String>()
+    @State private var recovery = SecretRevealState<RevealedRecovery>()
+    /// What was last asked for, which the row checking and an error name.
+    @State private var asked = RecoverySecret.phrase
     @State private var isShowingDeleteWalletAlert: Bool = false
     private var displayedWallet: WalletState {
         store.wallet(for: wallet.id) ?? wallet
@@ -57,29 +59,21 @@ struct WalletAdvancedDetailsView: View {
             if offers(.revealPhrase) {
                 Section {
                     if requiresSeedPhrasePassword {
-                        SecureField(AppLocalization.string("Wallet Password"), text: $seedReveal.passwordInput)
+                        SecureField(AppLocalization.string("Wallet Password"), text: $recovery.passwordInput)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
                     }
-                    Button {
-                        spectraHaptic(.medium)
-                        let password = requiresSeedPhrasePassword ? seedReveal.passwordInput : nil
-                        Task { await revealSeedPhrase(password: password) }
-                    } label: {
-                        Label(
-                            seedReveal.isRevealing
-                                ? AppLocalization.format("Checking %@…", DeviceBiometry.current.name)
-                                : AppLocalization.string("Show Seed Phrase"),
-                            systemImage: requiresSeedPhrasePassword ? "lock.shield" : DeviceBiometry.current.symbol
-                        )
-                    }.disabled(
-                        seedReveal.isRevealing || !displayedWallet.signing.hasSeedPhrase
-                            || (requiresSeedPhrasePassword
-                                && seedReveal.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    revealButton(.phrase, title: WalletAction.revealPhrase.title)
+                    if offers(.revealPassphrase) {
+                        revealButton(.passphrase, title: WalletAction.revealPassphrase.title)
+                    }
                 } header: {
                     Text(AppLocalization.string("Security"))
                 } footer: {
-                    if requiresSeedPhrasePassword {
-                        Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                    VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                        if requiresSeedPhrasePassword {
+                            Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                        }
+                        if offers(.revealPassphrase) { Text(note(.revealPassphrase)) }
                     }
                 }
             }
@@ -142,74 +136,54 @@ struct WalletAdvancedDetailsView: View {
         } message: {
             Text(deleteWalletMessage)
         }.alert(
-            AppLocalization.string("Cannot Reveal Seed Phrase"),
-            isPresented: .isPresent($seedReveal.errorMessage)
+            AppLocalization.string(asked == .phrase ? "Cannot Reveal Seed Phrase" : "Cannot Reveal Passphrase"),
+            isPresented: .isPresent($recovery.errorMessage)
         ) {
             Button(AppLocalization.string("OK"), role: .cancel) {}
         } message: {
-            Text(seedReveal.errorMessage ?? AppLocalization.string("Something went wrong. Try again."))
+            Text(recovery.errorMessage ?? AppLocalization.string("Something went wrong. Try again."))
         }.onChange(of: (store.wallet(for: wallet.id) != nil)) { _, walletStillExists in
             if !walletStillExists {
                 isShowingDeleteWalletAlert = false
-                seedReveal.invalidate()
+                recovery.invalidate()
             }
         }.onChange(of: scenePhase) { _, newPhase in
-            seedReveal.setSceneIsActive(newPhase == .active)
+            recovery.setSceneIsActive(newPhase == .active)
             // Native authentication may briefly make the scene inactive.
             // Leaving the app invalidates the request as well as its presentation.
-            if newPhase == .background { seedReveal.invalidate() }
+            if newPhase == .background { recovery.invalidate() }
         }
-        .onAppear { seedReveal.activate(sceneIsActive: scenePhase == .active) }
-        .onDisappear { seedReveal.deactivate() }
+        .onAppear { recovery.activate(sceneIsActive: scenePhase == .active) }
+        .onDisappear { recovery.deactivate() }
         .pageSheet(
-            isPresented: $seedReveal.isShowingSecret,
+            isPresented: $recovery.isShowingSecret,
             onDismiss: {
-                seedReveal.clearSecret()
+                recovery.clearSecret()
             }
         ) {
-            SeedPhraseRevealSheet(phrase: seedReveal.revealed ?? "", done: { seedReveal.isShowingSecret = false }) {
-                EmptyView()
+            if let revealed = recovery.revealed {
+                RecoveryRevealSheet(revealed: revealed, done: { recovery.isShowingSecret = false }) { EmptyView() }
             }
         }
     }
-    private func revealSeedPhrase(password: String? = nil) async {
-        let result = await seedReveal.reveal(canPresent: {
+    private func revealButton(_ secret: RecoverySecret, title: String) -> some View {
+        SecretRevealButton(
+            title: title, isRevealing: recovery.isRevealing && asked == secret, needsPassword: requiresSeedPhrasePassword
+        ) {
+            asked = secret
+            let password = requiresSeedPhrasePassword ? recovery.passwordInput : nil
+            Task { await reveal(secret, password: password) }
+        }.disabled(
+            recovery.isRevealing || !displayedWallet.signing.hasSeedPhrase
+                || (requiresSeedPhrasePassword
+                    && recovery.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+    }
+    private func reveal(_ secret: RecoverySecret, password: String?) async {
+        let result = await recovery.reveal(canPresent: {
             store.wallet(for: wallet.id) != nil
         }, operation: {
-            try await store.revealSeedPhrase(for: wallet, password: password)
+            try await store.reveal(secret, walletId: wallet.id, name: wallet.name, password: password)
         })
         if let result { spectraNotificationHaptic(result ? .success : .error) }
-    }
-}
-
-/// A revealed phrase, wherever one is: its words behind the secret shield,
-/// gone when the sheet is.
-struct SeedPhraseRevealSheet<Notes: View>: View {
-    let phrase: String
-    let done: () -> Void
-    /// What else restoring the wallet takes, beside its words.
-    @ViewBuilder let notes: () -> Notes
-
-    var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    Text(
-                        AppLocalization.string(
-                            "Write this down and keep it offline. Anyone with this phrase can control your funds.")
-                    ).font(.subheadline).foregroundStyle(.secondary)
-                    // Numbered as it was shown when created, so it is copied
-                    // down in order. No Copy: Add to Another Network takes a
-                    // phrase to another network without the clipboard.
-                    SeedPhraseWordGrid(words: phrase.split(whereSeparator: \.isWhitespace).map(String.init))
-                    notes()
-                }.secretShield().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
-                    .padding(SpectraLayout.Space.l)
-            }.navigationTitle(AppLocalization.string("Seed Phrase")).inlineNavigationTitle().toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(AppLocalization.string("Done"), action: done)
-                }
-            }
-        }
     }
 }

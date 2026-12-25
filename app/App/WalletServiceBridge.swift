@@ -25,6 +25,7 @@ import SpectraCore
     func ready() async throws -> WalletService {
         let svc = try service()
         if !stateIsOpen {
+            keepShieldedStateOutOfBackups()
             _ = try await svc.openState(databasePath: sqliteDbPath())
             if suppliedService == nil {
                 _ = try await svc.configureNetworkRuntime(cacheDir: torCacheDirectory())
@@ -75,6 +76,20 @@ import SpectraCore
         if let databasePath { return databasePath }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.path ?? NSTemporaryDirectory()
         return "\(docs)/spectra_state.db"
+    }
+
+    /// The databases in core's shielded directory are not encrypted, and a
+    /// rescan finds what is in them again, so no device backup takes them.
+    /// Made and marked before core writes there, and marked again at every
+    /// launch, as the system can drop the mark. A failure stops no one from
+    /// opening their wallets.
+    private func keepShieldedStateOutOfBackups() {
+        guard let path = shieldedStateDirectory(databasePath: sqliteDbPath()) else { return }
+        var directory = URL(fileURLWithPath: path, isDirectory: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? directory.setResourceValues(values)
     }
 
     private func torCacheDirectory() -> String {

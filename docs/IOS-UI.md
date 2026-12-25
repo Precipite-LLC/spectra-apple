@@ -74,7 +74,10 @@ Official references:
   `.pageRefreshable`.
 - **Secrets:** a recovery phrase or a private key on screen sits behind
   `.secretShield()` and marks its text `.privacySensitive()`: blurred while
-  the screen is captured, with a warning after a screenshot. A seed word is
+  the screen is captured, with a warning after a screenshot. A phrase, and the
+  passphrase or HMAC key some need beside it, have a row and a
+  `RecoveryRevealSheet` each: the phrase's says when there is more to write
+  down, and the passphrase's draws every space as `␣`. A seed word is
   typed in a `SecretWordField`, which turns off every keyboard aid that reads
   or learns what is typed.
 - **Wallet passwords:** a wallet's password is a `SecureField` on the page

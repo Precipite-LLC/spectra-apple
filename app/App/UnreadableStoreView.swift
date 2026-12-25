@@ -120,12 +120,14 @@ struct UnreadableStoreView: View {
 /// and its phrase or key, shown as `WalletAdvancedDetailsView` and
 /// `WalletKeyExportView` show an open wallet's.
 private struct UnreadableWalletView: View {
-    private enum Secret { case phrase(String), key(WalletKeyExport) }
+    private enum Secret { case recovery(RevealedRecovery), key(WalletKeyExport) }
 
     let store: AppState
     let wallet: UnreadableWallet
     @Environment(\.scenePhase) private var scenePhase
     @State private var reveal = SecretRevealState<Secret>()
+    /// What was last asked for, which the row checking names.
+    @State private var asked = RecoverySecret.phrase
 
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
@@ -161,8 +163,8 @@ private struct UnreadableWalletView: View {
         .onDisappear { reveal.deactivate() }
         .pageSheet(isPresented: $reveal.isShowingSecret, onDismiss: { reveal.clearSecret() }) {
             switch reveal.revealed {
-            case .phrase(let phrase)?:
-                SeedPhraseRevealSheet(phrase: phrase, done: { reveal.isShowingSecret = false }) {
+            case .recovery(let revealed)?:
+                RecoveryRevealSheet(revealed: revealed, done: { reveal.isShowingSecret = false }) {
                     UnreadableWalletNotes(wallet: wallet)
                 }
             case .key(let export)?:
@@ -178,35 +180,45 @@ private struct UnreadableWalletView: View {
                 SecureField(AppLocalization.string("Wallet Password"), text: $reveal.passwordInput)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
             }
-            Button {
-                spectraHaptic(.medium)
-                let password = needsPassword ? reveal.passwordInput : nil
-                Task { await revealSecret(password: password) }
-            } label: {
-                Label(
-                    reveal.isRevealing
-                        ? AppLocalization.format("Checking %@…", DeviceBiometry.current.name)
-                        : AppLocalization.string(wallet.signing.hasSeedPhrase ? "Show Seed Phrase" : "Show Private Key"),
-                    systemImage: needsPassword ? "lock.shield" : DeviceBiometry.current.symbol)
-            }.disabled(
-                reveal.isRevealing
-                    || (needsPassword && reveal.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+            if wallet.signing.hasSeedPhrase {
+                revealButton(.phrase, title: WalletAction.revealPhrase.title)
+                if wallet.hasPassphrase {
+                    revealButton(.passphrase, title: WalletAction.revealPassphrase.title)
+                }
+            } else {
+                revealButton(.phrase, title: AppLocalization.string("Show Private Key"))
+            }
         } header: {
             Text(AppLocalization.string("Security"))
         } footer: {
-            if !wallet.signing.hasSeedPhrase {
-                Text(AppLocalization.string("Anyone with a private or spend key controls this wallet's funds; anyone with a view or account key sees all of its activity."))
-            } else if needsPassword {
-                Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                if !wallet.signing.hasSeedPhrase {
+                    Text(AppLocalization.string("Anyone with a private or spend key controls this wallet's funds; anyone with a view or account key sees all of its activity."))
+                } else if needsPassword {
+                    Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                }
+                if wallet.hasPassphrase { Text(RevealedRecovery.passphraseNote) }
             }
         }
     }
 
-    private func revealSecret(password: String?) async {
+    private func revealButton(_ secret: RecoverySecret, title: String) -> some View {
+        SecretRevealButton(
+            title: title, isRevealing: reveal.isRevealing && asked == secret, needsPassword: needsPassword
+        ) {
+            asked = secret
+            let password = needsPassword ? reveal.passwordInput : nil
+            Task { await revealSecret(secret, password: password) }
+        }.disabled(
+            reveal.isRevealing
+                || (needsPassword && reveal.passwordInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+    }
+
+    private func revealSecret(_ secret: RecoverySecret, password: String?) async {
         let result = await reveal.reveal(canPresent: { store.storeStatus == .unreadable }, operation: {
             if wallet.signing.hasSeedPhrase {
-                return .phrase(try await store.revealSeedPhrase(
-                    walletId: wallet.id, name: wallet.displayName, password: password))
+                return .recovery(try await store.reveal(
+                    secret, walletId: wallet.id, name: wallet.displayName, password: password))
             }
             return .key(try await store.exportUnreadableWalletKey(
                 walletId: wallet.id, name: wallet.displayName, password: password))
@@ -215,9 +227,8 @@ private struct UnreadableWalletView: View {
     }
 }
 
-/// What restoring the wallet takes beside its phrase: the path it was on, or
-/// that the path is lost, and that it had a passphrase too. On the wallet's
-/// page and beside its phrase.
+/// The path the wallet's phrase restores it on, or that the path is lost. On
+/// the wallet's page and beside what is revealed.
 private struct UnreadableWalletNotes: View {
     let wallet: UnreadableWallet
 
@@ -225,12 +236,7 @@ private struct UnreadableWalletNotes: View {
         if let path = wallet.pathText {
             SpectraValueRow(label: AppLocalization.string("Derivation Path"), value: path).textSelection(.enabled)
         }
-        if wallet.hasLostPath { warning(AppLocalization.string("content.unreadable.pathLost")) }
-        if wallet.hasPassphrase { warning(AppLocalization.string("content.unreadable.passphrase")) }
-    }
-
-    private func warning(_ message: String) -> some View {
-        Label(message, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Color.spectraWarning)
+        if wallet.hasLostPath { RecoveryWarning(message: AppLocalization.string("content.unreadable.pathLost")) }
     }
 }
 

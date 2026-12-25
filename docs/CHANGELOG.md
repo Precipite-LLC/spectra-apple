@@ -1,5 +1,29 @@
 # Changelog
 
+## Beta 301: Show a wallet's passphrase; keep shielded databases out of device backups
+
+- **A wallet with a passphrase or a custom HMAC key says so where its phrase is
+  shown, and shows them on a second request** (`RecoveryRevealViews.swift`, new;
+  `WalletAdvancedDetailsView.swift`, `UnreadableStoreView.swift`; before: nothing
+  showed them, and the phrase alone restores another wallet)
+  - Manage Wallet has a Show Passphrase row under Show Seed Phrase, behind the
+    same wallet password and device check.
+  - Their sheet draws every space as `␣` and has no Copy button.
+  - The page of an unreadable store has the same row for each such wallet.
+- **Device backups leave out the shielded Zcash databases**
+  (`WalletServiceBridge.swift`): the directory core names is marked before
+  core opens the store, at every launch. The files stay unencrypted.
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  seven sentences added, one removed, one reworded.
+
+- Tests: 1 new
+  - backups 1: a shielded database that a device backup copies
+- Docs: `ARCHITECTURE.md` (The store on disk, new), `IOS-UI.md` (Secrets).
+- Total: 9 .swift files changed (1 new), +259 −135 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 143 → 144, and
+  138 → 139 in `make test-mac`.
+
 ## Beta 300: List every stored send; cancel more pending sends; show Permit2 and NFT approvals
 
 - **Send lists every stored transaction, and opens for them alone**
