@@ -49,6 +49,9 @@ struct StakingPositionsView: View {
             Text(verbatim: position.id).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .textSelection(.enabled)
             SpectraValueRow(label: AppLocalization.string("staking.staked_balance"), value: amount(position.stakedAmountSmallestUnit), isHidden: hidesBalances)
+            if let unstakable = position.unstakableAmountSmallestUnit {
+                SpectraValueRow(label: AppLocalization.string("Can unstake now"), value: amount(unstakable), isHidden: hidesBalances)
+            }
             SpectraValueRow(label: AppLocalization.string("staking.unbonding_balance"), value: amount(position.unbondingAmountSmallestUnit), isHidden: hidesBalances)
             SpectraValueRow(label: AppLocalization.string("staking.withdrawable_balance"), value: amount(position.withdrawableAmountSmallestUnit), isHidden: hidesBalances)
             if let rewards = position.claimableRewardsSmallestUnit {

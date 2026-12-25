@@ -48,10 +48,11 @@ final class SendSession {
     }
 
     /// Adopt a complete artifact, progress and endpoint set together, never
-    /// part of one.
+    /// part of one. The endpoints are asked for by the artifact's id: core
+    /// knows which servers take what it does.
     @discardableResult
     func load(operation: Operation, prepare: () async throws -> SendArtifact,
-              endpoints loadEndpoints: (Chain) async throws -> [String]) async -> Bool {
+              endpoints loadEndpoints: (String) async throws -> [String]) async -> Bool {
         guard self.operation == nil else { return false }
         let request = id
         self.operation = operation
@@ -61,7 +62,7 @@ final class SendSession {
             guard isCurrent(request) else { return false }
             let progress = try await readProgress(prepared)
             guard isCurrent(request) else { return false }
-            let choices = try await loadEndpoints(prepared.chainId)
+            let choices = try await loadEndpoints(prepared.id)
             guard isCurrent(request) else { return false }
             self.progress = progress
             endpoints = choices

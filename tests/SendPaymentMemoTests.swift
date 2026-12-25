@@ -28,4 +28,37 @@ struct SendPaymentMemoTests: IsolatedAppStateSuite {
         flow.close()
         #expect(flow.paymentMemo == nil, "Closing the composer clears the memo with the rest of the form")
     }
+
+    /// A code that fixes its memo locks it for the recipient the code named,
+    /// whichever wallet pays: another address lets go of the code, and of the
+    /// expiry that came with it. An answer that lands after the holding
+    /// changed fills in nothing.
+    @Test func aScannedCodeHoldsOnlyForItsRecipient() async throws {
+        let code = "algorand://GD64YIY3TWGDMCNPP553DZPPR6LDUSFQOIJVFDPPXWEG3FVOJCCDBBHU5A?xnote=order%2042#arc26"
+        let algorand = AssetHolding.fixture(name: "Algorand", symbol: "ALGO", chainId: .algorand, amount: "1")
+        let ether = AssetHolding.fixture(name: "Ethereum", symbol: "ETH", chainId: .ethereum, amount: "1")
+        let flow = makeState().sendFlow
+        flow.selectedHolding = { algorand }
+        flow.isPresented = true
+        defer { flow.close() }
+
+        flow.address = try await flow.applyScannedPayment(code)
+        #expect(flow.paymentMemo?.value == "order 42")
+        #expect(flow.scannedPayment?.memoLocked == true, "Writing the address it returned keeps the code")
+
+        flow.walletId = "another wallet"
+        #expect(flow.scannedPayment?.memoLocked == true)
+
+        flow.address = ""
+        #expect(flow.scannedPayment == nil)
+
+        // The holding the code is read for, then the one chosen meanwhile.
+        var selected = algorand
+        flow.selectedHolding = {
+            defer { selected = ether }
+            return selected
+        }
+        await #expect(throws: CancellationError.self) { try await flow.applyScannedPayment(code) }
+        #expect(flow.address.isEmpty && flow.scannedPayment == nil)
+    }
 }

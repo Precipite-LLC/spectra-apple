@@ -9,6 +9,8 @@ struct SendPaymentMemoField: View {
     let kinds: [PaymentMemoKind]
     @Binding var kind: PaymentMemoKind?
     @Binding var text: String
+    /// The scanned code fixes the memo: it is read here, not edited.
+    var isLocked = false
 
     private var selected: PaymentMemoKind { kind.flatMap { kinds.contains($0) ? $0 : nil } ?? kinds[0] }
 
@@ -20,10 +22,12 @@ struct SendPaymentMemoField: View {
                     ForEach(kinds, id: \.self) { Text($0.localizedTitle).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .disabled(isLocked)
             }
             TextField(AppLocalization.string("Optional"), text: $text)
                 .keyboardType(selected == .memoText || selected == .comment ? .default : .numberPad)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().font(.body.monospaced())
+                .disabled(isLocked)
                 .padding(.horizontal, SpectraLayout.Space.m)
                 .frame(minHeight: 44)
                 .spectraInsetFill(cornerRadius: SpectraLayout.Radius.inner)

@@ -3,11 +3,13 @@ import SpectraCore
 import SwiftUI
 extension AppState {
     /// Open the composer on `walletId`, or on the first wallet that can send,
-    /// and on `holdingKey` when that wallet can send it.
+    /// and on `holdingKey` when that wallet can send it. With no wallet to
+    /// send from it opens on the stored sends alone.
     func beginSend(walletId: String? = nil, holdingKey: String? = nil) {
+        guard canBeginSend else { return }
         let wallets = sendEnabledWallets
-        guard let wallet = wallets.first(where: { $0.id == walletId }) ?? wallets.first else { return }
-        sendFlow.walletId = wallet.id
+        let wallet = wallets.first(where: { $0.id == walletId }) ?? wallets.first
+        sendFlow.walletId = wallet?.id ?? ""
         let coins = availableSendCoins(for: sendFlow.walletId)
         sendFlow.holdingKey = coins.first(where: { $0.id == holdingKey })?.id ?? coins.first?.id ?? ""
         sendFlow.resetComposer()
@@ -118,8 +120,8 @@ extension AppState {
             sendFlow.session.error = AppLocalization.format("Could not prepare to speed up or cancel the transaction: %@", userErrorMessage(error))
         }
     }
-    func confirmSigning(password: String?) async {
-        await sendFlow.sign(password: password) {
+    func confirmSigning(password: String?, registrationPassword: String?) async {
+        await sendFlow.sign(password: password, registrationPassword: registrationPassword) {
             await self.authenticate(.send, reason: AppLocalization.string("Authorize transaction signing"))
         }
     }
@@ -137,7 +139,14 @@ extension AppState {
     /// read the list that offered it again.
     func discardPreparedSend() async {
         guard await sendFlow.discard(leave: { cancelSend() }) else { return }
-        await sendFlow.loadSavedArtifacts()
+        await sendFlow.loadStoredSends()
+    }
+
+    /// Delete a stored send core cannot read. A composer left with no wallet
+    /// and no stored send has nothing to show, and closes.
+    func discardUnreadableSend(id: String) async {
+        await sendFlow.discardUnreadableSend(id: id)
+        if sendFlow.isPresented, !canBeginSend { cancelSend() }
     }
 
     /// Application completion is independent of the originating form's lifetime.
@@ -158,5 +167,7 @@ extension AppState {
 
     func availableSendCoins(for walletId: String) -> [AssetHolding] { walletDerivedCache.availableSendCoinsByWalletId[walletId] ?? [] }
     var sendEnabledWallets: [WalletState] { walletDerivedCache.sendEnabledWallets }
-    var canBeginSend: Bool { !sendEnabledWallets.isEmpty }
+    /// Whether Send opens: a wallet can send, or a stored send waits to be
+    /// resumed or discarded, which takes no wallet that can.
+    var canBeginSend: Bool { !sendEnabledWallets.isEmpty || !sendFlow.storedSends.isEmpty }
 }

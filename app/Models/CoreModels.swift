@@ -52,7 +52,7 @@ extension DerivationProfile {
         case .nativeSegWit: AppLocalization.string("Native SegWit")
         case .taproot: AppLocalization.string("Taproot")
         case .ecdsa: AppLocalization.string("ECDSA")
-        case .evm: AppLocalization.string("EVM")
+        case .evm: AppLocalization.string("MetaMask")
         }
     }
 }
@@ -135,15 +135,11 @@ extension AddressBookEntry: @retroactive Identifiable {
         return AppLocalization.format("common.addressBookSubtitleFormat", chainName, note)
     }
 }
-/// A stored transaction, as core keeps it.
-extension TransactionRecord: @retroactive Identifiable {
-    /// History with no deployment identity draws its letter.
-    var artworkName: String { AssetPresentationCatalog.artwork(deploymentId: deploymentId) }
-    var chainName: String { chainId.displayName }
-    /// When it was recorded. Core stores Unix seconds.
-    var createdDate: Date { Date(timeIntervalSince1970: createdAtUnix) }
-    var titleText: String {
-        switch kind {
+extension TransactionKind {
+    /// What a transaction of this kind does with `symbol`, as history and the
+    /// list of stored sends title it.
+    func title(symbol: String) -> String {
+        switch self {
         case .send: return AppLocalization.format("Sent %@", symbol)
         case .receive: return AppLocalization.format("Received %@", symbol)
         case .stake: return AppLocalization.format("Stake %@", symbol)
@@ -163,6 +159,15 @@ extension TransactionRecord: @retroactive Identifiable {
         case .speedUp: return AppLocalization.format("Speed Up %@", symbol)
         }
     }
+}
+/// A stored transaction, as core keeps it.
+extension TransactionRecord: @retroactive Identifiable {
+    /// History with no deployment identity draws its letter.
+    var artworkName: String { AssetPresentationCatalog.artwork(deploymentId: deploymentId) }
+    var chainName: String { chainId.displayName }
+    /// When it was recorded. Core stores Unix seconds.
+    var createdDate: Date { Date(timeIntervalSince1970: createdAtUnix) }
+    var titleText: String { kind.title(symbol: symbol) }
     /// Name the network and wallet, prefixing the asset name for token transfers.
     var subtitleText: String {
         let asset =

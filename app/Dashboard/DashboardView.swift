@@ -440,6 +440,12 @@ private struct DashboardActionButtons: View {
                     .disabled(!canReceive)
             }
         }
+        // With no wallet that can send, only a stored send opens the
+        // composer, so they are read here too, and again once it closes: one
+        // resumed there may have been sent.
+        .task(id: [store.sendEnabledWallets.isEmpty, store.sendFlow.isPresented]) {
+            if store.sendEnabledWallets.isEmpty, !store.sendFlow.isPresented { await store.sendFlow.loadStoredSends() }
+        }
     }
 }
 

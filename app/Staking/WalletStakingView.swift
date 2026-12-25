@@ -34,8 +34,11 @@ struct WalletStakingView: View {
         return store.wallets.filter { $0.chainId == network && !$0.signing.isWatchOnly }
     }
     private var registeringWallet: WalletState? { staking.registeringWalletId.flatMap(store.wallet(for:)) }
+    /// Whether a registering wallet's password is asked for: core's answer for
+    /// the stake under review, else what the wallet chosen for the next needs.
     private var registrationRequiresPassword: Bool {
-        staking.registeringWalletId != nil && (registeringWallet?.signing.requiresPassword ?? true)
+        if let progress = staking.session.progress { return progress.needsRegistrationPassword }
+        return staking.registeringWalletId != nil && (registeringWallet?.signing.requiresPassword ?? true)
     }
 
     var body: some View {

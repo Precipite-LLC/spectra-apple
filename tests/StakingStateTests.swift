@@ -389,6 +389,19 @@ struct StakingStateTests: IsolatedAppStateSuite {
         #expect(!staking.isBusy)
     }
 
+    /// An unstake starts from the most core says can leave now, where part of
+    /// the stake cannot; any other from the whole of it.
+    @Test func anUnstakeStartsFromWhatCanLeaveNow() {
+        let staking = StakingState(chain: .solana, bridge: bridge, operations: StakingTestSupport.operations())
+        staking.selectWallet("wallet")
+        var position = StakingTestSupport.position()
+        staking.selectPosition(position, action: .unstake)
+        #expect(staking.amount == AmountPresentation.decimalFieldText("1.234567891"))
+        position.unstakableAmountSmallestUnit = "1000000000"
+        staking.selectPosition(position, action: .unstake)
+        #expect(staking.amount == AmountPresentation.decimalFieldText("1"))
+    }
+
     /// A rebuilt neuron has no submission of its own, but its funding is on
     /// chain: core keeps it, and the page does not offer to delete it.
     @Test func aRebuiltNeuronIsNotDiscarded() async throws {

@@ -114,8 +114,9 @@ Official references:
   without iOS asking leave), Scan and Contacts `.glass`, dimmed rather than
   hidden where there is no camera or nothing to pick. In the send composer
   the Contacts menu lists the user's other wallets on the network, from core,
-  in a "Your wallets" section over the contacts. A tool sheet that
-  sends closes with
+  in a "Your wallets" section over the contacts, and a scanned code fills the
+  amount and memo it asks for too: a memo it fixes is read, not edited, until
+  the recipient changes. A tool sheet that sends closes with
   `sendSheetDismissal`: Cancel until a node has accepted, then Done. Every
   address on screen is `readableAddress`: core's display form (an EVM
   address in its EIP-55 case) in groups of four.

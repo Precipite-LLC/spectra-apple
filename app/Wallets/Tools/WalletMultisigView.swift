@@ -276,6 +276,12 @@ private struct MultisigPaysSection: View {
                             Text(AppLocalization.string("Allowance"))
                         }
                     }
+                    if let expiresAt = output.expiresAt {
+                        Text(AppLocalization.format(
+                            "Allowed until %@",
+                            Date(timeIntervalSince1970: TimeInterval(expiresAt)).appFormatted(time: .shortened)))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
                         .lineLimit(1).truncationMode(.middle)
                     if let asset = output.asset {
@@ -295,6 +301,11 @@ private struct MultisigPaysSection: View {
             }
             if session.fee != "0" {
                 LabeledContent(AppLocalization.string("Network Fee"), value: session.amount(session.fee))
+            }
+            if let attached = session.attached {
+                Text(AppLocalization.format(
+                    "Attached by the signer: %@, with the network fee on top", session.amount(attached)))
+                    .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(session.reviewWarningMessages, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle").font(.callout)

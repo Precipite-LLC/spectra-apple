@@ -99,6 +99,18 @@ extension ReviewWarning {
             AppLocalization.format(
                 "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
                 AmountPresentation.localizedDecimal(amount), chain.coinSymbol)
+        case .sharedBandwidth(let burn, let covered):
+            covered
+                ? AppLocalization.format(
+                    "Free bandwidth pays for this transfer. If the network's shared pool of free bandwidth is spent, it burns %@ %@ more.",
+                    AmountPresentation.localizedDecimal(burn), chain.coinSymbol)
+                : AppLocalization.format(
+                    "Free bandwidth pays for this transfer. If the network's shared pool of free bandwidth is spent, it needs %@ %@ more than the balance leaves and is not sent.",
+                    AmountPresentation.localizedDecimal(burn), chain.coinSymbol)
+        case .replayable(let networks):
+            AppLocalization.format(
+                "Every coin this send spends is from before the split from %@. Anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
+                networks.map(\.displayName).formatted(.list(type: .and).locale(AppLocalization.locale)))
         case .highFee(let fee, let amount, let sentSymbol, let feeValue, let amountValue, let currency):
             highFeeMessage(
                 fee: fee, chain: chain, amount: amount, symbol: sentSymbol, feeValue: feeValue,

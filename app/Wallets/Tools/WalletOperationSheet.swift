@@ -20,9 +20,6 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
     var formIsComplete: Bool? = nil
     /// Whether the sheet's own confirmation lets the transaction be signed.
     var canSign = true
-    /// The nodes the signed transaction can go to, when not the network's
-    /// send endpoints.
-    var endpoints: ((Chain) async throws -> [String])? = nil
     /// Core's build of the operation.
     let build: () async throws -> SendArtifact
     @ViewBuilder let fields: () -> Fields
@@ -36,7 +33,6 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
     init(
         store: AppState, wallet: WalletState, title: String, authenticationReason: String, submittedText: String,
         formIsComplete: Bool? = nil, canSign: Bool = true,
-        endpoints: ((Chain) async throws -> [String])? = nil,
         build: @escaping () async throws -> SendArtifact,
         @ViewBuilder fields: @escaping () -> Fields = { EmptyView() },
         @ViewBuilder summary: @escaping (SendArtifact?) -> Summary
@@ -48,7 +44,6 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
         self.submittedText = submittedText
         self.formIsComplete = formIsComplete
         self.canSign = canSign
-        self.endpoints = endpoints
         self.build = build
         self.fields = fields
         self.summary = summary
@@ -64,6 +59,11 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
                         LabeledContent(
                             AppLocalization.string("Network Fee"),
                             value: store.amounts.reviewedNetworkFee(fee, chain: artifact.chainId))
+                        if let ceiling = fee.ceiling {
+                            LabeledContent(
+                                AppLocalization.string("Most it can cost"),
+                                value: store.amounts.formattedNetworkFee(ceiling, chain: artifact.chainId))
+                        }
                     }
                 }
                 let warnings = artifact.reviewWarningMessages
@@ -95,9 +95,6 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
     private func load() async {
         await session.load(
             operation: .build, prepare: build,
-            endpoints: { chain in
-                if let endpoints { return try await endpoints(chain) }
-                return try await store.bridge.ready().sendEndpoints(chain: chain)
-            })
+            endpoints: { try await store.bridge.ready().sendEndpoints(id: $0) })
     }
 }

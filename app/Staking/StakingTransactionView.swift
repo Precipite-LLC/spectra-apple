@@ -125,6 +125,11 @@ struct StakingTransactionView: View {
                     SpectraValueRow(
                         label: AppLocalization.string("Network Fee"),
                         value: store.amounts.reviewedNetworkFee(fee, chain: artifact.chainId))
+                    if let ceiling = fee.ceiling {
+                        SpectraValueRow(
+                            label: AppLocalization.string("Most it can cost"),
+                            value: store.amounts.formattedNetworkFee(ceiling, chain: artifact.chainId))
+                    }
                 }
                 if review.feeIsDeductedFromAmount {
                     Text(AppLocalization.string("staking.fee_deducted")).font(.caption).foregroundStyle(.secondary)
@@ -150,9 +155,10 @@ struct StakingTransactionView: View {
         }.textSelection(.enabled).padding(SpectraLayout.cardPadding).spectraElevatedFill()
     }
 
-    /// A Bitcoin stake's terms: how long it locks, what unbonding costs,
-    /// what a slashing takes, and the Babylon Genesis wallet that registers
-    /// it and what that costs.
+    /// A Bitcoin stake's terms: how long it locks, what unbonding costs, the
+    /// committee that signs for it, what a slashing takes, and the Babylon
+    /// Genesis wallet that registers it and what that costs, or that it is
+    /// registered already.
     @ViewBuilder private func bitcoinStakeRows(_ terms: BitcoinStakeTerms) -> some View {
         let registration = Chain.babylon
         SpectraValueRow(
@@ -166,22 +172,38 @@ struct StakingTransactionView: View {
         SpectraValueRow(
             label: AppLocalization.string("staking.unbonding_fee"),
             value: AmountPresentation.exactAmount(terms.unbondingFee, symbol: artifact.chainId.coinSymbol))
+        SpectraValueRow(
+            label: AppLocalization.string("staking.covenant_committee"),
+            value: AppLocalization.format(
+                "staking.covenant_quorum_format", Int64(terms.covenantQuorum), Int64(terms.covenantMembers)))
         if let rate = Decimal(string: terms.slashingRate, locale: Locale(identifier: "en_US_POSIX")) {
             SpectraValueRow(
                 label: AppLocalization.string("staking.slashing_rate"),
                 value: rate.formatted(.percent.precision(.fractionLength(0...4)).locale(AppLocalization.locale)))
         }
+        SpectraValueRow(
+            label: AppLocalization.string("staking.slashed_amount"),
+            value: AmountPresentation.exactAmount(terms.slashedAmount, symbol: artifact.chainId.coinSymbol))
+        SpectraValueRow(
+            label: AppLocalization.string("staking.slashing_fee"),
+            value: AmountPresentation.exactAmount(terms.slashingFee, symbol: artifact.chainId.coinSymbol))
         if let name = artifact.staking?.registrationWalletId.flatMap({ store.wallet(for: $0)?.name }) {
             SpectraValueRow(label: AppLocalization.string("staking.registration_wallet"), value: name)
         }
         SpectraValueRow(
             label: AppLocalization.string("staking.registration_address"), value: terms.registrationAddress,
             style: .identifier)
-        SpectraValueRow(
-            label: AppLocalization.string("staking.registration_fee"),
-            value: AmountPresentation.exactAmount(terms.registrationFee, symbol: registration.coinSymbol))
-        Text(AppLocalization.string("staking.registration_explanation")).font(.caption)
-            .foregroundStyle(.secondary)
+        // Core's "0" says Babylon Genesis already holds the stake.
+        if terms.registrationFee == "0" {
+            Text(AppLocalization.string("staking.already_registered")).font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            SpectraValueRow(
+                label: AppLocalization.string("staking.registration_fee"),
+                value: AmountPresentation.exactAmount(terms.registrationFee, symbol: registration.coinSymbol))
+            Text(AppLocalization.string("staking.registration_explanation")).font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var statusCard: some View {

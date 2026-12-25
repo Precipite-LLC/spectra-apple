@@ -72,6 +72,8 @@ private struct ReceiveAddressView: View {
     @State private var requestMemoKind: PaymentMemoKind?
     @State private var requestMemo = ""
     @State private var isRequestingAmount = false
+    /// Core's last answer to what was asked, used only while the same is.
+    @State private var answer: PaymentRequestAnswer?
 
     private var selectedWallet: WalletState? {
         store.receiveEnabledWallets.first(where: { $0.id == store.receiveFlow.walletId })
@@ -90,26 +92,59 @@ private struct ReceiveAddressView: View {
         return displayAddress(chain: chain, address: resolved)
     }
 
-    /// Core's payment code for the amount asked, or why it cannot be one.
-    /// `nil` while nothing is asked: the code is then the address.
-    private var paymentRequest: Result<String, Error>? {
-        guard isRequestingAmount, let address, let chain = selectedCoin?.chainId else { return nil }
+    /// What the sender is asked for. `nil` while nothing is: the code is then
+    /// the address.
+    private var asked: PaymentRequestInput? {
+        guard isRequestingAmount, address != nil, let wallet = selectedWallet, let chain = selectedCoin?.chainId
+        else { return nil }
         let amount = AmountPresentation.canonicalDecimalInput(requestedAmount)
         let memoText = requestMemo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !amount.isEmpty || !memoText.isEmpty else { return nil }
         let kinds = paymentMemoKinds(chain: chain)
         let memo = memoText.isEmpty || kinds.isEmpty
             ? nil : PaymentMemo(kind: requestMemoKind.flatMap { kinds.contains($0) ? $0 : nil } ?? kinds[0], value: memoText)
-        return Result {
-            try paymentRequestUri(chain: chain, address: address, amount: amount.isEmpty ? nil : amount, memo: memo)
+        return PaymentRequestInput(
+            walletId: wallet.id, chain: chain, amount: amount.isEmpty ? nil : amount, memo: memo)
+    }
+
+    /// Core's payment code for what is asked, or why it cannot be one. `nil`
+    /// while nothing is asked and until core answers.
+    private var paymentRequest: Result<PaymentRequest, Error>? {
+        guard let answer, answer.input == asked else { return nil }
+        return answer.result
+    }
+
+    /// Ask core for the payment code once typing pauses: core reads the
+    /// wallet's receive address for it.
+    private func readPaymentRequest(_ input: PaymentRequestInput?) async {
+        guard let input else {
+            answer = nil
+            return
         }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        let result: Result<PaymentRequest, Error>
+        do {
+            result = .success(
+                try await store.bridge.ready().walletPaymentRequest(
+                    walletId: input.walletId, chain: input.chain, amount: input.amount, memo: input.memo))
+        } catch {
+            result = .failure(error)
+        }
+        guard !Task.isCancelled else { return }
+        answer = PaymentRequestAnswer(input: input, result: result)
     }
 
     var body: some View {
-        let address = address
+        let asked = self.asked
+        let paymentRequest = self.paymentRequest
         let request = try? paymentRequest?.get()
-        // What the code holds: the request when one is asked, else the address.
-        let encoded = request ?? address
+        // The request names its own address, so the text and the code cannot
+        // differ.
+        let address = request?.address ?? self.address
+        // What the code holds: the request when one is asked, else the
+        // address, and nothing while core is still asked for the request.
+        let encoded = asked != nil && paymentRequest == nil ? nil : (request?.uri ?? address)
         // Rendered once per pass, for the code on screen and for sharing.
         let qrImage = encoded.flatMap { QRCodeRenderer.makeImage(from: $0) }
         ReceiveScreen {
@@ -118,7 +153,7 @@ private struct ReceiveAddressView: View {
             if let chain = selectedCoin?.chainId, selectedCoin?.isNativeCoin == true, paymentRequestsSupported(chain: chain) {
                 requestAmountCard(chain: chain)
             }
-            receiveActionCard(address: address)
+            receiveActionCard(address: address, canShare: encoded != nil)
         }
         // The text first, so a message or a note carries the address — or the
         // whole request — itself; the image goes with it where it can.
@@ -133,6 +168,7 @@ private struct ReceiveAddressView: View {
         .task(id: "\(store.receiveFlow.walletId)|\(store.receiveFlow.holdingKey)") {
             await store.refreshReceiveAddress()
         }
+        .task(id: asked) { await readPaymentRequest(asked) }
         .task(id: store.receiveFlow.walletId) {
             reserve = nil
             guard let wallet = selectedWallet else { return }
@@ -277,7 +313,7 @@ private struct ReceiveAddressView: View {
         .frame(maxWidth: .infinity, minHeight: 216)
     }
 
-    private func receiveActionCard(address: String?) -> some View {
+    private func receiveActionCard(address: String?, canShare: Bool) -> some View {
         GlassEffectContainer(spacing: SpectraLayout.Space.s) {
             HStack(spacing: SpectraLayout.Space.s) {
                 CopyButton(value: address ?? "", title: AppLocalization.string("Copy Address"), style: .prominent)
@@ -292,10 +328,25 @@ private struct ReceiveAddressView: View {
                         .frame(minHeight: 46)
                 }
                 .buttonStyle(.glass)
-                .disabled(address == nil)
+                .disabled(!canShare)
             }
         }
     }
+}
+
+/// What a payment code asks for: `amount` of `chain`'s coin into the wallet,
+/// with `memo`.
+private struct PaymentRequestInput: Equatable {
+    let walletId: String
+    let chain: Chain
+    let amount: String?
+    let memo: PaymentMemo?
+}
+
+/// Core's answer to one input.
+private struct PaymentRequestAnswer {
+    let input: PaymentRequestInput
+    let result: Result<PaymentRequest, Error>
 }
 
 /// The backdrop and scrolling column both receive pages share. The pages are

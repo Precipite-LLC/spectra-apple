@@ -1,5 +1,75 @@
 # Changelog
 
+## Beta 300: List every stored send; cancel more pending sends; show Permit2 and NFT approvals
+
+- **Send lists every stored transaction, and opens for them alone**
+  (`SendView.swift`, `AppState+SendFlow.swift`, `DashboardView.swift`)
+  - A row under "Resume a transaction" is titled by what the transaction does,
+    as history titles it.
+  - A transaction core cannot read is listed with what it still holds, and can
+    be discarded unless it may be on the network.
+  - Send on Home stays enabled with no wallet that can send while a
+    transaction is stored, and opens on that list.
+  - A resumed Bitcoin stake asks for the registering wallet's password where
+    core says signing takes it.
+- **A pending send on more networks can be cancelled or sped up**
+  (`TransactionDetailView.swift`): where core prices the replacement, the
+  button opens the review of what core builds, with no fee to enter.
+- **A review shows the inscription or rune a cancel returns**
+  (`SendPaymentsSection.swift`, `SendStagesView.swift`).
+- **A review shows the most a transaction can cost under its fee**, where core
+  gives one (`SendCostRows.swift`, `WalletOperationSheet.swift`,
+  `StakingTransactionView.swift`), and so do the composer's quote and the
+  signing confirmation.
+- **A scanned payment's terms hold while its recipient does**
+  (`SendFlowState.swift`, `SendPaymentMemoField.swift`)
+  - A memo the code fixes is read only.
+  - The code's expiry goes to core with the send.
+  - Changing the recipient or the asset drops both.
+- **Core reads scanned payments and writes payment codes from its own store**
+  (`AddressEntryRow.swift`, `ReceiveView.swift`)
+  - The receive page shows the address the code names, and no code while core
+    is asked for one.
+  - A scan answered after its asset or its row has gone fills in nothing.
+- **Token approvals include Permit2's and NFT operators**
+  (`WalletApprovalsView.swift`), each with its expiry where it has one, and the
+  revocation says what it ends.
+- **A Bitcoin stake's review shows its covenant committee, what a slashing
+  burns and its fee** (`StakingTransactionView.swift`), and says when Babylon
+  Genesis already holds the stake, which then takes no registration password
+  (`WalletStakingView.swift`).
+- **A staking position shows what can be unstaked now**
+  (`StakingPositionsView.swift`), and Unstake fills in that amount.
+- **An account's reserve shows what open offers hold**
+  (`WalletNetworkAccountView.swift`).
+- **A multisig session shows what the signer attaches and when an allowance
+  ends** (`WalletMultisigView.swift`).
+- **A Bitcoin quote shows the coins the Ordinals indexer does not list**
+  (`SendNetworkStep.swift`), which no send spends.
+- **Two more warnings are worded on a review** (`DisplayFormatting.swift`): a
+  Tron transfer that relies on shared free bandwidth, and a send that can be
+  repeated on a network that split off.
+- **The address book refuses an address that belongs to no one**
+  (`AddressBookState.swift`).
+- **The EVM derivation profile is titled MetaMask** (`CoreModels.swift`;
+  before: EVM).
+- **A transaction's nodes are asked of core by its id** (`SendSession.swift`,
+  `StakingOperations.swift`, `WalletOperationSheet.swift`).
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  55 sentences added, 5 removed; the About text gains a paragraph on what
+  public servers see.
+- Tests: 3 new
+  - scanned payment 1: a scanned code's terms kept for another recipient.
+  - stored send 1: a stored transaction out of reach with no wallet that can
+    send.
+  - staking 1: an unstake filled in with more than can leave now.
+- Docs: `ARCHITECTURE.md` (the composer's first page), `IOS-UI.md` (scanned
+  payments).
+- Total: 37 .swift files changed, +656 −185 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 140 → 143, and 138
+  in `make test-mac`.
+
 ## Beta 299: Show secrets of unreadable stores; review Safe executions; warn of multisig fees
 
 - **A store that cannot be read lists its wallets before it is reset**

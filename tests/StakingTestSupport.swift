@@ -55,13 +55,15 @@ enum StakingTestSupport {
 
     /// Core's answer for a staged staking action, as the stages reach it:
     /// a submitted one has its pending record, can be checked again, and an
-    /// interrupted ICP stake can be repaired.
+    /// interrupted ICP stake can be repaired. A registering wallet here is
+    /// under a password.
     static func progress(_ artifact: SendArtifact) -> SendProgress {
         let submitted = !artifact.attempts.isEmpty
         return .staged(
             artifact, transaction: submitted ? transaction(artifact.id) : nil,
             canRepair: submitted && artifact.chainId == .icp && artifact.staking?.action == .stake,
-            canRecheck: submitted)
+            canRecheck: submitted,
+            needsRegistrationPassword: artifact.stage == .prepared && artifact.staking?.registrationWalletId != nil)
     }
 
     static func operations() -> StakingOperations {

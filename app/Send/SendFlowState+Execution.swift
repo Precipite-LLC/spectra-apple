@@ -15,7 +15,7 @@ extension SendFlowState {
             nonce: nonce, customFees: fees, gasLimit: nil, calldataHex: nil, accessListJson: nil)
         return SendReviewInput(walletId: walletId, holdingKey: holdingKey,
             amount: amountInput, destination: address, overrides: overrides, memo: paymentMemo,
-            options: sendOptions(for: selectedHolding()))
+            options: sendOptions(for: selectedHolding()), expiresAt: scannedPayment?.expiresAt)
     }
 
     func build() async {
@@ -29,7 +29,7 @@ extension SendFlowState {
                 }
                 return artifact
             }, endpoints: {
-                let choices = try await self.bridge.ready().sendEndpoints(chain: $0)
+                let choices = try await self.bridge.ready().sendEndpoints(id: $0)
                 guard try self.reviewInput() == input else {
                     throw DisplayedError(AppLocalization.string("Send inputs changed. Build the transaction again."))
                 }
@@ -39,11 +39,13 @@ extension SendFlowState {
     }
 
     /// Signs only. Broadcasting is its own action, to the nodes the user
-    /// selects on the signed transaction.
-    func sign(password: String?, authenticate: () async -> String?) async {
+    /// selects on the signed transaction. `registrationPassword` is the
+    /// registering wallet's, for a resumed Bitcoin stake.
+    func sign(password: String?, registrationPassword: String?, authenticate: () async -> String?) async {
         isShowingHighRiskConfirmation = false
         await session.sign(password: password, authenticate: authenticate, sign: {
-            try await self.bridge.ready().signSend(id: $0, reviewDigest: $1, password: $2)
+            try await self.bridge.ready().signSend(
+                id: $0, reviewDigest: $1, password: $2, registrationPassword: registrationPassword)
         })
     }
 
@@ -59,13 +61,29 @@ extension SendFlowState {
         await session.discard(delete: { try await self.bridge.ready().discardSend(id: $0) }, leave: leave)
     }
 
-    func loadSavedArtifacts() async {
+    /// Read core's stored sends. A failure is the composer's to show; read
+    /// from another page, it leaves the list as it was.
+    func loadStoredSends() async {
         let request = session.id
         do {
-            let artifacts = try await bridge.ready().listSends()
+            let stored = try await bridge.ready().storedSends()
             guard session.isCurrent(request) else { return }
-            savedArtifacts = artifacts
-        } catch { if session.isCurrent(request) { session.error = userErrorMessage(error) } }
+            storedSends = stored
+        } catch { if isPresented, session.isCurrent(request) { session.error = userErrorMessage(error) } }
+    }
+
+    /// Delete a stored send core cannot read, and read the list that showed it
+    /// again.
+    func discardUnreadableSend(id: String) async {
+        let request = session.id
+        do {
+            try await bridge.ready().discardSend(id: id)
+        } catch {
+            if session.isCurrent(request) { session.error = userErrorMessage(error) }
+            return
+        }
+        if session.isCurrent(request) { session.error = nil }
+        await loadStoredSends()
     }
 
     @discardableResult
@@ -73,7 +91,7 @@ extension SendFlowState {
         invalidateSession()
         return await session.load(operation: .resume,
             prepare: { try await self.bridge.ready().inspectSend(id: id) },
-            endpoints: { try await self.bridge.ready().sendEndpoints(chain: $0) })
+            endpoints: { try await self.bridge.ready().sendEndpoints(id: $0) })
     }
 
     /// What core says about the last send, judged from its stored record.

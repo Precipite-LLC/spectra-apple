@@ -18,8 +18,9 @@ struct TransactionDetailView: View {
     @State private var endpoints: TransactionEndpoints?
     /// A Monero send's payment proof, from core; `nil` for anything else.
     @State private var paymentProof: MoneroPaymentProof?
-    /// The pending Bitcoin send being sped up or cancelled, in its sheet.
-    @State private var bitcoinReplacement: BitcoinReplacementRequest?
+    /// The pending send being sped up or cancelled in its own sheet, where
+    /// core builds the replacement.
+    @State private var replacement: ReplacementRequest?
     init(store: AppState, transaction: TransactionRecord) {
         self.store = store
         self.transaction = transaction
@@ -42,9 +43,9 @@ struct TransactionDetailView: View {
             .clearNavigationBar()
             .task(id: refreshKey) { await rebuildDisplayedTransactionState() }
             .task(id: transaction.id) { await loadPaymentProof() }
-            .pageSheet(item: $bitcoinReplacement) { request in
+            .pageSheet(item: $replacement) { request in
                 if let wallet = store.wallet(for: request.pending.walletId) {
-                    NavigationStack { BitcoinReplacementView(store: store, wallet: wallet, request: request) }
+                    NavigationStack { ReplacementView(store: store, wallet: wallet, request: request) }
                 }
             }
     }
@@ -120,15 +121,8 @@ struct TransactionDetailView: View {
                             }
                         }
                     }
-                    // A Bitcoin send's sheet says what its replacement does.
-                    if let replaceable, replaceable.feeRate == nil {
-                        Text(
-                            AppLocalization.string(
-                                replaceable.canSpeedUp
-                                    ? "This opens the Send composer with the same nonce and higher fee defaults so you can safely speed up or cancel the pending transaction."
-                                    : "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transaction. Only a plain payment of the network's coin can be sped up."
-                            )
-                        ).font(.caption).foregroundStyle(.secondary)
+                    if let replaceable, let caption = replacementCaption(replaceable) {
+                        Text(caption).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if let actionMessage {
@@ -137,13 +131,28 @@ struct TransactionDetailView: View {
             }
         }
     }
-    /// A Bitcoin send is replaced from its own sheet, at a fee rate asked
-    /// there; any other opens the composer on core's replacement draft.
+    /// What replacing `pending` does, where the button alone does not say.
+    /// A send replaced at a fee rate says it in its sheet, and one core prices
+    /// at its nonce is only the review the button opens.
+    private func replacementCaption(_ pending: ReplaceableSend) -> String? {
+        if pending.feeRate != nil { return nil }
+        if pending.corePriced {
+            return pending.recordedNonce == nil
+                ? AppLocalization.string("This sends every coin the pending transaction spends back to your wallet. Only one of the two can be confirmed.")
+                : nil
+        }
+        return AppLocalization.string(
+            pending.canSpeedUp
+                ? "This opens the Send composer with the same nonce and higher fee defaults so you can safely speed up or cancel the pending transaction."
+                : "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transaction. Only a plain payment of the network's coin can be sped up.")
+    }
+    /// A replacement core builds has its own sheet; an EVM one opens the
+    /// composer on core's replacement draft.
     private func replace(_ pending: ReplaceableSend, cancel: Bool) async -> String? {
-        guard pending.feeRate != nil else {
+        guard pending.feeRate != nil || pending.corePriced else {
             return await store.openReplacementComposer(for: pending.transactionId, cancel: cancel)
         }
-        bitcoinReplacement = BitcoinReplacementRequest(pending: pending, cancel: cancel)
+        replacement = ReplacementRequest(pending: pending, cancel: cancel)
         return nil
     }
     @ViewBuilder
@@ -515,20 +524,22 @@ private struct TransactionAddressRow: View {
     }
 }
 
-/// A pending Bitcoin send to replace, and whether the replacement cancels it.
-struct BitcoinReplacementRequest: Identifiable {
+/// A pending send whose replacement core builds, and whether that cancels it.
+struct ReplacementRequest: Identifiable {
     let pending: ReplaceableSend
     let cancel: Bool
     var id: String { "\(pending.transactionId):\(cancel)" }
 }
 
-/// Speeding up or cancelling a pending Bitcoin send: the rate it pays now,
-/// the rate its replacement pays, then the replacement core builds, signed
-/// and broadcast through the stages. Core refuses a rate too low to replace.
-private struct BitcoinReplacementView: View {
+/// Speeding up or cancelling a pending send with a replacement core builds,
+/// signed and broadcast through the stages. A send on Bitcoin asks for the
+/// rate the replacement pays, beside the rate it pays now, and core refuses
+/// one too low to replace; a replacement core prices is built as the sheet
+/// opens.
+private struct ReplacementView: View {
     let store: AppState
     let wallet: WalletState
-    let request: BitcoinReplacementRequest
+    let request: ReplacementRequest
     @State private var feeRate = ""
 
     var body: some View {
@@ -537,7 +548,7 @@ private struct BitcoinReplacementView: View {
             title: AppLocalization.string(request.cancel ? "Cancel This Transaction" : "Speed Up This Transaction"),
             authenticationReason: AppLocalization.format("Authenticate to sign from %@", wallet.name),
             submittedText: AppLocalization.format("Waiting for %@ to confirm this send.", wallet.chainName),
-            formIsComplete: !feeRate.trimmingCharacters(in: .whitespaces).isEmpty,
+            formIsComplete: request.pending.feeRate == nil ? nil : !feeRate.trimmingCharacters(in: .whitespaces).isEmpty,
             build: build
         ) {
             Section {
@@ -555,8 +566,16 @@ private struct BitcoinReplacementView: View {
     }
 
     private func build() async throws -> SendArtifact {
-        try await store.bridge.ready().buildBitcoinReplacement(
-            transactionId: request.pending.transactionId,
-            feeRate: AmountPresentation.canonicalDecimalInput(feeRate), cancel: request.cancel)
+        let core = try await store.bridge.ready()
+        let pending = request.pending
+        if pending.feeRate != nil {
+            return try await core.buildBitcoinReplacement(
+                transactionId: pending.transactionId,
+                feeRate: AmountPresentation.canonicalDecimalInput(feeRate), cancel: request.cancel)
+        }
+        if pending.recordedNonce != nil {
+            return try await core.buildNonceReplacement(transactionId: pending.transactionId, cancel: request.cancel)
+        }
+        return try await core.buildSendCancel(transactionId: pending.transactionId)
     }
 }

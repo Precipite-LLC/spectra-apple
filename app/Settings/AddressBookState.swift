@@ -62,6 +62,8 @@ private func addressBookRejectionMessage(_ reason: AddressBookRejection) -> Stri
     switch reason {
     case .emptyName: return AppLocalization.string("Enter a name for this contact.")
     case .invalidAddress: return AppLocalization.string("That address is not valid for this chain.")
+    case .unspendableAddress:
+        return AppLocalization.string("That address belongs to no one: what is sent to it is destroyed.")
     case .duplicateAddress: return AppLocalization.string("That address is already saved.")
     }
 }

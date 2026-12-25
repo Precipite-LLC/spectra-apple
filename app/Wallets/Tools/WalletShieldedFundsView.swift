@@ -182,7 +182,7 @@ private struct ShieldedPaymentDraft: Identifiable {
 
 /// Shielding, or a payment's recipients, each with its amount and memo;
 /// then the transaction core builds, signed and broadcast through the
-/// stages to the network's lightwalletd servers.
+/// stages.
 private struct ShieldedTransactionView: View {
     let store: AppState
     let wallet: WalletState
@@ -199,10 +199,12 @@ private struct ShieldedTransactionView: View {
     }
 
     /// A scanned ZIP-321 code fills its row's amount and memo, and the
-    /// payments it asks for after the first replace the rows after it.
-    private func readScan(into id: UUID, _ payload: String) throws -> String {
-        let scanned = try readScannedPayment(chain: wallet.chainId, tokenContract: nil, payload: payload)
-        guard let index = payments.firstIndex(where: { $0.id == id }) else { return scanned.address }
+    /// payments it asks for after the first replace the rows after it. A row
+    /// removed while the code was read takes nothing.
+    private func readScan(into id: UUID, _ payload: String) async throws -> String {
+        let scanned = try await store.bridge.ready().readScannedPayment(
+            chain: wallet.chainId, tokenContract: nil, payload: payload)
+        guard let index = payments.firstIndex(where: { $0.id == id }) else { throw CancellationError() }
         if let amount = scanned.amount { payments[index].amount = AmountPresentation.decimalFieldText(amount) }
         if let memo = scanned.memo { payments[index].memo = memo.value }
         if !scanned.furtherPayments.isEmpty {
@@ -222,7 +224,6 @@ private struct ShieldedTransactionView: View {
             authenticationReason: AppLocalization.format("Authenticate to send shielded funds from %@", wallet.name),
             submittedText: AppLocalization.string("Submitted. The funds move once it confirms; scan again to see them."),
             formIsComplete: formIsComplete,
-            endpoints: { try await store.bridge.ready().zcashShieldedBroadcastEndpoints(chain: $0) },
             build: build
         ) {
             ForEach($payments) { $payment in
@@ -231,7 +232,7 @@ private struct ShieldedTransactionView: View {
                     AddressEntryRow(
                         title: AppLocalization.string("Destination Address"), text: $payment.address, chain: wallet.chainId,
                         contacts: store.addressBook.entries.filter { $0.chainId == wallet.chainId },
-                        readScan: { [id = payment.id] in try readScan(into: id, $0) })
+                        readScan: { [id = payment.id] in try await readScan(into: id, $0) })
                     TextField(AppLocalization.string("Amount"), text: $payment.amount)
                         .keyboardType(.decimalPad).monospacedDigit()
                     TextField(AppLocalization.string("Memo (Optional)"), text: $payment.memo, axis: .vertical)

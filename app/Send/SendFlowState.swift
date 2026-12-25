@@ -34,6 +34,7 @@ final class SendFlowState {
             guard holdingKey != oldValue else { return }
             clearMemo()
             clearSendOptions()
+            scannedPayment = nil
             recipientChanged()
         }
     }
@@ -41,7 +42,11 @@ final class SendFlowState {
         didSet { if amount != oldValue { schedulePreview() } }
     }
     var address: String = "" {
-        didSet { if address != oldValue { recipientChanged() } }
+        didSet {
+            guard address != oldValue else { return }
+            scannedPayment = nil
+            recipientChanged()
+        }
     }
     /// The destination tag or memo for the recipient, where the network
     /// takes one. The quote prices it, so a change to the memo core reads
@@ -63,9 +68,10 @@ final class SendFlowState {
     var furtherRecipients: [SendPaymentDraft] = []
     /// A Monero send's fee priority; Normal is the one its quote prices.
     var feePriority: FeePriority = .normal
-    /// What the last scanned code filled in, said for as long as the
-    /// recipient is still the one it named.
-    var scannedPayment: ScannedPayment?
+    /// What the last scanned code asked for, kept for as long as the holding
+    /// and the recipient are the ones it was read for, whichever wallet pays:
+    /// a memo it locks and its expiry go with it.
+    private(set) var scannedPayment: ScannedPayment?
     /// What core's recipient check says deserves a second look: an address
     /// this wallet has never sent to, one with no history on chain.
     var destinationWarnings: [String] = []
@@ -90,7 +96,10 @@ final class SendFlowState {
     /// form still reads the same.
     var quotedInput: SendPreviewInputSnapshot?
     let session: SendSession
-    var savedArtifacts: [SendArtifact] = []
+    /// Every send core has stored, and those it cannot read: what the first
+    /// page offers to resume, and what keeps Send open with no wallet to send
+    /// from.
+    var storedSends = StoredSends(sends: [], unreadable: [])
     let previewStore = SendPreviewStore()
     /// An override turned on starts from the quote's own terms: an edit of
     /// what the network asks, not a blank field that reads as an error the
@@ -268,7 +277,7 @@ final class SendFlowState {
         close()
         walletId = ""
         holdingKey = ""
-        savedArtifacts = []
+        storedSends = StoredSends(sends: [], unreadable: [])
     }
 
     // MARK: - The recipient
@@ -322,14 +331,17 @@ final class SendFlowState {
     /// network and the asset being sent, and fill in the amount and memo it
     /// asks for, and the recipients a ZIP-321 code pays after the first,
     /// which replace the ones typed. Returns the address in core's stored
-    /// form. Without an asset there is nothing to judge the code against.
-    func applyScannedPayment(_ payload: String) throws -> String {
+    /// form. Without an asset there is nothing to judge the code against; an
+    /// answer for an asset the composer has since moved off fills in nothing.
+    func applyScannedPayment(_ payload: String) async throws -> String {
         guard let coin = selectedHolding() else {
             throw DisplayedError(AppLocalization.string(
                 "The scanned QR code does not contain a valid address for the selected asset."))
         }
         do {
-            let payment = try readScannedPayment(chain: coin.chainId, tokenContract: coin.contractAddress, payload: payload)
+            let payment = try await bridge.ready().readScannedPayment(
+                chain: coin.chainId, tokenContract: coin.contractAddress, payload: payload)
+            guard isPresented, selectedHolding()?.id == coin.id else { throw CancellationError() }
             address = payment.address
             if let amount = payment.amount { self.amount = AmountPresentation.decimalFieldText(amount) }
             if let memo = payment.memo {
@@ -344,7 +356,7 @@ final class SendFlowState {
             scannedPayment = payment
             return payment.address
         } catch {
-            scannedPayment = nil
+            if !(error is CancellationError) { scannedPayment = nil }
             throw error
         }
     }
@@ -447,6 +459,10 @@ final class SendFlowState {
         guard evmManualNonceEnabled else { return nil }
         return Int(try parseEvmNonce(raw: evmManualNonce))
     }
+}
+
+extension StoredSends {
+    var isEmpty: Bool { sends.isEmpty && unreadable.isEmpty }
 }
 
 /// Why core turned the recipient down, in its words, and whether asking again

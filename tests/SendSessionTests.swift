@@ -283,4 +283,21 @@ struct SendSessionTests: IsolatedAppStateSuite {
         #expect(session.error == "It may be on the network.")
         #expect(!session.isBusy)
     }
+
+    /// A stored send is resumed or discarded with no wallet that can send, so
+    /// it opens the composer by itself, on no wallet; with none stored, Send
+    /// has nothing to open.
+    @Test func aStoredSendOpensTheComposerWithNoWalletToSendFrom() {
+        let store = makeState()
+        #expect(!store.canBeginSend)
+        store.beginSend()
+        #expect(!store.sendFlow.isPresented)
+
+        store.sendFlow.storedSends.unreadable = [UnreadableSend(
+            id: "unreadable", walletId: nil, chainId: nil, holdsReservations: true, canDiscard: true)]
+        #expect(store.canBeginSend)
+        store.beginSend()
+        #expect(store.sendFlow.isPresented && store.selectedWalletForSend() == nil)
+        store.cancelSend()
+    }
 }

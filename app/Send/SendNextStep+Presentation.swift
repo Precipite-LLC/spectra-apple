@@ -24,9 +24,9 @@ extension SendNextStep {
 }
 
 /// What a signing confirmation states, for a send and a staking action
-/// alike: the amount, the reviewed fee with its bound, the recipient and every
-/// review warning. `action` heads a staking action's: what it does, and to
-/// which validator.
+/// alike: the amount, the reviewed fee with its bound and any ceiling above
+/// it, the recipient and every review warning. `action` heads a staking
+/// action's: what it does, and to which validator.
 @MainActor
 func sendSigningConfirmationMessage(
     artifact: SendArtifact, amounts: AmountPresentation, action: String? = nil
@@ -36,6 +36,11 @@ func sendSigningConfirmationMessage(
         "\(AmountPresentation.exactAmount(artifact.amount, symbol: artifact.symbol)) · \(artifact.chainId.displayName)")
     if let fee = artifact.review.networkFee {
         lines.append(AppLocalization.format("Network Fee: %@", amounts.reviewedNetworkFee(fee, chain: artifact.chainId)))
+        if let ceiling = fee.ceiling {
+            lines += [
+                AppLocalization.string("Most it can cost"), amounts.formattedNetworkFee(ceiling, chain: artifact.chainId)
+            ]
+        }
     }
     lines += [AppLocalization.string("Recipient"), artifact.recipient]
     if !artifact.additionalPayments.isEmpty {

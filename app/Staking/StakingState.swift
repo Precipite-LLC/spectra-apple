@@ -106,9 +106,14 @@ import SpectraCore
         // its vote goes.
         validatorId = action == .delegateVote ? "" : position.validatorIdentifier
         positionId = position.id
+        // The most the action can take: core's own ceiling on an unstake,
+        // where part of the stake cannot leave yet.
         let units =
-            action == .withdraw
-            ? position.withdrawableAmountSmallestUnit : position.stakedAmountSmallestUnit
+            switch action {
+            case .withdraw: position.withdrawableAmountSmallestUnit
+            case .unstake: position.unstakableAmountSmallestUnit ?? position.stakedAmountSmallestUnit
+            default: position.stakedAmountSmallestUnit
+            }
         amount =
             stakingInputRules(chain: chain, action: action).amountAllowed
             ? formatNativeAmount(chain: chain, smallestUnit: units).map { AmountPresentation.decimalFieldText($0) } ?? "" : ""
@@ -249,9 +254,8 @@ import SpectraCore
         let requiresPassword =
             store.wallet(for: session.artifact?.walletId ?? wallet)?.signing.requiresPassword ?? true
         let suppliedPassword = requiresPassword ? password : nil
-        let registrationPassword = registeringWalletId.flatMap {
-            store.wallet(for: $0)?.signing.requiresPassword ?? true ? self.registrationPassword : nil
-        }
+        let registrationPassword =
+            session.progress?.needsRegistrationPassword == true ? self.registrationPassword : nil
         defer { if self.request?.id == id { self.request = nil } }
         do {
             switch request.operation {

@@ -172,6 +172,11 @@ struct SendNetworkStep: View {
                 SpectraLoadingRow(title: AppLocalization.format("Loading %@ fee estimate...", chainName))
             } else if let quote {
                 Text(networkFeeText(quote, chain: chain)).font(.subheadline.weight(.semibold))
+                if case .budget(let maximumFee) = quote.preview.terms {
+                    SpectraValueRow(
+                        label: AppLocalization.string("Most it can cost"),
+                        value: store.amounts.formattedNetworkFee(maximumFee, chain: chain))
+                }
                 if !selectedCoin.isNativeCoin {
                     Text(AppLocalization.format("Token transfers on %@ pay network fees in %@. Keep a %@ balance for fees.", chainName, chain.feeSymbol, chain.feeSymbol))
                         .font(.caption).foregroundStyle(.secondary)
@@ -199,9 +204,16 @@ struct SendNetworkStep: View {
                 if let estimatedTransactionBytes = preview.estimatedTransactionBytes {
                     SpectraValueRow(label: AppLocalization.string("Estimated Size"), value: AppLocalization.format("%lld bytes", count: Int(estimatedTransactionBytes), estimatedTransactionBytes))
                 }
-                if case .utxo(_, let selectedInputCount, let usesChangeOutput) = preview.terms {
+                if case .utxo(_, let selectedInputCount, let usesChangeOutput, let unlistedBalance) = preview.terms {
                     SpectraValueRow(label: AppLocalization.string("Selected Inputs"), value: "\(selectedInputCount)")
                     SpectraValueRow(label: AppLocalization.string("Change Output"), value: AppLocalization.string(usesChangeOutput ? "Yes" : "No"))
+                    if let unlistedBalance {
+                        SpectraValueRow(
+                            label: AppLocalization.string("Not Counted"),
+                            value: store.amounts.formattedNativeAmount(unlistedBalance, chain: selectedCoin.chainId))
+                        Text(AppLocalization.string("The Ordinals indexer does not list these coins. They may carry inscriptions or runes, so no send spends them."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
         }

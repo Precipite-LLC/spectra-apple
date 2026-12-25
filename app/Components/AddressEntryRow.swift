@@ -32,8 +32,10 @@ struct AddressEntryRow: View {
     /// where the page offers them beside the contacts.
     var ownWallets: [OwnWalletRecipient] = []
     /// Reads a scanned code into the address it names. The default reads the
-    /// address alone; the send composer reads the whole payment request.
-    var readScan: (@MainActor (String) throws -> String)? = nil
+    /// address alone; the send composer reads the whole payment request. One
+    /// that throws `CancellationError` read a code for a form since changed,
+    /// and the field stays as it is.
+    var readScan: (@MainActor (String) async throws -> String)? = nil
     /// Draws the field's own box, for a card; a `Form` row needs none.
     var isOnCard = false
     @State private var isFocused = false
@@ -62,17 +64,27 @@ struct AddressEntryRow: View {
         }
         .pageSheet(isPresented: $isScanning) {
             SendQRScannerSheet { payload in
-                do {
-                    text = try readScan?(payload) ?? readScannedAddress(chain: chain, payload: payload)
-                } catch {
-                    scanProblem = userErrorMessage(error)
-                }
+                Task { await read(payload) }
             }
         }
         .alert(AppLocalization.string("Scan QR Code"), isPresented: .isPresent($scanProblem)) {
             Button(AppLocalization.string("OK"), role: .cancel) {}
         } message: {
             if let scanProblem { Text(verbatim: scanProblem) }
+        }
+    }
+
+    private func read(_ payload: String) async {
+        do {
+            if let readScan {
+                text = try await readScan(payload)
+            } else {
+                text = try readScannedAddress(chain: chain, payload: payload)
+            }
+        } catch is CancellationError {
+            // The form has moved on from what the code was read for.
+        } catch {
+            scanProblem = userErrorMessage(error)
         }
     }
 

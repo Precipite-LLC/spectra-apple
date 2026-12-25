@@ -63,7 +63,8 @@ struct SendRecipientPage: View {
                case let kinds = paymentMemoKinds(chain: chain), !kinds.isEmpty {
                 SendPaymentMemoField(
                     kinds: kinds, kind: Bindable(flow).memoKind,
-                    text: Bindable(flow).memoText)
+                    text: Bindable(flow).memoText,
+                    isLocked: flow.scannedPayment?.memoLocked == true)
             }
 
             // One row while anything about the recipient is being asked:
@@ -102,7 +103,7 @@ struct SendRecipientPage: View {
     /// "From the code: 0.1 BTC and Destination Tag 123456." — what the scan
     /// filled in besides the address, while that address stands.
     private var scanNotice: String? {
-        guard let payment = flow.scannedPayment, payment.address == flow.address else { return nil }
+        guard let payment = flow.scannedPayment else { return nil }
         var filled: [String] = []
         if let amount = payment.amount, let coin = presentation.selectedCoin {
             filled.append(AppLocalization.format("scan.filled.part_format", amount, coin.symbol))

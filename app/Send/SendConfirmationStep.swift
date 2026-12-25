@@ -24,7 +24,7 @@ struct SendConfirmationStep: View {
                         sender: store.selectedWalletForSend()?.address,
                         recipient: recipientAddress)
                     Divider().opacity(SpectraLayout.dividerOpacity)
-                    SendCostRows(fee: networkFeeText, total: totalText)
+                    SendCostRows(fee: networkFeeText, ceiling: feeCeilingText, total: totalText)
                     if let error = store.sendFlow.previewError {
                         HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
                             Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -99,6 +99,14 @@ struct SendConfirmationStep: View {
         }
         return "≈ " + store.amounts.compactNetworkFee(
             quote.preview.estimatedNetworkFee, value: quote.networkFeeValue, chain: quote.chainId)
+    }
+
+    /// The most the quoted send can cost, where it signs a budget the network
+    /// charges its fee within.
+    private var feeCeilingText: String? {
+        guard !store.sendFlow.isPreparingPreview, store.sendFlow.previewError == nil,
+              let quote = confirmedQuote, case .budget(let maximumFee) = quote.preview.terms else { return nil }
+        return store.amounts.formattedNetworkFee(maximumFee, chain: quote.chainId)
     }
 
     /// The amount and the quoted fee together, when the coin pays its own

@@ -70,7 +70,8 @@ struct WalletNetworkAccountView: View {
                     "Token contracts spend energy. Without it, a token transfer burns about %@ %@, and at most %@ %@.",
                     tokenTransferBurn, symbol, tokenTransferCeiling, symbol))
             }
-        case let .reserve(exists, balance, baseReserve, ownedObjects, objectReserve, totalReserve, spendable):
+        case let .reserve(
+            exists, balance, baseReserve, ownedObjects, objectReserve, totalReserve, offersSell, spendable):
             if !exists {
                 notice(
                     AppLocalization.format(
@@ -83,6 +84,9 @@ struct WalletNetworkAccountView: View {
                     AppLocalization.format("Owned Objects (%lld)", Int(ownedObjects)),
                     value: AmountPresentation.exactAmount(objectReserve, symbol: symbol))
                 LabeledContent(AppLocalization.string("Total Reserve"), value: AmountPresentation.exactAmount(totalReserve, symbol: symbol))
+                if let offersSell {
+                    LabeledContent(AppLocalization.string("Held by open offers"), balance: AmountPresentation.exactAmount(offersSell, symbol: symbol), isHidden: hidesBalances)
+                }
                 LabeledContent(AppLocalization.string("Spendable"), balance: AmountPresentation.exactAmount(spendable, symbol: symbol), isHidden: hidesBalances)
             } footer: {
                 Text(AppLocalization.string("The network locks the reserve in the account; a send moves only what is above it. Each trust line, offer or other object the account owns locks more, and removing it frees that again."))

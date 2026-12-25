@@ -24,6 +24,11 @@ struct SendView: View {
     @State private var flowDirection: Int = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sendWalletPassword = ""
+    /// The registering wallet's password, for a resumed Bitcoin stake whose
+    /// registration it signs.
+    @State private var sendRegistrationPassword = ""
+    /// Whether the stored sends are unfolded, once the user has said.
+    @State private var showsStoredSends: Bool?
     /// The artifact on screen was resumed from the list, not built from the
     /// form, which it does not fill: Back returns to that list.
     @State private var isShowingResumedSend = false
@@ -96,25 +101,26 @@ struct SendView: View {
             }
         }
         .task(id: currentStep) {
-            if currentStep == .from { await store.sendFlow.loadSavedArtifacts() }
+            if currentStep == .from { await store.sendFlow.loadStoredSends() }
         }
         // Out of sight is not closed: on a Mac another tab hides the composer
         // and brings it back as it was, a broadcast send on its outcome page
         // rather than its form ready to build again. Closing it resets it.
-        .onDisappear { sendWalletPassword = "" }
-        // The password belongs to the send awaiting its signature: it goes
+        .onDisappear { forgetPasswords() }
+        // The passwords belong to the send awaiting its signature: they go
         // once that send is signed, let go or replaced.
-        .onChange(of: artifactAwaitingSignature) { _, _ in sendWalletPassword = "" }
+        .onChange(of: artifactAwaitingSignature) { _, _ in forgetPasswords() }
         .alert(AppLocalization.string("Sign this transaction?"), isPresented: Bindable(store.sendFlow).isShowingHighRiskConfirmation) {
             Button(AppLocalization.string("Cancel"), role: .cancel) {
                 store.sendFlow.isShowingHighRiskConfirmation = false
             }
             Button(AppLocalization.string("Sign Transaction"), role: .destructive) {
                 let password = store.stagedSendRequiresPassword ? sendWalletPassword : nil
+                let registrationPassword = needsRegistrationPassword ? sendRegistrationPassword : nil
                 let session = store.sendFlow.session.id
                 Task {
                     guard store.sendFlow.session.isCurrent(session) else { return }
-                    await store.confirmSigning(password: password)
+                    await store.confirmSigning(password: password, registrationPassword: registrationPassword)
                 }
             }
         } message: {
@@ -130,27 +136,10 @@ struct SendView: View {
     private var stepContent: some View {
         switch currentStep {
         case .from:
-            SendFromPage(store: store)
-            if !store.sendFlow.savedArtifacts.isEmpty {
-                DisclosureGroup(AppLocalization.string("Resume a transaction")) {
-                    VStack(spacing: 0) {
-                        ForEach(Array(store.sendFlow.savedArtifacts.enumerated()), id: \.element.id) { index, artifact in
-                            if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
-                            Button {
-                                Task {
-                                    if await store.sendFlow.resume(id: artifact.id) {
-                                        isShowingResumedSend = true
-                                        go(to: .confirm)
-                                    }
-                                }
-                            } label: {
-                                SavedSendRow(artifact: artifact, walletName: store.wallet(for: artifact.walletId)?.name)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, SpectraLayout.cardPadding)
-                    .spectraCardFill()
+            if !store.sendEnabledWallets.isEmpty { SendFromPage(store: store) }
+            if !store.sendFlow.storedSends.isEmpty {
+                DisclosureGroup(AppLocalization.string("Resume a transaction"), isExpanded: storedSendsAreShown) {
+                    storedSendsCard
                 }
                 .font(.subheadline.weight(.semibold))
                 .disclosureGroupStyle(.spectra)
@@ -162,7 +151,9 @@ struct SendView: View {
         case .confirm:
             if let progress = store.sendFlow.session.progress {
                 SendStagesView(store: store, progress: progress)
-                if progress.next == .sign, store.stagedSendRequiresPassword { passwordCard }
+                if progress.next == .sign, store.stagedSendRequiresPassword || progress.needsRegistrationPassword {
+                    passwordCard(progress)
+                }
                 // What is deleted is what was on screen when it was confirmed.
                 DiscardSendButton(progress: progress, isBusy: isSendBusy) { [session = store.sendFlow.session.id] in
                     guard store.sendFlow.session.isCurrent(session) else { return }
@@ -174,14 +165,68 @@ struct SendView: View {
         }
     }
 
-    /// The wallet's password, typed on the page before Sign: the
+    /// Folded under the form they are an alternative to, and open where there
+    /// is no wallet to fill it from.
+    private var storedSendsAreShown: Binding<Bool> {
+        Binding(
+            get: { showsStoredSends ?? store.sendEnabledWallets.isEmpty },
+            set: { showsStoredSends = $0 })
+    }
+
+    /// Every stored send, resumed by its row, then the ones core cannot read.
+    private var storedSendsCard: some View {
+        let stored = store.sendFlow.storedSends
+        return VStack(spacing: 0) {
+            ForEach(Array(stored.sends.enumerated()), id: \.element.artifact.id) { index, progress in
+                if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                Button {
+                    Task {
+                        if await store.sendFlow.resume(id: progress.artifact.id) {
+                            isShowingResumedSend = true
+                            go(to: .confirm)
+                        }
+                    }
+                } label: {
+                    SavedSendRow(progress: progress, walletName: store.wallet(for: progress.artifact.walletId)?.name)
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(Array(stored.unreadable.enumerated()), id: \.element.id) { index, send in
+                if index > 0 || !stored.sends.isEmpty { Divider().opacity(SpectraLayout.dividerOpacity) }
+                UnreadableSendRow(send: send, isBusy: isSendBusy) { await store.discardUnreadableSend(id: send.id) }
+            }
+        }
+        .padding(.horizontal, SpectraLayout.cardPadding)
+        .spectraCardFill()
+    }
+
+    /// The passwords signing takes, typed on the page before Sign: the
     /// confirmation that follows only asks whether to sign.
-    private var passwordCard: some View {
-        SecureField(AppLocalization.string("Wallet Password"), text: $sendWalletPassword)
+    private func passwordCard(_ progress: SendProgress) -> some View {
+        VStack(spacing: SpectraLayout.Space.m) {
+            if store.stagedSendRequiresPassword {
+                passwordField(AppLocalization.string("Wallet Password"), text: $sendWalletPassword)
+            }
+            if progress.needsRegistrationPassword, let walletId = progress.artifact.staking?.registrationWalletId {
+                passwordField(
+                    AppLocalization.format(
+                        "staking.registration_password_format", store.wallet(for: walletId)?.name ?? walletId),
+                    text: $sendRegistrationPassword)
+            }
+        }
+        .padding(SpectraLayout.cardPadding).spectraCardFill()
+        .keyboardAnchor()
+    }
+
+    private func passwordField(_ title: String, text: Binding<String>) -> some View {
+        SecureField(title, text: text)
             .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
             .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-            .padding(SpectraLayout.cardPadding).spectraCardFill()
-            .keyboardAnchor()
+    }
+
+    private func forgetPasswords() {
+        sendWalletPassword = ""
+        sendRegistrationPassword = ""
     }
 
     /// The staged send waiting for its signature, if one is.
@@ -189,9 +234,16 @@ struct SendView: View {
         store.sendFlow.session.progress.flatMap { $0.next == .sign ? $0.artifact.id : nil }
     }
 
-    private var hasRequiredPassword: Bool {
-        !store.stagedSendRequiresPassword
-            || !sendWalletPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private var needsRegistrationPassword: Bool {
+        store.sendFlow.session.progress?.needsRegistrationPassword == true
+    }
+
+    private var hasRequiredPasswords: Bool {
+        func isTyped(_ password: String) -> Bool {
+            !password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return (!store.stagedSendRequiresPassword || isTyped(sendWalletPassword))
+            && (!needsRegistrationPassword || isTyped(sendRegistrationPassword))
     }
 
     private var stepTransition: AnyTransition {
@@ -331,7 +383,7 @@ struct SendView: View {
                 case .broadcast: return !store.sendFlow.session.selectedEndpoints.isEmpty
                 case .rebroadcast:
                     return !store.sendFlow.session.selectedEndpoints.isEmpty && progress.canRebroadcast
-                case .sign: return hasRequiredPassword
+                case .sign: return hasRequiredPasswords
                 case .done: return true
                 }
             }
@@ -401,11 +453,13 @@ struct SendView: View {
     }
 }
 
-/// A built or signed send that survived, as the From page offers it back:
-/// what it moves, on which network, to whom, and which stage it is waiting in.
+/// A stored send, as the From page offers it back: what it does, what it
+/// moves, on which network, to whom, and which stage it is waiting in.
 private struct SavedSendRow: View {
-    let artifact: SendArtifact
+    let progress: SendProgress
     let walletName: String?
+
+    private var artifact: SendArtifact { progress.artifact }
 
     private var stageText: String {
         switch artifact.stage {
@@ -420,8 +474,10 @@ private struct SavedSendRow: View {
         HStack(spacing: SpectraLayout.Space.m) {
             CoinBadge(artworkName: badge.artworkName, fallbackText: artifact.symbol, color: badge.color, size: 28, kind: .chain)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(verbatim: AmountPresentation.exactAmount(artifact.amount, symbol: artifact.symbol))
+                Text(progress.kind.title(symbol: artifact.symbol))
                     .font(.subheadline.weight(.semibold))
+                Text(verbatim: AmountPresentation.exactAmount(artifact.amount, symbol: artifact.symbol))
+                    .font(.subheadline)
                     .spectraNumericTextLayout()
                 Text(verbatim: artifact.chainId.displayName)
                     .font(.caption)
@@ -451,5 +507,52 @@ private struct SavedSendRow: View {
         }
         .padding(.vertical, SpectraLayout.Space.m)
         .contentShape(Rectangle())
+    }
+}
+
+/// A stored send this build cannot read: its network where core knows it,
+/// what it still holds, and discarding it once nothing of it can be on the
+/// network.
+private struct UnreadableSendRow: View {
+    let send: UnreadableSend
+    let isBusy: Bool
+    let discard: () async -> Void
+    @State private var isConfirming = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
+            if let chain = send.chainId {
+                Text(verbatim: chain.displayName).font(.subheadline.weight(.semibold))
+            }
+            Label(
+                AppLocalization.string("This transaction cannot be read on this device, so it cannot be signed or sent."),
+                systemImage: "exclamationmark.triangle"
+            )
+            .font(.caption)
+            .foregroundStyle(.spectraWarning)
+            if send.holdsReservations {
+                Text(AppLocalization.string("It holds funds or a nonce until it is discarded."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if send.canDiscard {
+                // Whether it was signed cannot be read, so the question says
+                // what discarding a signed one does.
+                Button(AppLocalization.string("Discard"), role: .destructive) { isConfirming = true }
+                    .buttonStyle(.borderless)
+                    .font(.subheadline.weight(.semibold))
+                    .disabled(isBusy)
+                    .discardTransactionDialog(
+                        isPresented: $isConfirming,
+                        message: AppLocalization.string(
+                            "This deletes the transaction and frees the coins or nonce it reserves. A copy of the signed transaction kept elsewhere stays valid and can still be sent."),
+                        discard: discard)
+            } else {
+                Text(AppLocalization.string("It may be on the network, so it cannot be discarded yet."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, SpectraLayout.Space.m)
     }
 }

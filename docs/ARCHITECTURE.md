@@ -49,6 +49,9 @@ start signing after native authentication, and a progress read cannot replace
 a newer one — one that a sign or broadcast overtook carries an older artifact
 revision.
 
+The composer's first page offers core's stored sends to resume, and those core
+cannot read to discard. Send opens on them alone where no wallet can send.
+
 A closed composer rejects stale form updates but still returns a successful
 broadcast to application handling, and post-send work resolves the completed
 transaction by its ID, not by the current composer. A Live Activity reads its

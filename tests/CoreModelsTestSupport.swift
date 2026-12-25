@@ -94,7 +94,7 @@ extension SendProgress {
     static func staged(
         _ artifact: SendArtifact, transaction: TransactionRecord? = nil, status: SendStatus? = nil,
         next: SendNextStep? = nil, canRebroadcast: Bool = false, canRepair: Bool = false,
-        canRecheck: Bool = false, canDiscard: Bool? = nil
+        canRecheck: Bool = false, canDiscard: Bool? = nil, needsRegistrationPassword: Bool = false
     ) -> SendProgress {
         let reached: SendNextStep =
             artifact.stage == .prepared ? .sign
@@ -108,8 +108,9 @@ extension SendProgress {
             : artifact.attempts.isEmpty ? .signed
             : artifact.attempts.contains { $0.outcome == .accepted } ? .awaitingConfirmation : .uncertain
         return SendProgress(
-            artifact: artifact, transaction: transaction, status: status ?? stands,
+            artifact: artifact, kind: transaction?.kind ?? .send, transaction: transaction, status: status ?? stands,
             next: next ?? reached, canRebroadcast: canRebroadcast, canRepair: canRepair,
-            canRecheck: canRecheck, canDiscard: canDiscard ?? (artifact.attempts.isEmpty && transaction == nil))
+            canRecheck: canRecheck, canDiscard: canDiscard ?? (artifact.attempts.isEmpty && transaction == nil),
+            needsRegistrationPassword: needsRegistrationPassword)
     }
 }

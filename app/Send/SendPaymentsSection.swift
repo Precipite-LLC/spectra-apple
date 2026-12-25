@@ -16,11 +16,32 @@ struct SendPaymentsSection: View {
             LabeledContent(AppLocalization.string("Amount"),
                            value: AmountPresentation.exactAmount(artifact.amount, symbol: artifact.symbol))
             if let memo = artifact.memo { PaymentMemoRow(memo: memo) }
+            if let asset = artifact.returnedAsset { ReturnedAssetRow(asset: asset) }
         }
         if !artifact.additionalPayments.isEmpty {
             Section(AppLocalization.string("Further Recipients")) {
                 FurtherRecipientRows(payments: artifact.additionalPayments, chain: artifact.chainId, symbol: artifact.symbol)
             }
+        }
+    }
+}
+
+extension SendArtifact {
+    /// The inscription or rune a cancel of its send returns to the wallet.
+    var returnedAsset: String? {
+        guard case .replaceTransaction(_, _, let asset)? = operation else { return nil }
+        return asset
+    }
+}
+
+/// The inscription or rune a cancel returns, by its id.
+struct ReturnedAssetRow: View {
+    let asset: String
+
+    var body: some View {
+        LabeledContent(AppLocalization.string("Returns")) {
+            Text(verbatim: breakableAnywhere(asset)).font(.caption.monospaced())
+                .accessibilityLabel(Text(verbatim: asset))
         }
     }
 }

@@ -58,7 +58,8 @@ struct StakingRenderTests: IsolatedAppStateSuite {
             artifact.review.networkFee = NetworkFee(amount: "0.00000282", bound: .exact, value: nil)
             artifact.review.staking?.refundableDeposit = nil
             artifact.review.staking?.bitcoinStake = BitcoinStakeTerms(
-                stakingBlocks: 64000, unbondingBlocks: 301, unbondingFee: "0.000096", slashingRate: "0.001",
+                stakingBlocks: 64000, unbondingBlocks: 301, unbondingFee: "0.000096", covenantQuorum: 6,
+                covenantMembers: 9, slashingRate: "0.001", slashedAmount: "0.000005", slashingFee: "0.0000048",
                 registrationAddress: "bbn1xtt4fmd7jpacmj3rsrtw7jxzt9ywk9ufvz0w8j", registrationFee: "0.0098")
         }
         var progress = StakingTestSupport.progress(artifact)

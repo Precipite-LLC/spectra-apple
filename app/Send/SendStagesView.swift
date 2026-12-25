@@ -33,12 +33,17 @@ struct SendStagesView: View {
                     FurtherRecipientRows(
                         payments: artifact.additionalPayments, chain: artifact.chainId, symbol: artifact.symbol)
                 }
+                if let asset = artifact.returnedAsset {
+                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    ReturnedAssetRow(asset: asset)
+                }
                 // What the quote the send was built from estimated, as the
                 // review put it. A receipt states the fee paid instead.
                 if !hasFinalHistoryStatus, let fee = artifact.review.networkFee {
                     Divider().opacity(SpectraLayout.dividerOpacity)
                     SendCostRows(
                         fee: store.amounts.reviewedNetworkFee(fee, chain: artifact.chainId),
+                        ceiling: fee.ceiling.map { store.amounts.formattedNetworkFee($0, chain: artifact.chainId) },
                         total: artifact.review.total.map {
                             "≈ " + store.amounts.formattedAssetAmount(
                                 $0, symbol: artifact.symbol, deploymentId: artifact.chainId.entry?.nativeDeploymentId)
