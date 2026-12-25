@@ -109,8 +109,12 @@ extension ReviewWarning {
                     AmountPresentation.localizedDecimal(burn), chain.coinSymbol)
         case .replayable(let networks):
             AppLocalization.format(
-                "Every coin this send spends is from before the split from %@. Anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
+                "Every coin this send spends may be from before the split from %@. If so, anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
                 networks.map(\.displayName).formatted(.list(type: .and).locale(AppLocalization.locale)))
+        case .cancelledMayLand(let blocks):
+            AppLocalization.format(
+                "The send this cancels can still be mined in its place until this one is %@ blocks deep. Paying the same again before then can pay twice.",
+                blocks.formatted(.number.locale(AppLocalization.locale)))
         case .highFee(let fee, let amount, let sentSymbol, let feeValue, let amountValue, let currency):
             highFeeMessage(
                 fee: fee, chain: chain, amount: amount, symbol: sentSymbol, feeValue: feeValue,

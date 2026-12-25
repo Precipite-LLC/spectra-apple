@@ -1,6 +1,26 @@
 import Foundation
 import SpectraCore
 
+/// Whom a scan would ask, named before it runs: how many addresses it would
+/// send, and the endpoints it may send them to.
+struct FundsScanDestinations: Equatable {
+    let addressCount: Int
+    let endpoints: [FundsScanEndpoint]
+
+    /// The endpoints by network, in the order core names the networks.
+    var byChain: [(chain: Chain, endpoints: [String])] {
+        var chains: [(chain: Chain, endpoints: [String])] = []
+        for endpoint in endpoints {
+            if chains.last?.chain == endpoint.chainId {
+                chains[chains.count - 1].endpoints.append(endpoint.endpoint)
+            } else {
+                chains.append((endpoint.chainId, [endpoint.endpoint]))
+            }
+        }
+        return chains
+    }
+}
+
 /// One run of core's funds scan: Funds Finder's, across every network a
 /// phrase restores on, or a network page's used-account list, on one. What
 /// it read is this run's: starting again or cancelling drops it, and the
@@ -38,6 +58,14 @@ final class FundsScanRun {
     /// synchronous work in core, so it runs off the main actor.
     static func begin(_ request: FundsFinderRequest, chain: Chain?, service: WalletService) async throws -> FundsScan {
         try await Task.detached { try service.beginFundsScan(request: request, chainId: chain) }.value
+    }
+
+    /// Whom a scan of `request` would ask. Contacts nothing.
+    static func destinations(
+        of request: FundsFinderRequest, chain: Chain?, service: WalletService
+    ) async throws -> FundsScanDestinations {
+        let begun = try await begin(request, chain: chain, service: service)
+        return FundsScanDestinations(addressCount: begun.candidates().count, endpoints: await begun.endpoints())
     }
 
     /// Scans `request` from the start, in place of what an earlier run read.

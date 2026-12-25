@@ -26,8 +26,16 @@ struct FundsFinderView: View {
     @State private var hasStarted: Bool = false
     @State private var run = FundsScanRun()
     @State private var isImportingAll = false
+    /// Where the scan would send its addresses, named before it can start;
+    /// `nil` until a valid phrase is in and core has derived them.
+    @State private var destinations: FundsScanDestinations?
+    /// Why the addresses could not be derived.
+    @State private var preparationError: String?
 
-    private var canStart: Bool { seedEntry.verdict.isValid && !run.isRunning }
+    private var canStart: Bool { seedEntry.verdict.isValid && destinations != nil && !run.isRunning }
+    private var request: FundsFinderRequest {
+        FundsFinderRequest(seedPhrase: seedEntry.phrase, passphrase: passphrase.isEmpty ? nil : passphrase)
+    }
     private var hits: [FundsFinderHit] { run.used.map(FundsFinderHit.init) }
 
     var body: some View {
@@ -107,6 +115,24 @@ struct FundsFinderView: View {
             disclaimerCard
             startButton
         }
+        // Every phrase is scanned on the same networks, at as many addresses.
+        .task(id: seedEntry.verdict.isValid) { await nameDestinations() }
+    }
+
+    /// Derives the addresses of a valid phrase and names whom the scan would
+    /// ask; nothing is sent.
+    private func nameDestinations() async {
+        destinations = nil
+        preparationError = nil
+        guard seedEntry.verdict.isValid else { return }
+        do {
+            let named = try await FundsScanRun.destinations(of: request, chain: nil, service: store.bridge.ready())
+            guard !Task.isCancelled else { return }
+            destinations = named
+        } catch {
+            guard !Task.isCancelled else { return }
+            preparationError = userErrorMessage(error)
+        }
     }
 
     private var headerCard: some View {
@@ -181,27 +207,65 @@ struct FundsFinderView: View {
     }
 
     private var disclaimerCard: some View {
-        HStack(alignment: .top, spacing: SpectraLayout.Space.s) {
-            Image(systemName: "lock.shield.fill")
-                .foregroundStyle(.green)
-                .font(.subheadline)
-            Text(AppLocalization.string("fundsFinder.privacy"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            HStack(alignment: .top, spacing: SpectraLayout.Space.s) {
+                Image(systemName: "lock.shield.fill")
+                    .foregroundStyle(.green)
+                    .font(.subheadline)
+                Text(AppLocalization.string("fundsFinder.privacy"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+            }
+            if let destinations {
+                Divider().opacity(SpectraLayout.dividerOpacity)
+                destinationsDisclosure(destinations)
+            } else if let preparationError {
+                Text(preparationError).font(.caption).foregroundStyle(.red)
+            }
         }
         .padding(SpectraLayout.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .spectraCardFill()
     }
 
+    /// Folded by default: a scan of every network may ask hundreds of endpoints.
+    private func destinationsDisclosure(_ destinations: FundsScanDestinations) -> some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                // Over the list, which is too long to read to its end.
+                Text(AppLocalization.string("Nothing is sent until you scan."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.format(
+                    "Spectra will send %lld addresses to:", count: destinations.addressCount, destinations.addressCount))
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(destinations.byChain, id: \.chain) { network in
+                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                        Text(network.chain.displayName).font(.caption.weight(.semibold))
+                        ForEach(network.endpoints, id: \.self) { endpoint in
+                            Text(endpoint).font(.caption.monospaced()).foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, SpectraLayout.Space.xs)
+        } label: {
+            HStack {
+                Text(AppLocalization.string("Endpoints")).font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(destinations.endpoints.count.formatted()).font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .disclosureGroupStyle(.spectra)
+    }
+
     private var startButton: some View {
         Button {
             guard canStart else { return }
             hasStarted = true
-            run.start(
-                FundsFinderRequest(seedPhrase: seedEntry.phrase, passphrase: passphrase.isEmpty ? nil : passphrase),
-                chain: nil, bridge: store.bridge)
+            run.start(request, chain: nil, bridge: store.bridge)
         } label: {
             Label(AppLocalization.string("Start Scan"), systemImage: "magnifyingglass")
                 .font(.headline)

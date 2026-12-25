@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 302: Name the servers a funds scan may contact; list approvals of single NFTs
+
+- **Funds Finder names the servers a scan may contact before it starts**
+  (`FundsFinderView.swift`; before: the page said only that addresses go to
+  the configured endpoints)
+  - Once the phrase is valid, a folded "Endpoints" row gives their count, and
+    opened, each network's endpoints and how many addresses a scan sends.
+  - Start Scan waits until they are named.
+  - The accounts scan of one network reads the same model, `FundsScanDestinations`
+    (`FundsScanRun.swift`).
+- **Approvals lists an approval of a single NFT** (`WalletApprovalsView.swift`;
+  before: core left it out): its row shows `NFT` and the token id, cut in the
+  middle, and revoking it says that the spender can no longer move that NFT.
+- **A Monero cancel's review says that the send it cancels can still be mined**
+  (`DisplayFormatting.swift`), and until how many blocks deep the cancel is.
+- **The warning of a send that is valid on another network says that its coins
+  may be from before the split** (`DisplayFormatting.swift`; before: that every
+  one is).
+- **The proxy address field and the note under it name Orbot's port, 9050**
+  (`TorSettingsView.swift`; before: 9150).
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  eight sentences added, two reworded.
+
+- Total: 6 .swift files changed, +136 −36 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing: 144 in `make test-ios`, and 139 in
+  `make test-mac`.
+
 ## Beta 301: Show a wallet's passphrase; keep shielded databases out of device backups
 
 - **A wallet with a passphrase or a custom HMAC key says so where its phrase is

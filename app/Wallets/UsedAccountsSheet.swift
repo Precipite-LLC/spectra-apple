@@ -13,8 +13,7 @@ struct UsedAccountsSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// Where the scan would send its addresses, named before it runs; `nil`
     /// until core has derived them.
-    @State private var endpoints: [FundsScanEndpoint]?
-    @State private var candidateCount = 0
+    @State private var destinations: FundsScanDestinations?
     /// Why the candidates could not be derived.
     @State private var preparationError: String?
     @State private var run = FundsScanRun()
@@ -25,8 +24,8 @@ struct UsedAccountsSheet: View {
                 if let error = preparationError ?? run.error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
-                if let endpoints {
-                    endpointsSection(endpoints)
+                if let destinations {
+                    endpointsSection(destinations)
                 }
                 if !run.reads.isEmpty {
                     Section(AppLocalization.string("Accounts")) {
@@ -50,12 +49,12 @@ struct UsedAccountsSheet: View {
         }
     }
 
-    private func endpointsSection(_ endpoints: [FundsScanEndpoint]) -> some View {
+    private func endpointsSection(_ destinations: FundsScanDestinations) -> some View {
         Section {
-            ForEach(endpoints, id: \.endpoint) { endpoint in
+            ForEach(destinations.endpoints, id: \.endpoint) { endpoint in
                 Text(endpoint.endpoint).font(.caption.monospaced()).textSelection(.enabled)
             }
-            if endpoints.isEmpty {
+            if destinations.endpoints.isEmpty {
                 Text(AppLocalization.string("No endpoint is configured for this network.")).font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -68,9 +67,9 @@ struct UsedAccountsSheet: View {
                 } else {
                     Text(AppLocalization.string("Scan Accounts"))
                 }
-            }.disabled(run.isRunning || endpoints.isEmpty)
+            }.disabled(run.isRunning || destinations.endpoints.isEmpty)
         } header: {
-            Text(AppLocalization.format("Spectra will send %lld addresses to:", count: candidateCount, candidateCount))
+            Text(AppLocalization.format("Spectra will send %lld addresses to:", count: destinations.addressCount, destinations.addressCount))
         } footer: {
             Text(AppLocalization.string("Nothing is sent until you scan."))
         }
@@ -115,11 +114,10 @@ struct UsedAccountsSheet: View {
 
     /// Derive the candidates and name the endpoints; nothing is sent.
     private func prepare() async {
-        guard endpoints == nil, let chain = draft.chain else { return }
+        guard destinations == nil, let chain = draft.chain else { return }
         do {
-            let begun = try await FundsScanRun.begin(request, chain: chain, service: store.bridge.ready())
-            candidateCount = begun.candidates().count
-            endpoints = await begun.endpoints()
+            destinations = try await FundsScanRun.destinations(
+                of: request, chain: chain, service: store.bridge.ready())
         } catch {
             preparationError = userErrorMessage(error)
         }

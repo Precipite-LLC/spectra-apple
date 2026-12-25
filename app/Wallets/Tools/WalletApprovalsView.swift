@@ -2,10 +2,10 @@ import SpectraCore
 import SwiftUI
 
 /// The approvals an EVM wallet has granted — a token's allowances, its own and
-/// those kept in Permit2, and an NFT collection's operators — as core reads
-/// them from its indexer and confirms live, and revoking one: core builds the
-/// revocation as a send, and this page signs and broadcasts it through the
-/// same stages.
+/// those kept in Permit2, an approval of a single NFT, and an NFT collection's
+/// operators — as core reads them from its indexer and confirms live, and
+/// revoking one: core builds the revocation as a send, and this page signs and
+/// broadcasts it through the same stages.
 struct WalletApprovalsView: View {
     let store: AppState
     let wallet: WalletState
@@ -52,6 +52,7 @@ struct WalletApprovalsView: View {
                 Text(approval.amountText)
                     .font(.subheadline).monospacedDigit()
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(1).truncationMode(.middle)
                     .foregroundStyle(approval.unlimited ? Color.spectraWarning : Color.primary)
             }
             if approval.kind == .permit2 {
@@ -96,10 +97,13 @@ extension TokenApproval: @retroactive Identifiable {
 
 @MainActor
 private extension TokenApproval {
-    /// How much it lets the spender move.
+    /// What it lets the spender move.
     var amountText: String {
-        if kind == .operator { return AppLocalization.string("Every NFT of the collection") }
-        return unlimited ? AppLocalization.string("Unlimited") : allowance ?? "—"
+        switch kind {
+        case .operator: AppLocalization.string("Every NFT of the collection")
+        case .nft(let tokenId): AppLocalization.format("NFT %@", tokenId)
+        case .allowance, .permit2: unlimited ? AppLocalization.string("Unlimited") : allowance ?? "—"
+        }
     }
 }
 
@@ -111,6 +115,8 @@ private extension ApprovalKind {
             AppLocalization.string("This sets the allowance to zero. The spender can no longer move this token from the wallet.")
         case .permit2:
             AppLocalization.string("This ends the approval. The spender can no longer move this token through Permit2.")
+        case .nft:
+            AppLocalization.string("This ends the approval. The spender can no longer move this NFT from the wallet.")
         case .operator:
             AppLocalization.string("This ends the approval. The operator can no longer move this collection's NFTs from the wallet.")
         }
@@ -120,7 +126,7 @@ private extension ApprovalKind {
     var submittedText: String {
         switch self {
         case .allowance: AppLocalization.string("Submitted. The allowance is zero once it confirms.")
-        case .permit2, .operator: AppLocalization.string("Submitted. The approval ends once it confirms.")
+        case .permit2, .nft, .operator: AppLocalization.string("Submitted. The approval ends once it confirms.")
         }
     }
 }

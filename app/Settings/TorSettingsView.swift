@@ -108,7 +108,7 @@ struct TorSettingsView: View {
             if store.appSettings.torUseCustomProxy {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                     Text(AppLocalization.string("SOCKS5 Address")).font(.footnote).foregroundStyle(.secondary)
-                    TextField("socks5://127.0.0.1:9150", text: $editingProxyAddress)
+                    TextField("socks5://127.0.0.1:9050", text: $editingProxyAddress)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -125,7 +125,7 @@ struct TorSettingsView: View {
         } footer: {
             Text(
                 store.appSettings.torUseCustomProxy
-                    ? AppLocalization.string("Points all traffic at your own SOCKS5 proxy (e.g. Orbot on port 9150). Arti is not started.")
+                    ? AppLocalization.string("Points all traffic at your own SOCKS5 proxy (e.g. Orbot on port 9050). Arti is not started.")
                     : AppLocalization.string("Uses the built-in Arti Tor client. No external app required.")
             )
         }
