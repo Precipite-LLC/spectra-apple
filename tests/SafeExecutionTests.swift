@@ -24,7 +24,7 @@ struct SafeExecutionTests: IsolatedAppStateSuite {
                 asset: nil, memo: nil, symbol: "ETH", decimals: 18, amount: "0.000000000000000001",
                 isAllowance: false, unlimited: false, expiresAt: nil, warnings: [])],
             fee: "0", warnings: [], deposit: nil, attached: nil, sequence: "0", expiresAt: nil, expiresAtHeight: nil,
-            complete: true, data: "{}", submittedTxid: nil)
+            complete: true, cancellerWalletId: nil, data: "{}", submittedTxid: nil)
         var built: [[String]] = []
         let view = NavigationStack {
             SafeExecutionView(store: makeState(), safe: safe, session: session, executor: executor) {

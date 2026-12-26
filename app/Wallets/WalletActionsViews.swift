@@ -14,6 +14,7 @@ extension WalletAction {
         case .openInExplorer: AppLocalization.string("Explorer")
         case .addKeys: AppLocalization.string("Add Keys")
         case .stake: AppLocalization.string("Staking")
+        case .stakingRewards: AppLocalization.string("Staking Rewards")
         case .scanBlocks: AppLocalization.string("Sync Local Wallet")
         case .importKeyImages: AppLocalization.string("Import Key Images")
         case .proofs: AppLocalization.string("Proofs")
@@ -51,6 +52,7 @@ extension WalletAction {
         case .openInExplorer: "safari"
         case .addKeys: "key"
         case .stake: "link.circle"
+        case .stakingRewards: "gift"
         case .scanBlocks: "square.stack.3d.down.right"
         case .importKeyImages: "square.and.arrow.down"
         case .proofs: "checkmark.seal.text.page"

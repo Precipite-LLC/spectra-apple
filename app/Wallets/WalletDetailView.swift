@@ -210,7 +210,7 @@ struct WalletDetailView: View {
             }
         case .addToNetwork, .rename, .revealPhrase, .revealPassphrase, .exportKeys, .delete:
             isShowingManagePage = true
-        case .history, .multisig, .addKeys, .stake, .scanBlocks, .importKeyImages, .proofs, .coins, .heldTokens,
+        case .history, .multisig, .addKeys, .stake, .stakingRewards, .scanBlocks, .importKeyImages, .proofs, .coins, .heldTokens,
              .tokenApprovals, .nfts,
              .dapps, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
              .tokenAccounts, .trustLines, .signMessage, .verifyMessage:
@@ -230,6 +230,8 @@ struct WalletDetailView: View {
                 upgrading: (displayedWallet, actions?.actions.first { $0.action == .addKeys }?.note ?? ""))
         case .stake:
             WalletStakingView(store: store, wallet: displayedWallet)
+        case .stakingRewards:
+            WalletStakingRewardsView(store: store, wallet: displayedWallet)
         case .scanBlocks:
             WalletBlockScanView(store: store, wallet: displayedWallet)
         case .importKeyImages:

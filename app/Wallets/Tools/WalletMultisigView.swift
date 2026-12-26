@@ -264,9 +264,13 @@ private extension MultisigSession {
 /// in either, wherever the session is reviewed.
 private struct MultisigPaysSection: View {
     let session: MultisigSession
+    var title = AppLocalization.string("Pays")
+    /// Whether it says what the session's own transaction, or its next
+    /// approval, costs: not beside another transaction's fee.
+    var showsCosts = true
 
     var body: some View {
-        Section(AppLocalization.string("Pays")) {
+        Section(title) {
             ForEach(Array(session.outputs.enumerated()), id: \.offset) { _, output in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     LabeledContent(session.amount(output)) {
@@ -299,19 +303,21 @@ private struct MultisigPaysSection: View {
                     }
                 }
             }
-            if session.fee != "0" {
-                LabeledContent(AppLocalization.string("Network Fee"), value: session.amount(session.fee))
-            }
-            if let attached = session.attached {
-                Text(AppLocalization.format(
-                    "Attached by the signer: %@, with the network fee on top", session.amount(attached)))
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            ForEach(session.reviewWarningMessages, id: \.self) { warning in
-                Label(warning, systemImage: "exclamationmark.triangle").font(.callout)
-            }
-            if let deposit = session.deposit {
-                LabeledContent(AppLocalization.string("Reserved Deposit"), value: session.amount(deposit))
+            if showsCosts {
+                if session.fee != "0" {
+                    LabeledContent(AppLocalization.string("Network Fee"), value: session.amount(session.fee))
+                }
+                if let attached = session.attached {
+                    Text(AppLocalization.format(
+                        "Attached by the signer: %@, with the network fee on top", session.amount(attached)))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                ForEach(session.reviewWarningMessages, id: \.self) { warning in
+                    Label(warning, systemImage: "exclamationmark.triangle").font(.callout)
+                }
+                if let deposit = session.deposit {
+                    LabeledContent(AppLocalization.string("Reserved Deposit"), value: session.amount(deposit))
+                }
             }
         }
     }
@@ -348,6 +354,38 @@ struct SafeExecutionView: View {
     }
 }
 
+/// The signatory whose approval came first ends a Substrate multisig's
+/// transfer: a transaction of its own, built, reviewed, signed and broadcast
+/// like any other tool's, which returns the deposit that approval reserved.
+struct MultisigCancellationView: View {
+    let store: AppState
+    let session: MultisigSession
+    /// The wallet that cancels it and pays the fee.
+    let canceller: WalletState
+    let build: @MainActor (_ sessionId: String) async throws -> SendArtifact
+
+    var body: some View {
+        WalletOperationSheet(
+            store: store, wallet: canceller, title: AppLocalization.string("Cancel Transfer"),
+            authenticationReason: AppLocalization.format("Authenticate to sign from %@", canceller.name),
+            submittedText: AppLocalization.string("Submitted. The transfer is cancelled once this confirms."),
+            build: { try await build(session.id) }
+        ) { artifact in
+            Section {
+                if case let .cancelMultisig(_, _, _, _, deposit)? = artifact?.operation {
+                    LabeledContent(AppLocalization.string("Deposit Returned"), value: store.amounts.formattedNativeAmount(deposit, chain: session.chain))
+                }
+            } footer: {
+                Text(AppLocalization.format(
+                    "This ends the transfer shown here, whose approvals so far count for nothing. %@ gave the first of them, so it signs this, pays its network fee and gets the deposit back.",
+                    canceller.name))
+            }
+            MultisigPaysSection(
+                session: session, title: AppLocalization.string("Transfer to Cancel"), showsCosts: false)
+        }
+    }
+}
+
 /// One session: what it spends and pays, who has signed, and what can be
 /// done with it now, as last read; pulling the page, or an action on it,
 /// reads it again.
@@ -365,6 +403,13 @@ private struct MultisigSessionView: View {
     @State private var isConfirmingDiscard = false
     /// The owner whose execution of a Safe's session is on screen.
     @State private var executing: WalletState?
+    /// The signatory whose cancellation of the session is on screen.
+    @State private var cancelling: WalletState?
+
+    /// The wallet here whose signatory can cancel the session's transfer.
+    private var canceller: WalletState? {
+        session.cancellerWalletId.flatMap { id in store.wallets.first { $0.id == id } }
+    }
 
     private var signers: [WalletState] {
         account.signerWalletIds.compactMap { id in store.wallets.first { $0.id == id } }
@@ -393,6 +438,13 @@ private struct MultisigSessionView: View {
             NavigationStack {
                 SafeExecutionView(store: store, safe: account.address, session: session, executor: executor) {
                     try await store.bridge.ready().buildSafeExecution(sessionId: $0, executorWalletId: $1)
+                }
+            }
+        }
+        .pageSheet(item: $cancelling, onDismiss: { Task { await pull() } }) { canceller in
+            NavigationStack {
+                MultisigCancellationView(store: store, session: session, canceller: canceller) {
+                    try await store.bridge.ready().buildMultisigCancellation(sessionId: $0)
                 }
             }
         }
@@ -479,6 +531,12 @@ private struct MultisigSessionView: View {
             }
             ShareLink(item: session.data) {
                 Label(AppLocalization.string("Share Transaction"), systemImage: "square.and.arrow.up")
+            }
+            if let canceller {
+                Button(AppLocalization.format("Cancel Transfer as %@", canceller.name), role: .destructive) {
+                    cancelling = canceller
+                }
+                .disabled(isWorking)
             }
             // One whose transaction failed keeps its id beside the notice of it.
             if session.submittedTxid == nil || session.notice != nil {

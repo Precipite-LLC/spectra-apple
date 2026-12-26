@@ -1,5 +1,26 @@
 # Changelog
 
+## Beta 303: Cancel Substrate multisig transfers; claim Babylon staking rewards
+
+- **A Substrate multisig's session offers to cancel its transfer**
+  (`WalletMultisigView.swift`): `Cancel Transfer as …` where a wallet here gave the
+  first approval. Its sheet shows what the transfer pays, the deposit returned
+  and the fee.
+- **A Babylon Genesis wallet's page has Staking Rewards**
+  (`WalletStakingRewardsView.swift`): what its Bitcoin stakes have earned, and Claim
+  Rewards. Where the account's rewards go to another address, it says so and
+  offers no claim.
+- **The string tables are synced from spectra-core** (`resources/strings/`): 25
+  sentences added, four removed.
+
+- Tests: 1 new
+  - Substrate cancellations 1: a sheet that opens without building the
+    cancellation of its session.
+- Total: 6 .swift files changed (2 new), +223 −16 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing: 144 → 145 in `make test-ios`, and
+  139 → 140 in `make test-mac`.
+
 ## Beta 302: Name the servers a funds scan may contact; list approvals of single NFTs
 
 - **Funds Finder names the servers a scan may contact before it starts**
