@@ -70,7 +70,7 @@ failure keeps the activity for the next try, a missing record ends it.
 
 A wallet's dApp browser holds a `WKWebView` and forwards; core decides.
 `DappBrowserSession` injects core's provider for the wallet's network
-(`dappProviderScript(chain:)`: CIP-30's on Cardano, Sats Connect's and
+(`dappProviderScript(chain:)`: CIP-30's and CIP-95's on Cardano, Sats Connect's and
 Babylon's on Bitcoin, none for a network that connects to no dApps) at
 document start into each page's main frame, and its `spectraDapp` handler,
 in the page's content world, hands each call to `DappBrowserState` unread

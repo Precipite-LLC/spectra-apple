@@ -76,11 +76,12 @@ final class DappBrowserState {
     }
 
     /// Answer `pending` with what the user approved: core reviews the request
-    /// again and signs, or connects the page. Throws core's refusal, and the
-    /// request stays to be declined.
-    func approve(_ pending: DappPendingApproval, password: String?) async throws {
+    /// again and signs, or connects the page. `digest` is the approval's own,
+    /// or that of the Babylon Genesis wallet the user picked. Throws core's
+    /// refusal, and the request stays to be declined.
+    func approve(_ pending: DappPendingApproval, digest: String, password: String?) async throws {
         let answer = try await bridge.ready().approveDappRequest(
-            walletId: walletId, origin: pending.origin, request: pending.request, digest: pending.approval.digest,
+            walletId: walletId, origin: pending.origin, request: pending.request, digest: digest,
             password: password)
         settle(pending, answer: answer)
     }

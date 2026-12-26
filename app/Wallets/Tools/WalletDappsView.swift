@@ -13,6 +13,9 @@ struct WalletDappsView: View {
     @State private var connections: [DappConnection]?
     @State private var error: String?
     @State private var browsing: DappBrowserSession?
+    /// The wallet's DRep key; core refuses a wallet that holds none, as any
+    /// but a Cardano phrase wallet does.
+    @State private var drep: CardanoDrepKey?
 
     var body: some View {
         Form {
@@ -41,7 +44,17 @@ struct WalletDappsView: View {
                             Button {
                                 if let url = URL(string: connection.origin) { open(url) }
                             } label: {
-                                Text(verbatim: connection.origin).lineLimit(1).truncationMode(.middle)
+                                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                                    Text(verbatim: connection.origin).lineLimit(1).truncationMode(.middle)
+                                    if connection.extensions.contains(95) {
+                                        Text(AppLocalization.string("Governance (CIP-95)"))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if let genesis = connection.genesisWallet {
+                                        Text(AppLocalization.format("Babylon Genesis wallet: %@", genesis))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
                             }
                             Spacer()
                             Button(AppLocalization.string("Disconnect"), role: .destructive) {
@@ -54,6 +67,22 @@ struct WalletDappsView: View {
                 }
                 if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                }
+            }
+            if let drep {
+                Section {
+                    CopyButton(value: drep.drepId, padded: false) {
+                        Text(verbatim: breakableAnywhere(drep.drepId)).font(.footnote.monospaced())
+                            .foregroundStyle(Color.primary)
+                    }
+                    LabeledContent(AppLocalization.string("Older Form")) {
+                        Text(verbatim: drep.cip105Id).font(.caption.monospaced()).lineLimit(1)
+                            .truncationMode(.middle).textSelection(.enabled)
+                    }
+                } header: {
+                    Text(AppLocalization.string("Your DRep ID"))
+                } footer: {
+                    Text(AppLocalization.string("Others delegate their votes to this ID once you register it as a DRep on a governance site."))
                 }
             }
         }
@@ -96,6 +125,9 @@ struct WalletDappsView: View {
     }
 
     private func load() async {
+        if drep == nil {
+            drep = try? await store.bridge.ready().cardanoDrepKey(walletId: wallet.id)
+        }
         do {
             connections = try await store.bridge.ready().dappConnections(walletId: wallet.id)
             error = nil

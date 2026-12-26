@@ -115,6 +115,9 @@ extension ReviewWarning {
             AppLocalization.format(
                 "The send this cancels can still be mined in its place until this one is %@ blocks deep. Paying the same again before then can pay twice.",
                 blocks.formatted(.number.locale(AppLocalization.locale)))
+        case .noOwnerHere:
+            AppLocalization.string(
+                "None of the owners is a wallet on this device that can sign. Check each address: a Safe whose owners cannot sign locks what it holds for good.")
         case .highFee(let fee, let amount, let sentSymbol, let feeValue, let amountValue, let currency):
             highFeeMessage(
                 fee: fee, chain: chain, amount: amount, symbol: sentSymbol, feeValue: feeValue,

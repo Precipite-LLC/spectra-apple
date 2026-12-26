@@ -1,5 +1,58 @@
 # Changelog
 
+## Beta 305: Change multisig signers, deploy Safes and send BRC-20 tokens; review listings, stakes and votes
+
+- **A multisig account's page changes its signers** (`MultisigSignersView.swift`,
+  new; `WalletMultisigView.swift`)
+  - Change Signers opens the whole set to be edited: who signs, the weights where
+    the network has them, and the thresholds.
+  - The session shows each signer as staying, removed or added, each threshold
+    before and after, and core's warnings.
+  - Sign, Submit and Execute wait for a switch that says every address was
+    checked.
+- **A multisig session pays a token** (`WalletMultisigView.swift`; before: the
+  network's coin alone): the form picks one of the account's holdings where core
+  says its sessions pay tokens.
+- **A wallet's page has New Safe** (`WalletDeploySafeView.swift`, new): the owners
+  and the threshold, then the address they give the Safe, signed and broadcast as
+  any transaction. The review says so where none of the owners can sign on this
+  device, and the Safe is among the wallets, watched, once it is submitted.
+- **A Bitcoin wallet's page has BRC-20 Transfers** (`WalletBrc20View.swift`, new)
+  - Inscribe a Transfer takes a token and an amount, and its review shows the
+    inscribed text, both fees and the bitcoin that stays with it.
+  - The list says where each inscription stands. One that is ready can be sent or
+    cancelled, and one whose second transaction is missing submitted again.
+  - Take Back a First Payment returns what an inscription's first transaction
+    paid, where the second was lost with the data that held it.
+- **The dapp browser asks for what core now signs** (`DappApprovalView.swift`,
+  `DappReviewSections.swift`, new)
+  - A Cardano site that asks for governance (CIP-95) says so when it connects.
+    Votes, proposals and DRep certificates are shown before what a transaction
+    pays.
+  - A marketplace's listing shows what is sold, the price and what the wallet
+    receives.
+  - Babylon's dApp picks a Babylon Genesis wallet, whose password its requests ask
+    for, and shows what each stake transaction locks, pays or burns. A message
+    that proves the Bitcoin key names the Genesis address it stakes for.
+- **A Cardano wallet's Dapps page shows its DRep ID**, and names the sites that
+  may ask for governance (`WalletDappsView.swift`).
+- **A Bitcoin wallet's Dapps page names the Babylon Genesis wallet a site uses**
+  (`WalletDappsView.swift`).
+- **History names the new kinds of transaction** (`CoreModels.swift`): Change
+  Signers, Deploy Safe and Inscribe Transfer.
+- **The string tables are synced from spectra-core** (`resources/strings/`).
+
+- Tests: 8 new
+  - Multisig signers 3: an editor or a review that leaves out a signer, a weight
+    or a threshold.
+  - BRC-20 and new Safes 5: an inscribed transfer offered a step it cannot take,
+    and a fee, an owner or a returned amount the review leaves out.
+- Docs: `IOS-UI.md` (Dapps, Multisig signers), `ARCHITECTURE.md` (dApps).
+- Total: 19 .swift files changed (6 new), +1,702 −98 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing in `make test-ios` 145 → 153 and in
+  `make test-mac` 140 → 148.
+
 ## Beta 304: Pay Solana Pay references; draw the Mac's row buttons without a bezel
 
 - **A scanned Solana Pay code's references go with its payment**

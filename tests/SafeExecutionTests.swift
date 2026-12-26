@@ -23,7 +23,7 @@ struct SafeExecutionTests: IsolatedAppStateSuite {
                 address: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", value: "1", isChange: false, data: nil,
                 asset: nil, memo: nil, symbol: "ETH", decimals: 18, amount: "0.000000000000000001",
                 isAllowance: false, unlimited: false, expiresAt: nil, warnings: [])],
-            fee: "0", warnings: [], deposit: nil, attached: nil, sequence: "0", expiresAt: nil, expiresAtHeight: nil,
+            change: nil, fee: "0", warnings: [], deposit: nil, attached: nil, sequence: "0", expiresAt: nil, expiresAtHeight: nil,
             complete: true, cancellerWalletId: nil, data: "{}", submittedTxid: nil)
         var built: [[String]] = []
         let view = NavigationStack {

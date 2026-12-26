@@ -14,21 +14,51 @@ struct WalletMultisigView: View {
     @State private var error: String?
     @State private var recipient = ""
     @State private var amount = ""
+    /// The contract or id of the token to pay; `nil` for the coin.
+    @State private var asset: String?
     @State private var memoKind: PaymentMemoKind?
     @State private var memo = ""
     @State private var pasted = ""
     @State private var isWorking = false
     @State private var opened: MultisigSession?
+    @State private var editing: EditedSignerSet?
+    /// The change of signers just built, opened once its sheet has closed.
+    @State private var built: MultisigSession?
+
+    /// The tokens the wallet holds, where its sessions can pay them.
+    private var tokens: [AssetHolding] {
+        account?.paysTokens == true ? wallet.holdings.filter { $0.contractAddress != nil } : []
+    }
+
+    private var paidSymbol: String {
+        tokens.first { $0.contractAddress == asset }?.symbol ?? wallet.chainId.coinSymbol
+    }
 
     var body: some View {
         List {
             if let account, let sessions {
                 MultisigPolicySections(store: store, account: account)
+                if !account.signerSets.isEmpty {
+                    Section {
+                        ForEach(Array(account.signerSets.enumerated()), id: \.offset) { index, set in
+                            Button(
+                                set.permission.map { AppLocalization.format("Change Signers: %@", $0) }
+                                    ?? AppLocalization.string("Change Signers")
+                            ) { editing = EditedSignerSet(id: index, set: set) }
+                        }
+                    }
+                }
                 Section {
                     AddressEntryRow(
                         title: AppLocalization.string("Recipient"), text: $recipient, chain: wallet.chainId,
                         contacts: store.addressBook.entries.filter { $0.chainId == wallet.chainId })
-                    TextField(AppLocalization.format("Amount (%@)", wallet.chainId.coinSymbol), text: $amount)
+                    if !tokens.isEmpty {
+                        Picker(AppLocalization.string("Asset"), selection: $asset) {
+                            Text(verbatim: wallet.chainId.coinSymbol).tag(String?.none)
+                            ForEach(tokens) { Text(verbatim: $0.symbol).tag($0.contractAddress) }
+                        }
+                    }
+                    TextField(AppLocalization.format("Amount (%@)", paidSymbol), text: $amount)
                         .keyboardType(.decimalPad)
                     if case let kinds = paymentMemoKinds(chain: wallet.chainId), !kinds.isEmpty {
                         SendPaymentMemoField(kinds: kinds, kind: $memoKind, text: $memo)
@@ -70,6 +100,17 @@ struct WalletMultisigView: View {
         .navigationTitle(WalletAction.multisig.title).inlineNavigationTitle()
         .pageRefreshable { await load() }
         .task { await load() }
+        .pageSheet(item: $editing, onDismiss: { (opened, built) = (built, nil) }) { edited in
+            if let rules = account?.signerRules {
+                NavigationStack {
+                    MultisigSignersView(store: store, wallet: wallet, rules: rules, current: edited.set) { change in
+                        built = try await store.bridge.ready().createMultisigSignerChange(
+                            walletId: wallet.id, change: change)
+                        await load()
+                    }
+                }
+            }
+        }
         .navigationDestination(item: $opened) { session in
             if let account {
                 MultisigSessionView(store: store, account: account, session: session) {
@@ -83,6 +124,7 @@ struct WalletMultisigView: View {
     private func row(_ session: MultisigSession) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
             Text(verbatim: session.transactionId).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+            if session.change != nil { Text(AppLocalization.string("Change Signers")).font(.callout) }
             Text(session.submittedTxid != nil
                  ? AppLocalization.string("Submitted")
                  : AppLocalization.format("%lld of %lld signed", Int64(session.signedWeight), Int64(session.threshold)))
@@ -111,7 +153,7 @@ struct WalletMultisigView: View {
             let session = try await store.bridge.ready().createMultisig(
                 walletId: wallet.id,
                 spend: MultisigSpend(
-                    toAddress: recipient, amount: AmountPresentation.canonicalDecimalInput(amount),
+                    toAddress: recipient, amount: AmountPresentation.canonicalDecimalInput(amount), asset: asset,
                     feeRate: nil, expiresInSecs: nil,
                     memo: memo.isEmpty ? nil : memoKind.map { PaymentMemo(kind: $0, value: memo) }))
             recipient = ""
@@ -349,7 +391,10 @@ struct SafeExecutionView: View {
                 Text(AppLocalization.format(
                     "This executes the Safe's transaction shown here. %@ signs it and pays its network fee.", executor.name))
             }
-            MultisigPaysSection(session: session)
+            if let change = session.change {
+                MultisigChangeSections(store: store, session: session, change: change)
+            }
+            if !session.outputs.isEmpty { MultisigPaysSection(session: session) }
         }
     }
 }
@@ -401,6 +446,9 @@ private struct MultisigSessionView: View {
     @State private var error: String?
     @State private var isWorking = false
     @State private var isConfirmingDiscard = false
+    /// The user has confirmed the new signers, which a change of them asks
+    /// for before anything is signed or submitted.
+    @State private var understood = false
     /// The owner whose execution of a Safe's session is on screen.
     @State private var executing: WalletState?
     /// The signatory whose cancellation of the session is on screen.
@@ -481,7 +529,14 @@ private struct MultisigSessionView: View {
                 }
             }
         }
-        MultisigPaysSection(session: session)
+        if let change = session.change {
+            MultisigChangeSections(store: store, session: session, change: change)
+        }
+        if paysOrCosts {
+            MultisigPaysSection(
+                session: session,
+                title: AppLocalization.string(session.change != nil && session.outputs.isEmpty ? "Costs" : "Pays"))
+        }
         Section {
             ForEach(Array(session.signers.enumerated()), id: \.offset) { _, signer in
                 MultisigSignerRow(store: store, signer: signer)
@@ -491,9 +546,23 @@ private struct MultisigSessionView: View {
         }
     }
 
+    /// Whether the session pays, costs or warns of anything: a Safe's change of
+    /// signers may do none.
+    private var paysOrCosts: Bool {
+        !session.outputs.isEmpty || session.fee != "0" || session.attached != nil
+            || !session.reviewWarningMessages.isEmpty || session.deposit != nil
+    }
+
     @ViewBuilder private var actions: some View {
         if let notice = session.notice {
             Section { Label(notice.localizedText, systemImage: "exclamationmark.triangle").font(.callout) }
+        }
+        if session.change != nil, session.submittedTxid == nil {
+            Section {
+                Toggle(
+                    AppLocalization.string("I checked every signer's address above, and understand that a mistake can lock this account for good."),
+                    isOn: $understood)
+            }
         }
         Section {
             if let txid = session.submittedTxid {
@@ -512,17 +581,18 @@ private struct MultisigSessionView: View {
                         Button(AppLocalization.string(account.submission == .byApproval ? "Approve" : "Sign")) {
                             Task { await sign() }
                         }
-                        .disabled(isWorking)
+                        .disabled(isWorking || !isConfirmed)
                     }
                 }
                 if session.complete {
                     switch account.submission {
                     case .asIs:
-                        Button(AppLocalization.string("Submit")) { Task { await submit() } }.disabled(isWorking)
+                        Button(AppLocalization.string("Submit")) { Task { await submit() } }
+                            .disabled(isWorking || !isConfirmed)
                     case .byExecutor:
                         if let signer {
                             Button(AppLocalization.format("Execute as %@", signer.name)) { executing = signer }
-                                .disabled(isWorking)
+                                .disabled(isWorking || !isConfirmed)
                         }
                     case .byApproval:
                         EmptyView()
@@ -547,6 +617,8 @@ private struct MultisigSessionView: View {
             Text(footer)
         }
     }
+
+    private var isConfirmed: Bool { session.change == nil || understood }
 
     private var footer: String {
         if signers.isEmpty && session.submittedTxid == nil {

@@ -157,6 +157,9 @@ extension TransactionKind {
         case .shield: return AppLocalization.format("Shield %@", symbol)
         case .cancelSend: return AppLocalization.format("Cancel %@ Send", symbol)
         case .speedUp: return AppLocalization.format("Speed Up %@", symbol)
+        case .changeSigners: return AppLocalization.string("Change Signers")
+        case .deploySafe: return AppLocalization.string("Deploy Safe")
+        case .inscribeTransfer: return AppLocalization.format("Inscribe %@ Transfer", symbol)
         }
     }
 }

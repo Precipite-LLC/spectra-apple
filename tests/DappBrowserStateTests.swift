@@ -63,8 +63,8 @@ struct DappBrowserStateTests: IsolatedAppStateSuite {
         let connect = try #require(state.approvals.first)
         #expect(connect.approval.request == .connect && !connect.approval.signs)
 
-        try await state.approve(connect, password: nil)
-        #expect(try result(replies.answers.last) == true)
+        try await state.approve(connect, digest: connect.approval.digest, password: nil)
+        #expect(try (answer(replies.answers.last)["result"] as? [Any])?.isEmpty == true, "it asked for no extension")
         #expect(try await bridge.ready().dappConnections(walletId: wallet.id).map(\.origin) == [site])
         let second = try #require(state.approvals.first)
         state.decline(second)

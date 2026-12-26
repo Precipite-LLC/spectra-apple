@@ -93,15 +93,25 @@ Official references:
   opens in `DappBrowserView` over the whole page (`fullPageCover`): the web
   view, the page's host as the title, Done at `.cancellationAction`, and
   Back, Forward and Reload as icons at `.barTrailing`. What a site asks the
-  wallet to approve — connecting, or signing a transaction, data, a PSBT or
-  a message — is a `.pageSheet` over the browser showing core's review, one
+  wallet to approve — connecting, or signing a transaction, data, a PSBT, a
+  listing or a message — is a `.pageSheet` over the browser showing core's review, one
   request at a time in the order the site asked, with Decline at
   `.cancellationAction` and
-  Connect or Sign at `.confirmationAction`. The connection's question heads
+  Connect or Sign at `.confirmationAction`. A request that another of the
+  user's wallets signs, as Babylon's dApp makes, names that wallet first and
+  asks for its password. What a governance transaction votes for or proposes
+  comes before what it pays. The connection's question heads
   its sheet, since the bar has no room for it beside both buttons on a
   phone. Dismissing a sheet declines, and so does closing the browser for
   what still waits. While Tor is on, a site does not open: the page says
   why under the address field, and Tor turning on closes an open browser.
+- **Multisig signers:** a change of an account's signers is edited as the
+  whole set it is to have, in `MultisigSignerSetSections`, which a new Safe's
+  owners use too: each address whole, a weight typed where the network weighs
+  signers, a threshold counted up where it does not. Its session shows each
+  signer as Stays, Removed or Added, by symbol and word as well as colour, and
+  each threshold before and after, over core's warnings. Sign, Submit and
+  Execute wait for a switch that says the addresses were checked.
 - **Balances:** every amount and value a person can hide goes through
   `BalanceText`, which masks it and tells VoiceOver it is hidden — inside a
   sentence too, in a system list's row as

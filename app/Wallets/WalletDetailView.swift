@@ -211,8 +211,8 @@ struct WalletDetailView: View {
         case .addToNetwork, .rename, .revealPhrase, .revealPassphrase, .exportKeys, .delete:
             isShowingManagePage = true
         case .history, .multisig, .addKeys, .stake, .stakingRewards, .scanBlocks, .importKeyImages, .proofs, .coins, .heldTokens,
-             .tokenApprovals, .nfts,
-             .dapps, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
+             .tokenApprovals, .nfts, .brc20Transfers,
+             .dapps, .deploySafe, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
              .tokenAccounts, .trustLines, .signMessage, .verifyMessage:
             openedAction = action
         }
@@ -246,8 +246,12 @@ struct WalletDetailView: View {
             WalletApprovalsView(store: store, wallet: displayedWallet)
         case .nfts:
             WalletNftsView(store: store, wallet: displayedWallet)
+        case .brc20Transfers:
+            WalletBrc20View(store: store, wallet: displayedWallet)
         case .dapps:
             WalletDappsView(store: store, wallet: displayedWallet)
+        case .deploySafe:
+            WalletDeploySafeView(store: store, wallet: displayedWallet)
         case .shieldedFunds:
             WalletShieldedFundsView(store: store, wallet: displayedWallet)
         case .mwebFunds:

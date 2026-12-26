@@ -23,7 +23,7 @@ struct MultisigCancellationTests: IsolatedAppStateSuite {
             outputs: [MultisigOutput(
                 address: account, value: "15000000000", isChange: false, data: nil, asset: nil, memo: nil, symbol: "DOT",
                 decimals: 10, amount: "1.5", isAllowance: false, unlimited: false, expiresAt: nil, warnings: [])],
-            fee: "0", warnings: [], deposit: nil, attached: nil, sequence: "201-1", expiresAt: nil,
+            change: nil, fee: "0", warnings: [], deposit: nil, attached: nil, sequence: "201-1", expiresAt: nil,
             expiresAtHeight: nil, complete: false, cancellerWalletId: canceller.id, data: "0x", submittedTxid: nil)
         let artifact = SendArtifact(
             id: "cancellation", revision: 0, stage: .prepared, walletId: canceller.id, chainId: .polkadot,
