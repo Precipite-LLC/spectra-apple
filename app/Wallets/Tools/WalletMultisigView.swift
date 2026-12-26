@@ -55,7 +55,7 @@ struct WalletMultisigView: View {
                             if session.problem != nil {
                                 MultisigProblemRow(session: session, isWorking: isWorking) { await discard(session) }
                             } else {
-                                Button { opened = session } label: { row(session) }
+                                Button { opened = session } label: { row(session) }.formRowButtonStyle()
                             }
                         }
                     }

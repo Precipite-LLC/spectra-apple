@@ -183,7 +183,7 @@ say once what each means on either:
 | `pageSheet` | A system-sized sheet | A sheet given a page's size, since a Mac sheet is as large as its content asks |
 | `fullPageCover` | A full-screen cover | A sheet given a browser window's size, since a Mac has no full-screen cover |
 | `pageRefreshable` | Pull to refresh | A Refresh button in the toolbar, also ⌘R |
-| `formRowButtonStyle()` | Nothing | A plain button, where the default would draw a bezel across a `Form` row |
+| `formRowButtonStyle()` | Nothing | A plain button that answers a click anywhere across its `Form` or `List` row, where the default would draw a bezel around it. An action in a form keeps the default push button |
 | `PlatformCopy` | Copy that says tap or pull down | Copy that says click, or names the Refresh button and ⌘R |
 
 What else differs is the platform's, not the design's:

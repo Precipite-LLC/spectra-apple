@@ -109,17 +109,34 @@ extension View {
 #endif
 
 extension View {
-    /// A button that is a whole row of a `Form`: its label is the row. A Mac
-    /// draws a default button as a bezel, which would run the width of the
-    /// row; iOS draws none.
+    /// A button that is a whole row of a `Form` or `List`: its label is the
+    /// row. A Mac draws a default button as a bezel around the row; iOS draws
+    /// none, and takes a tap anywhere in the row.
     func formRowButtonStyle() -> some View {
         #if os(macOS)
-            buttonStyle(.plain)
+            buttonStyle(FormRowButtonStyle())
         #else
             self
         #endif
     }
 }
+
+#if os(macOS)
+    /// A plain button as wide as its row. Plain alone answers a click only
+    /// where its label draws something, not in the space beside the text.
+    private struct FormRowButtonStyle: PrimitiveButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            Button(role: configuration.role) {
+                configuration.trigger()
+            } label: {
+                configuration.label
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+#endif
 
 extension SearchFieldPlacement {
     /// A search field that is always on screen: the drawer under the bar on

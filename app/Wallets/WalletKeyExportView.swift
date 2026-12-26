@@ -59,7 +59,7 @@ struct WalletKeyExportView: View {
                             Text(kind.title).foregroundStyle(Color.primary)
                             Text(kind.subtitle).font(.caption).foregroundStyle(.secondary)
                         }
-                    }.disabled(reveal.isRevealing || (needsPassword && password.isEmpty))
+                    }.formRowButtonStyle().disabled(reveal.isRevealing || (needsPassword && password.isEmpty))
                 }
             } footer: {
                 Text(AppLocalization.string("Anyone with a private or spend key controls this wallet's funds; anyone with a view or account key sees all of its activity."))

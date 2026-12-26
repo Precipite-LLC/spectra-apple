@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 304: Pay Solana Pay references; draw the Mac's row buttons without a bezel
+
+- **A scanned Solana Pay code's references go with its payment**
+  (`SendFlowState+Execution.swift`; before: core refused the code).
+- **On a Mac, a wallet's Name row, each key of a key export and a multisig
+  session's row have no push-button bezel, and take a click anywhere in the
+  row** (`FormRowButtonStyle` in `PlatformChrome.swift`; before: only the rows of
+  Appearance).
+- **The string tables are synced from spectra-core** (`resources/strings/`):
+  four sentences added, two removed.
+
+- Docs: `IOS-UI.md` (macOS), `OPEN-ITEMS.md` (the review of the Mac's
+  buttons removed).
+- Total: 6 .swift files changed, +27 −9 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make check-ui` passing; tests passing: 145 in `make test-ios` and 140 in
+  `make test-mac`.
+
 ## Beta 303: Cancel Substrate multisig transfers; claim Babylon staking rewards
 
 - **A Substrate multisig's session offers to cancel its transfer**

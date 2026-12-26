@@ -17,7 +17,7 @@ struct AppearanceSettingsView: View {
                             if preferences.appearanceMode == mode {
                                 Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint)
                             }
-                        }.contentShape(Rectangle())
+                        }
                     }.foregroundStyle(Color.primary).formRowButtonStyle()
                 }
             } footer: {

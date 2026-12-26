@@ -53,7 +53,7 @@ struct WalletAdvancedDetailsView: View {
                             Text(displayedWallet.name).foregroundStyle(.secondary).lineLimit(1)
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                         }
-                    }
+                    }.formRowButtonStyle()
                 }
             }
             if offers(.revealPhrase) {
