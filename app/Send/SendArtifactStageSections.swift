@@ -41,6 +41,10 @@ struct SendArtifactStageSections: View {
                         }
                     }.disabled(!canSign || session.isBusy || (needsPassword && password.isEmpty))
                 }.onDisappear { password = "" }
+            case .signOffline:
+                // A tool's transaction is signed by the wallet whose page it
+                // is on; only a send goes to another device.
+                EmptyView()
             case .broadcast, .rebroadcast:
                 Section {
                     BroadcastNodePicker(session: session)

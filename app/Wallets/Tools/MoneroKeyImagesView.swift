@@ -1,14 +1,16 @@
 import SpectraCore
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// A view-only Monero wallet's key images, imported from the file the
-/// wallet holding the spend key exports. Core checks each against the
-/// output it names and scans again; the sync below shows that scan.
+/// A view-only Monero wallet's key images, which the wallet holding the spend
+/// key makes from the outputs this one found: they go out as a file and come
+/// back as another. Core checks each key image against the output it names and
+/// scans again; the sync below shows that scan.
 struct MoneroKeyImagesView: View {
     let store: AppState
     let wallet: WalletState
     @State private var isChoosingFile = false
+    @State private var saving: ExchangedFile?
+    @State private var savedName: String?
     @State private var imported: MoneroKeyImageImport?
     @State private var error: String?
     @State private var isWorking = false
@@ -17,18 +19,25 @@ struct MoneroKeyImagesView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    Text(AppLocalization.string("A view-only wallet does not see what it spends. Export the key images from the wallet that holds the spend key (export_key_images in monero-wallet-cli) and choose the file here; the wallet then scans again from its restore height."))
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.l) {
+                    Text(AppLocalization.string("This wallet sees what it spent, and can send, once it has the key images of its outputs. Only the wallet that holds the spend key can make them."))
                         .font(.subheadline).foregroundStyle(.secondary)
-                    Button {
-                        isChoosingFile = true
-                    } label: {
-                        HStack {
-                            Text(AppLocalization.string("Choose Key Image File"))
-                            if isWorking { ProgressView() }
-                        }
+                    ExchangeStep(
+                        number: 1,
+                        text: AppLocalization.string("Save this wallet's outputs and open the file on the device that holds the spend key: under Offline Signing in Spectra, or with import_outputs in monero-wallet-cli.")
+                    ) {
+                        Button(AppLocalization.string("Save Outputs")) { Task { await saveOutputs() } }
+                            .buttonStyle(.glass).disabled(isWorking)
+                        SavedFileLabel(name: savedName).font(.caption)
                     }
-                    .buttonStyle(.glassProminent).disabled(isWorking)
+                    ExchangeStep(
+                        number: 2,
+                        text: AppLocalization.string("Open the key images it gives back (export_key_images in monero-wallet-cli). The wallet then scans again from its restore height.")
+                    ) {
+                        Button(AppLocalization.string("Choose Key Image File")) { isChoosingFile = true }
+                            .buttonStyle(.glassProminent).disabled(isWorking)
+                    }
+                    if isWorking { ProgressView().frame(maxWidth: .infinity) }
                     if let imported {
                         Label(
                             AppLocalization.format(
@@ -52,27 +61,40 @@ struct MoneroKeyImagesView: View {
         .background(SpectraBackdrop().ignoresSafeArea())
         .navigationTitle(WalletAction.importKeyImages.title).inlineNavigationTitle()
         .clearNavigationBar()
-        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.data]) { result in
+        .choosesExchangedFile(isPresented: $isChoosingFile) { result in
             switch result {
-            case .success(let url): Task { await importFile(url) }
+            case .success(let file): Task { await importFile(file) }
+            case .failure(let failure): error = failure.localizedDescription
+            }
+        }
+        .savesExchangedFile($saving) { result in
+            switch result {
+            case .success(let url): savedName = url.lastPathComponent
             case .failure(let failure): error = failure.localizedDescription
             }
         }
     }
 
-    private func importFile(_ url: URL) async {
+    private func saveOutputs() async {
+        savedName = nil
+        await work {
+            saving = ExchangedFile(
+                name: "outputs", bytes: try await store.bridge.ready().exportMoneroOutputs(walletId: wallet.id))
+        }
+    }
+
+    private func importFile(_ file: ExchangedFile) async {
+        imported = nil
+        await work {
+            imported = try await store.bridge.ready().importMoneroKeyImages(walletId: wallet.id, file: file.bytes)
+            imports += 1
+        }
+    }
+
+    private func work(_ body: () async throws -> Void) async {
         isWorking = true
         defer { isWorking = false }
         error = nil
-        imported = nil
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let file = try Data(contentsOf: url)
-            imported = try await store.bridge.ready().importMoneroKeyImages(walletId: wallet.id, file: file)
-            imports += 1
-        } catch {
-            self.error = userErrorMessage(error)
-        }
+        do { try await body() } catch { self.error = userErrorMessage(error) }
     }
 }

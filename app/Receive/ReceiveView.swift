@@ -74,6 +74,9 @@ private struct ReceiveAddressView: View {
     @State private var isRequestingAmount = false
     /// Core's last answer to what was asked, used only while the same is.
     @State private var answer: PaymentRequestAnswer?
+    /// Show the address in the form a sender of tokens asks for, where the
+    /// network has one.
+    @State private var isReceivingTokens = false
 
     private var selectedWallet: WalletState? {
         store.receiveEnabledWallets.first(where: { $0.id == store.receiveFlow.walletId })
@@ -90,6 +93,13 @@ private struct ReceiveAddressView: View {
         guard !resolved.isEmpty, !store.receiveFlow.isResolving, let chain = selectedCoin?.chainId ?? selectedWallet?.chainId
         else { return nil }
         return displayAddress(chain: chain, address: resolved)
+    }
+
+    /// The address in the form a sender of tokens asks for: core's, or `nil`
+    /// where the network's tokens arrive at the address itself.
+    private var tokenAddress: String? {
+        guard let address, let chain = selectedCoin?.chainId ?? selectedWallet?.chainId else { return nil }
+        return tokenReceiveAddress(chain: chain, address: address)
     }
 
     /// What the sender is asked for. `nil` while nothing is: the code is then
@@ -139,9 +149,10 @@ private struct ReceiveAddressView: View {
         let asked = self.asked
         let paymentRequest = self.paymentRequest
         let request = try? paymentRequest?.get()
+        let tokenAddress = self.tokenAddress
         // The request names its own address, so the text and the code cannot
         // differ.
-        let address = request?.address ?? self.address
+        let address = request?.address ?? (isReceivingTokens ? tokenAddress : nil) ?? self.address
         // What the code holds: the request when one is asked, else the
         // address, and nothing while core is still asked for the request.
         let encoded = asked != nil && paymentRequest == nil ? nil : (request?.uri ?? address)
@@ -150,7 +161,12 @@ private struct ReceiveAddressView: View {
         ReceiveScreen {
             if selectedWallet?.signing.isWatchOnly == true { watchOnlyNotice }
             receiveAddressHero(address: address, qrImage: qrImage, isRequest: request != nil)
-            if let chain = selectedCoin?.chainId, selectedCoin?.isNativeCoin == true, paymentRequestsSupported(chain: chain) {
+            if tokenAddress != nil { receiveTokensCard }
+            // A request is for the network's coin, so not beside the token
+            // address.
+            if !isReceivingTokens, let chain = selectedCoin?.chainId, selectedCoin?.isNativeCoin == true,
+                paymentRequestsSupported(chain: chain)
+            {
                 requestAmountCard(chain: chain)
             }
             receiveActionCard(address: address, canShare: encoded != nil)
@@ -164,7 +180,9 @@ private struct ReceiveAddressView: View {
             requestedAmount = ""
             requestMemo = ""
             isRequestingAmount = false
+            isReceivingTokens = false
         }
+        .onChange(of: isReceivingTokens) { if isReceivingTokens { isRequestingAmount = false } }
         .task(id: "\(store.receiveFlow.walletId)|\(store.receiveFlow.holdingKey)") {
             await store.refreshReceiveAddress()
         }
@@ -188,6 +206,24 @@ private struct ReceiveAddressView: View {
         .padding(SpectraLayout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassEffect(.regular.tint(.spectraWarning.opacity(0.08)), in: .rect(cornerRadius: SpectraLayout.Radius.card))
+    }
+
+    /// Showing the token address: the same account, in the form a sender of
+    /// tokens looks for before it sends any.
+    private var receiveTokensCard: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            Toggle(isOn: $isReceivingTokens.animation()) {
+                Label(AppLocalization.string("Receive CashTokens"), systemImage: "circle.hexagongrid")
+                    .font(.subheadline.weight(.semibold))
+            }
+            if isReceivingTokens {
+                Text(AppLocalization.string("receive.cashTokens.hint"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(SpectraLayout.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .spectraCardFill()
     }
 
     /// Asking for an amount: the network's coin only — a request's amount is

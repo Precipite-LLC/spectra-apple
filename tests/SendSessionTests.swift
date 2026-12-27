@@ -154,6 +154,48 @@ struct SendSessionTests: IsolatedAppStateSuite {
         #expect(session.artifact?.id == "signed")
     }
 
+    /// A send another device signs is taken back signed, and no other is.
+    @Test func aSignedFileIsTakenOnlyForASendAnotherDeviceSigns() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send"), next: .sign)
+        await session.takeSigned { _ in
+            Issue.record("A send this device signs takes no signed file")
+            return self.artifact("send", stage: .signed)
+        }
+        session.progress = .staged(artifact("send"), next: .signOffline)
+        await session.takeSigned { id in
+            #expect(id == "send")
+            return self.artifact("send", stage: .signed)
+        }
+        #expect(session.progress?.next == .broadcast)
+        #expect(session.error == nil && !session.isBusy)
+    }
+
+    /// A file core refuses leaves the send waiting for the right one; one read
+    /// after the composer closed is not adopted.
+    @Test func aSignedFileThatIsRefusedOrLateChangesNothing() async {
+        let session = makeSession()
+        session.progress = .staged(artifact("send"), next: .signOffline)
+        await session.takeSigned { _ in throw NSError(domain: "refused", code: 1) }
+        #expect(session.progress?.next == .signOffline)
+        #expect(session.error != nil && !session.isBusy)
+
+        let gate = SuspensionGate<Void>()
+        let late = Task {
+            await session.takeSigned { _ in
+                await gate.wait()
+                return self.artifact("send", stage: .signed)
+            }
+        }
+        await gate.reached()
+        session.reset()
+        session.progress = .staged(artifact("new"))
+        gate.resume()
+        await late.value
+        #expect(session.artifact?.id == "new")
+        #expect(session.error == nil)
+    }
+
     /// A progress read that started before signing lands after it: the
     /// signed artifact's later revision stays.
     @Test func readStartedBeforeSigningCannotUndoIt() async {

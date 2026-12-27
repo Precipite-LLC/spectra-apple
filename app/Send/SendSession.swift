@@ -88,8 +88,25 @@ final class SendSession {
             error = failure
             return
         }
+        await adoptSigned(artifact, request: request) { try await sign(artifact.id, artifact.reviewDigest, password) }
+    }
+
+    /// Take the staged transaction back as another device signed it. `take`
+    /// refuses anything but this one.
+    func takeSigned(_ take: (String) async throws -> SendArtifact) async {
+        guard operation == nil, let progress, progress.next == .signOffline else { return }
+        let artifact = progress.artifact
+        let request = id
+        operation = .sign
+        defer { finish(request) }
+        await adoptSigned(artifact, request: request) { try await take(artifact.id) }
+    }
+
+    private func adoptSigned(
+        _ artifact: SendArtifact, request: UUID, signed: () async throws -> SendArtifact
+    ) async {
         do {
-            let signed = try await sign(artifact.id, artifact.reviewDigest, password)
+            let signed = try await signed()
             guard isCurrent(request), self.artifact?.id == artifact.id else { return }
             let next = try await readProgress(signed)
             guard isCurrent(request), self.artifact?.id == artifact.id else { return }

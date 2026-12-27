@@ -32,6 +32,8 @@ struct SendView: View {
     /// The artifact on screen was resumed from the list, not built from the
     /// form, which it does not fill: Back returns to that list.
     @State private var isShowingResumedSend = false
+    /// The file dialog for the transaction another device signed is open.
+    @State private var isChoosingSignedFile = false
 
     private var isSendBusy: Bool { store.sendFlow.session.isBusy || store.sendFlow.isPreparingPreview }
 
@@ -110,6 +112,12 @@ struct SendView: View {
         // The passwords belong to the send awaiting its signature: they go
         // once that send is signed, let go or replaced.
         .onChange(of: artifactAwaitingSignature) { _, _ in forgetPasswords() }
+        .choosesExchangedFile(isPresented: $isChoosingSignedFile) { result in
+            switch result {
+            case .success(let file): Task { await store.sendFlow.takeSigned(file) }
+            case .failure(let failure): store.sendFlow.session.error = failure.localizedDescription
+            }
+        }
         .alert(AppLocalization.string("Sign this transaction?"), isPresented: Bindable(store.sendFlow).isShowingHighRiskConfirmation) {
             Button(AppLocalization.string("Cancel"), role: .cancel) {
                 store.sendFlow.isShowingHighRiskConfirmation = false
@@ -154,6 +162,7 @@ struct SendView: View {
                 if progress.next == .sign, store.stagedSendRequiresPassword || progress.needsRegistrationPassword {
                     passwordCard(progress)
                 }
+                if progress.next == .signOffline { SendOfflineSigningCard(flow: store.sendFlow) }
                 // What is deleted is what was on screen when it was confirmed.
                 DiscardSendButton(progress: progress, isBusy: isSendBusy) { [session = store.sendFlow.session.id] in
                     guard store.sendFlow.session.isCurrent(session) else { return }
@@ -354,6 +363,7 @@ struct SendView: View {
                     await store.sendFlow.build()
                 }
             case .sign: store.sendFlow.isShowingHighRiskConfirmation = true
+            case .signOffline: isChoosingSignedFile = true
             case .broadcast, .rebroadcast: startBroadcast()
             case .done: store.cancelSend()
             }
@@ -384,7 +394,7 @@ struct SendView: View {
                 case .rebroadcast:
                     return !store.sendFlow.session.selectedEndpoints.isEmpty && progress.canRebroadcast
                 case .sign: return hasRequiredPasswords
-                case .done: return true
+                case .signOffline, .done: return true
                 }
             }
             return !isSendBusy
@@ -406,7 +416,7 @@ struct SendView: View {
         guard currentStep == .confirm else { return "Send" }
         guard let progress = store.sendFlow.session.progress else { return "Review Transfer" }
         switch progress.next {
-        case .sign: return "Check and Sign"
+        case .sign, .signOffline: return "Check and Sign"
         case .broadcast: return "Submit Transaction"
         case .rebroadcast: return "Submission Results"
         case .done:

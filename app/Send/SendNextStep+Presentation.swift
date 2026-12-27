@@ -7,6 +7,7 @@ extension SendNextStep {
     var title: String {
         switch self {
         case .sign: "Sign Transaction"
+        case .signOffline: "Open Signed Transaction"
         case .broadcast: "Broadcast Transaction"
         case .rebroadcast: "Retry Same Transaction"
         case .done: "Done"
@@ -16,6 +17,7 @@ extension SendNextStep {
     var systemImage: String {
         switch self {
         case .sign: "signature"
+        case .signOffline: "doc.badge.plus"
         case .broadcast: "antenna.radiowaves.left.and.right"
         case .rebroadcast: "arrow.clockwise"
         case .done: "checkmark"

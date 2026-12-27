@@ -210,8 +210,8 @@ struct WalletDetailView: View {
             }
         case .addToNetwork, .rename, .revealPhrase, .revealPassphrase, .exportKeys, .delete:
             isShowingManagePage = true
-        case .history, .multisig, .addKeys, .stake, .stakingRewards, .scanBlocks, .importKeyImages, .proofs, .coins, .heldTokens,
-             .tokenApprovals, .nfts, .brc20Transfers,
+        case .history, .multisig, .addKeys, .stake, .stakingRewards, .scanBlocks, .importKeyImages, .signOffline, .proofs, .coins,
+             .heldTokens, .tokenApprovals, .nfts, .brc20Transfers,
              .dapps, .deploySafe, .shieldedFunds, .mwebFunds, .networkAccount, .accessKeys, .tokenStorage, .coinObjects,
              .tokenAccounts, .trustLines, .signMessage, .verifyMessage:
             openedAction = action
@@ -236,6 +236,8 @@ struct WalletDetailView: View {
             WalletBlockScanView(store: store, wallet: displayedWallet)
         case .importKeyImages:
             MoneroKeyImagesView(store: store, wallet: displayedWallet)
+        case .signOffline:
+            MoneroOfflineSigningView(store: store, wallet: displayedWallet)
         case .proofs:
             MoneroProofsView(store: store, wallet: displayedWallet)
         case .coins:

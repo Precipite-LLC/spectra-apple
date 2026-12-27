@@ -153,8 +153,9 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
         let told = ChangeFlag()
         let unresolved = withObservationTracking { flow.currentRecipient } onChange: { told.set() }
         #expect(unresolved == nil)
-        let deadline = ContinuousClock.now + .seconds(5)
-        while flow.currentRecipient == nil, ContinuousClock.now < deadline {
+        // By turns, not by the clock: the suites share the main actor, and the
+        // wait for it alone can outlast any deadline.
+        for _ in 0..<100 where flow.currentRecipient == nil {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(flow.currentRecipient != nil)

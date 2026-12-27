@@ -1,5 +1,45 @@
 # Changelog
 
+## Beta 306: Sign Monero sends on an offline device; give a Bitcoin Cash address for CashTokens; stake Cosmos coins
+
+- **A Bitcoin Cash, Sui, Aptos or Asset Hub multisig account's page offers the
+  tokens its wallet holds** (spectra-core's `MultisigAccount.pays_tokens`;
+  before: the network's own coin alone).
+- **A Bitcoin Cash wallet's Receive page gives its address for CashTokens**
+  (`ReceiveView.swift`, spectra-core's `token_receive_address`): a switch
+  changes the address, its QR code and what is copied and shared, and hides
+  Request an Amount while it is on.
+- **A view-only Monero wallet sends, and a device that holds its spend key signs
+  for it, by files passed between the two** (spectra-core's Monero offline
+  signing; before: no page offered either)
+  - Send saves the unsigned transaction and opens the signed one where it would
+    ask for a password (`SendOfflineSigningCard.swift`).
+  - A wallet with the spend key has Offline Signing
+    (`MoneroOfflineSigningView.swift`): it shows whom a file pays, its fee and
+    its change, signs that, and shows the transaction's key once. It also
+    answers an outputs file with its key images.
+  - A view-only wallet's Import Key Images is Key Images, which saves the
+    wallet's outputs as well as opening the key images that answer them.
+  - A page that saves a file says beside its button what it was saved as.
+- **Twelve Cosmos SDK networks and three of their test networks are offered in
+  staking, and six EVM test networks in Add Wallet** (spectra-core).
+- **The string tables are synced from spectra-core** (`resources/strings/`): 78
+  sentences added, nine removed.
+- **The recipient test waits by turns, not by the clock**
+  (`SendPreviewAdoptionTests.swift`; before: it failed where the suites sharing
+  the main actor kept it waiting past five seconds).
+
+- Tests: 9 new
+  - Offline signing 7: the official wallet's files answered otherwise than core
+    does, a file signed before its review or its owner's answer, what one file
+    left behind for the next, and a page that offers the wrong side's steps.
+  - Taking back a signed send 2: one this device signs itself, one core refuses
+    and one that arrives after the send was closed.
+- Total: 17 .swift files changed (6 new), +916 −38 lines; resource files:
+  `resources/strings/` (3 changed); core package rebuilt; dependencies
+  unchanged; `make lint` and `make check-ui` passing; `make test-ios` passing
+  153 → 162 and `make test-mac` 148 → 157.
+
 ## Beta 305: Change multisig signers, deploy Safes and send BRC-20 tokens; review listings, stakes and votes
 
 - **A multisig account's page changes its signers** (`MultisigSignersView.swift`,

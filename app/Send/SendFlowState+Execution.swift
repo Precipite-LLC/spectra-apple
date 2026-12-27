@@ -50,6 +50,26 @@ extension SendFlowState {
         })
     }
 
+    /// The staged send as the file the device that holds its keys signs.
+    func unsignedFile() async -> ExchangedFile? {
+        guard let id = session.artifact?.id, !session.isBusy else { return nil }
+        let request = session.id
+        do {
+            let file = try await bridge.ready().exportMoneroUnsigned(id: id)
+            guard session.isCurrent(request) else { return nil }
+            session.error = nil
+            return ExchangedFile(name: "unsigned_monero_tx", bytes: file)
+        } catch {
+            if session.isCurrent(request) { session.error = userErrorMessage(error) }
+            return nil
+        }
+    }
+
+    /// Take back the staged send as that device signed it.
+    func takeSigned(_ file: ExchangedFile) async {
+        await session.takeSigned { try await self.bridge.ready().importMoneroSigned(id: $0, file: file.bytes) }
+    }
+
     /// The broadcast artifact, which belongs to the application even after
     /// this composer closes; `nil` if nothing was broadcast.
     func broadcast() async -> SendArtifact? {
