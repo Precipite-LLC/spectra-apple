@@ -22,7 +22,7 @@ struct WalletCardView: View, Equatable {
             HStack(spacing: SpectraLayout.Space.m) {
                 CoinBadge(
                     artworkName: presentation.badgeArtworkName, fallbackText: presentation.badgeMark,
-                    color: presentation.badgeColor, size: 36, kind: .chain)
+                    color: presentation.badgeColor, size: SpectraLayout.Badge.row, kind: .chain)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(presentation.walletName).font(.headline).foregroundStyle(Color.primary)
                     // Watching is said on the network line: a badge on the
@@ -30,12 +30,12 @@ struct WalletCardView: View, Equatable {
                     // balance, and broke "Cold BTC" in two.
                     HStack(spacing: SpectraLayout.Space.xs) {
                         if presentation.isWatchOnly {
-                            Image(systemName: "eye").foregroundStyle(.tint)
+                            Image(systemName: "eye").foregroundStyle(.secondary)
                                 .accessibilityLabel(AppLocalization.string("Watching"))
                         }
                         Text(presentation.chainTitleText).foregroundStyle(.secondary).lineLimit(2)
                     }
-                    .font(.caption2)
+                    .font(.subheadline)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
@@ -45,7 +45,7 @@ struct WalletCardView: View, Equatable {
                     } else {
                         BalanceText(text: presentation.totalValueText, isHidden: presentation.hidesBalance)
                             .font(.headline).foregroundStyle(Color.primary).spectraNumericTextLayout()
-                        Text(presentation.assetCountText).font(.caption2).foregroundStyle(.secondary)
+                        Text(presentation.assetCountText).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)

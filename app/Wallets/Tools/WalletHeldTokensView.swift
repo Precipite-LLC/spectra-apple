@@ -13,13 +13,13 @@ struct WalletHeldTokensView: View {
     @State private var isLoading = false
 
     var body: some View {
-        List {
+        SpectraList {
             if let tokens {
                 if tokens.isEmpty {
                     WalletToolEmptySection(message: AppLocalization.string("This address holds no tokens."))
                 } else {
                     Section {
-                        ForEach(tokens, id: \.contract) { row($0) }
+                        SpectraListRows(tokens, id: \.contract) { row($0) }
                     } footer: {
                         Text(AppLocalization.string("A token not in Known Tokens is shown by its contract: anyone can send a token that calls itself anything. Add one you recognize to see its balance in the wallet."))
                     }
@@ -51,14 +51,14 @@ struct WalletHeldTokensView: View {
                     isHidden: store.preferences.hideBalances
                 ).font(.subheadline).monospacedDigit()
             }
-            Text(verbatim: token.contract).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: token.contract).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
             if !token.isTracked {
                 NavigationLink {
                     AddCustomTokenView(
                         tokens: store.tokenPreferences, held: HeldTokenDraft(chain: wallet.chainId, token: token))
                 } label: {
-                    Text(AppLocalization.string("Add to Known Tokens")).font(.caption.weight(.semibold))
+                    Text(AppLocalization.string("Add to Known Tokens")).font(.footnote.weight(.semibold))
                 }
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)

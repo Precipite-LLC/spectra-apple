@@ -12,9 +12,11 @@ The Mac app is the iOS app's sources built for macOS: one target, and every
 page and flow the same view. A file splits on `#if os(macOS)` only where the
 platform itself differs — AppKit's text views, the camera, the pasteboard, the
 window that covers a locked app — and a page names the platform only through
-the helpers in `PlatformChrome.swift`. A Mac has no Live Activity, so a send
-there is followed by its notification alone. What the Mac draws differently is
-in [IOS-UI.md](IOS-UI.md#macos).
+the helpers in `PlatformChrome.swift`. The Live Activity extension is built for
+both and embedded in both apps, but a Mac starts Live Activities of its own only
+from a later system than the app's minimum: `SendLiveActivityStore` is marked
+with it, and what calls it does nothing on an earlier Mac. What the Mac draws
+differently is in [IOS-UI.md](IOS-UI.md#macos).
 
 ## AppState and its domains
 

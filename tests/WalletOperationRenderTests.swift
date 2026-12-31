@@ -37,7 +37,7 @@ struct WalletOperationRenderTests: IsolatedAppStateSuite {
                 state: state, revealTxid: Self.reveal, commitTxid: Self.reveal, transactionId: "stored")
         }
         try await show(
-            List {
+            SpectraList {
                 Brc20TransferSection(
                     wallet: wallet,
                     transfers: Brc20Transfers(chain: .bitcoin, transfers: transfers, complete: false),

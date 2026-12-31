@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Copies `value` and says so for a moment: the glyph turns to a checkmark,
-/// and VoiceOver hears "Copied". With a title it is a glass button, drawn as
+/// and VoiceOver hears "Copied". With a title it is a capsule, drawn as
 /// its `Style` says; without, a tinted glyph with a full-size tap target, for
 /// the end of a row. Given row content, the whole row copies and ends in that
 /// glyph: padded as a `SpectraRowGroup`'s rows are, or not, among a detail
@@ -56,23 +56,23 @@ struct CopyButton<Row: View>: View {
             switch style {
             case .compact:
                 Button(action: copy) {
-                    titledLabel(title).font(.caption.weight(.semibold))
+                    titledLabel(title).font(.footnote.weight(.semibold))
                 }
-                .buttonStyle(.glass).tint(.accentColor)
+                .spectraCardButton()
             case .wide:
                 Button(action: copy) {
                     titledLabel(title).font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, SpectraLayout.Space.s)
                 }
-                .buttonStyle(.glass)
+                .spectraCardButton()
             case .prominent:
                 Button(action: copy) {
                     titledLabel(title).font(.headline)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 46)
+                        .frame(minHeight: 38)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
             }
         } else {
             Button(action: copy) {
@@ -107,7 +107,7 @@ struct CopyButton<Row: View>: View {
 }
 
 extension CopyButton where Row == EmptyView {
-    /// A glass button when titled, else a glyph for the end of a row.
+    /// A capsule when titled, else a glyph for the end of a row.
     init(value: String, title: String? = nil, style: Style = .compact) {
         self.value = value
         self.title = title

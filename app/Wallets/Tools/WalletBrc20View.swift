@@ -19,7 +19,7 @@ struct WalletBrc20View: View {
     @State private var notice: String?
 
     var body: some View {
-        List {
+        SpectraList {
             if !wallet.signing.isWatchOnly {
                 Section {
                     Button(AppLocalization.string("Inscribe a Transfer")) { isInscribing = true }
@@ -93,7 +93,7 @@ struct Brc20TransferSection: View {
 
     var body: some View {
         Section {
-            ForEach(transfers.transfers, id: \.inscription) { row($0) }
+            SpectraListRows(transfers.transfers, id: \.inscription) { row($0) }
         } header: {
             Text(AppLocalization.string("Inscribed Transfers"))
         } footer: {
@@ -107,12 +107,12 @@ struct Brc20TransferSection: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
             Text(verbatim: "\(AmountPresentation.localizedDecimal(transfer.amount)) \(transfer.ticker)")
                 .font(.subheadline.weight(.semibold)).monospacedDigit()
-            Text(readableAddress(transfer.address, chain: wallet.chainId)).font(.caption2.monospaced())
+            Text(readableAddress(transfer.address, chain: wallet.chainId)).font(.caption.monospaced())
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             switch transfer.state {
             case .waitingForConfirmation:
                 Label(AppLocalization.string("Waiting for it to confirm and be indexed."), systemImage: "clock")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             case .ready:
                 if !wallet.signing.isWatchOnly {
                     HStack(spacing: SpectraLayout.Space.l) {
@@ -120,21 +120,21 @@ struct Brc20TransferSection: View {
                         Button(AppLocalization.string("Cancel Transfer"), role: .destructive) {
                             move(Brc20Move(transfer: transfer, cancels: true))
                         }
-                    }.font(.caption.weight(.semibold)).buttonStyle(.borderless)
+                    }.font(.footnote.weight(.semibold)).buttonStyle(.borderless)
                 }
             case .revealMissing:
                 Label(
                     AppLocalization.string("Its second transaction is not on the network. Until it is, nothing is inscribed."),
                     systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
                 if let id = transfer.transactionId {
-                    Button(AppLocalization.string("Submit It Again")) { submitAgain(id) }.font(.caption.weight(.semibold)).buttonStyle(.borderless)
+                    Button(AppLocalization.string("Submit It Again")) { submitAgain(id) }.font(.footnote.weight(.semibold)).buttonStyle(.borderless)
                 }
             case .notCounted:
                 Label(
                     AppLocalization.string("The indexer does not count it as a transfer, so it moves no tokens."),
                     systemImage: "xmark.circle")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
             }
         }
         .labelStyle(RowLineLabelStyle())
@@ -272,7 +272,7 @@ struct Brc20CommitReturnSummary: View {
                     AppLocalization.string("Was to Inscribe"),
                     value: AmountPresentation.exactAmount(amount, symbol: ticker))
                 LabeledContent(AppLocalization.string("From")) {
-                    Text(readableAddress(address, chain: chain)).font(.caption.monospaced())
+                    Text(readableAddress(address, chain: chain)).font(.footnote.monospaced())
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } footer: {
@@ -325,7 +325,7 @@ struct MoveBrc20View: View {
             if let artifact {
                 Section {
                     LabeledContent(AppLocalization.string("To")) {
-                        Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                        Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.footnote.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let carried = artifact.review.transferTerms?.carriedNative {
@@ -348,7 +348,7 @@ struct MoveBrc20View: View {
                 AppLocalization.string("Amount"),
                 value: AmountPresentation.exactAmount(move.transfer.amount, symbol: move.transfer.ticker))
             LabeledContent(AppLocalization.string("Inscription")) {
-                Text(verbatim: number.map { "#\($0)" } ?? move.transfer.inscription).font(.caption.monospaced())
+                Text(verbatim: number.map { "#\($0)" } ?? move.transfer.inscription).font(.footnote.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }
         }

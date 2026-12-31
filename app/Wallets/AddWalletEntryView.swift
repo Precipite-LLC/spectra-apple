@@ -31,13 +31,8 @@ struct AddWalletEntryView: View {
             isShowingFundsFinder = true
         } label: {
             HStack(spacing: SpectraLayout.Space.m) {
-                Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(.tint).frame(width: 36, height: 36)
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("Find Lost Funds")).font(.headline).foregroundStyle(Color.primary)
-                    Text(AppLocalization.string("Check every network's derivation profiles for accounts a phrase has used."))
-                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                }
+                SpectraRowIcon(systemName: "magnifyingglass").frame(width: SpectraLayout.Badge.row)
+                Text(AppLocalization.string("Find Lost Funds")).font(.headline).foregroundStyle(Color.primary)
                 Spacer(minLength: SpectraLayout.Space.s)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
@@ -130,7 +125,7 @@ struct WalletSetupMethodsView: View {
         if let entry = chain.entry {
             let row = ChainSelectionDescriptor(chain: chain, entry: entry)
             HStack(spacing: SpectraLayout.Space.m) {
-                CoinBadge(artworkName: row.artworkName, fallbackText: row.symbol, color: row.color, size: 48, kind: .chain)
+                CoinBadge(artworkName: row.artworkName, fallbackText: row.symbol, color: row.color, size: SpectraLayout.Badge.hero, kind: .chain)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(row.title).font(.title2.weight(.bold)).foregroundStyle(Color.primary)
                     Text(row.tagLine).font(.subheadline).foregroundStyle(.secondary)
@@ -140,13 +135,14 @@ struct WalletSetupMethodsView: View {
     }
     private func methodRow(_ option: WalletSetupOption) -> some View {
         HStack(spacing: SpectraLayout.Space.m) {
-            Image(systemName: option.method.icon).font(.system(size: 28, weight: .semibold)).foregroundStyle(.tint)
-                .frame(width: 36, height: 36)
+            Image(systemName: option.method.icon).font(.body.weight(.semibold)).foregroundStyle(Color.primary)
+                .frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
+                .background(SpectraLayout.insetFill, in: Circle())
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(option.method.title).font(.headline).foregroundStyle(Color.primary)
-                Text(option.method.subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                Text(option.formats.map { AppLocalization.string($0.note) }.joined(separator: " · ")).font(.caption2.weight(.medium))
-                    .foregroundStyle(.tertiary).multilineTextAlignment(.leading)
+                if let detail = option.method.detail {
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
             }
             Spacer(minLength: SpectraLayout.Space.s)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -170,11 +166,11 @@ extension WalletSetupMethod {
         case .watchMultisig: AppLocalization.string("Watch Multisig")
         }
     }
-    var subtitle: String {
+    /// What the title leaves unsaid: for the ways of watching, which look
+    /// alike by name, what each takes.
+    var detail: String? {
         switch self {
-        case .createPhrase: AppLocalization.string("Generate a new seed phrase and set up your wallet.")
-        case .importPhrase: AppLocalization.string("Restore a wallet from its recovery phrase.")
-        case .importPrivateKey: AppLocalization.string("Add one account from its private key.")
+        case .createPhrase, .importPhrase, .importPrivateKey: nil
         case .watchAddresses: AppLocalization.string("Track public addresses without adding private keys.")
         case .watchAccountXpub: AppLocalization.string("Track a whole account from its extended public key.")
         case .watchViewKey: AppLocalization.string("Scan a wallet's funds from its viewing key, without its spending key.")
@@ -183,13 +179,13 @@ extension WalletSetupMethod {
     }
     var icon: String {
         switch self {
-        case .createPhrase: "plus.circle.fill"
-        case .importPhrase: "arrow.down.circle.fill"
-        case .importPrivateKey: "key.circle.fill"
-        case .watchAddresses: "eye.circle.fill"
-        case .watchAccountXpub: "binoculars.circle.fill"
-        case .watchViewKey: "eye.square.fill"
-        case .watchMultisig: "person.2.circle.fill"
+        case .createPhrase: "plus"
+        case .importPhrase: "text.word.spacing"
+        case .importPrivateKey: "key"
+        case .watchAddresses: "eye"
+        case .watchAccountXpub: "binoculars"
+        case .watchViewKey: "eye.square"
+        case .watchMultisig: "person.2"
         }
     }
 }

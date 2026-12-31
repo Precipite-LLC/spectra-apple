@@ -33,7 +33,7 @@ core commit the package came from. In spectra-core, `make apple` takes:
 |---|---|---|
 | `PROFILE` | `dev` | `release` for a build that ships; a Release build refuses a dev package |
 | `PLATFORMS` | `ios ios-sim macos` | Fewer build faster; a build for a platform the package lacks fails |
-| `IPHONEOS_DEPLOYMENT_TARGET`, `MACOSX_DEPLOYMENT_TARGET` | `26.0` | This app's minimums, which every object in the libraries is stamped with |
+| `IPHONEOS_DEPLOYMENT_TARGET`, `MACOSX_DEPLOYMENT_TARGET` | `17.0`, `14.0` | This app's minimums, which every object in the libraries is stamped with |
 
 A run that finds nothing changed takes seconds and leaves the package as it
 was. The Rust build stays in spectra-core's `target/apple/`, so Clean Build Folder

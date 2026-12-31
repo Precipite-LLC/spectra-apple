@@ -10,7 +10,7 @@ struct SendPaymentsSection: View {
     var body: some View {
         Section {
             LabeledContent(AppLocalization.string("To")) {
-                Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.footnote.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }
             LabeledContent(AppLocalization.string("Amount"),
@@ -40,7 +40,7 @@ struct ReturnedAssetRow: View {
 
     var body: some View {
         LabeledContent(AppLocalization.string("Returns")) {
-            Text(verbatim: breakableAnywhere(asset)).font(.caption.monospaced())
+            Text(verbatim: breakableAnywhere(asset)).font(.footnote.monospaced())
                 .accessibilityLabel(Text(verbatim: asset))
         }
     }
@@ -59,11 +59,11 @@ struct FurtherRecipientRows: View {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(verbatim: AmountPresentation.exactAmount(payment.amount, symbol: symbol))
                     .font(.subheadline.weight(.semibold)).spectraNumericTextLayout()
-                Text(readableAddress(payment.address, chain: chain)).font(.caption.monospaced())
+                Text(readableAddress(payment.address, chain: chain)).font(.footnote.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 if let memo = payment.memo {
-                    Text(verbatim: memo).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: memo).font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }

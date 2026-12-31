@@ -34,9 +34,12 @@ struct SecretRevealButton: View {
             spectraHaptic(.medium)
             action()
         } label: {
-            Label(
-                isRevealing ? AppLocalization.format("Checking %@…", DeviceBiometry.current.name) : title,
-                systemImage: needsPassword ? "lock.shield" : DeviceBiometry.current.symbol)
+            Label {
+                Text(isRevealing ? AppLocalization.format("Checking %@…", DeviceBiometry.current.name) : title)
+                    .foregroundStyle(Color.primary)
+            } icon: {
+                Image(systemName: needsPassword ? "lock.shield" : DeviceBiometry.current.symbol)
+            }
         }
     }
 }
@@ -62,18 +65,24 @@ struct RecoveryRevealSheet<Notes: View>: View {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                     switch revealed {
                     case .phrase(let phrase, let hasPassphrase):
+                        ScamWarning(secret: .phrase)
                         introduction(AppLocalization.string("Write this down and keep it offline. Anyone with this phrase can control your funds."))
                         // Numbered as it was shown when created, so it is copied
                         // down in order. No Copy: Add to Another Network takes a
                         // phrase to another network without the clipboard.
-                        SeedPhraseWordGrid(words: phrase.split(whereSeparator: \.isWhitespace).map(String.init))
+                        CoveredSecret {
+                            SeedPhraseWordGrid(words: phrase.split(whereSeparator: \.isWhitespace).map(String.init))
+                        }
                         if hasPassphrase { RecoveryWarning(message: RevealedRecovery.passphraseNote) }
                     case .passphrase(let passphrase, let hmacKey):
+                        ScamWarning(secret: .passphrase)
                         introduction(AppLocalization.string("Restoring this wallet takes its seed phrase and everything here, exactly as shown. Write it down apart from the phrase."))
-                        if let passphrase { value(passphrase, label: AppLocalization.string("Passphrase")) }
-                        if let hmacKey { value(hmacKey, label: AppLocalization.string("HMAC Master Key")) }
-                        if [passphrase, hmacKey].contains(where: { $0?.contains(" ") == true }) {
-                            Text(AppLocalization.string("␣ stands for a space.")).font(.caption).foregroundStyle(.secondary)
+                        CoveredSecret {
+                            if let passphrase { value(passphrase, label: AppLocalization.string("Passphrase")) }
+                            if let hmacKey { value(hmacKey, label: AppLocalization.string("HMAC Master Key")) }
+                            if [passphrase, hmacKey].contains(where: { $0?.contains(" ") == true }) {
+                                Text(AppLocalization.string("␣ stands for a space.")).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     notes()

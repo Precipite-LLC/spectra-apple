@@ -15,7 +15,7 @@ struct SendConfirmationStep: View {
     }
 
     private func confirmStep(selectedCoin: AssetHolding?) -> some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             amountCard(selectedCoin: selectedCoin)
             if let selectedCoin {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
@@ -23,19 +23,19 @@ struct SendConfirmationStep: View {
                         store: store, walletId: store.sendFlow.walletId, chain: selectedCoin.chainId,
                         sender: store.selectedWalletForSend()?.address,
                         recipient: recipientAddress)
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     SendCostRows(fee: networkFeeText, ceiling: feeCeilingText, total: totalText)
                     if let error = store.sendFlow.previewError {
                         HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
                             Label(error, systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption).foregroundStyle(.red)
+                                .font(.footnote).foregroundStyle(.red)
                             Spacer(minLength: 0)
                             Button(AppLocalization.string("Retry"), action: store.sendFlow.schedulePreview)
-                                .font(.caption.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                         }
                     } else if let refusal = store.sendAmountRefusal {
                         Label(refusal, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(.red)
+                            .font(.footnote).foregroundStyle(.red)
                     }
                 }
                 .padding(SpectraLayout.cardPadding)
@@ -43,6 +43,15 @@ struct SendConfirmationStep: View {
             }
             // Under the parties they are about, before anything else on the
             // page, as the built transaction's review puts its warnings.
+            if let lookalike = store.sendFlow.lookalike, let selectedCoin {
+                LookalikeWarning(destination: lookalike.destination, known: lookalike.known, chain: selectedCoin.chainId) {
+                    store.sendFlow.useKnownAddress(lookalike.known)
+                }
+                TickRow(
+                    text: AppLocalization.string("send.lookalike.confirm"),
+                    isOn: Bindable(store.sendFlow).hasComparedLookalike)
+                    .padding(SpectraLayout.cardPadding).spectraCardFill()
+            }
             ForEach(store.sendFlow.destinationWarnings, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline)
@@ -75,7 +84,7 @@ struct SendConfirmationStep: View {
             SendAmountSummaryView(
                 symbol: selectedCoin.symbol,
                 chain: selectedCoin.chainId, amount: store.sendFlow.amountInput,
-                fiatText: store.amounts.formattedFiatIfAvailable(confirmedQuote?.amountValue).map { "≈ \($0)" })
+                fiatText: store.amounts.formattedFiatIfAvailable(confirmedQuote?.amountValue).map(AmountPresentation.approximate))
         }
     }
 
@@ -97,8 +106,8 @@ struct SendConfirmationStep: View {
         guard let quote = confirmedQuote, !store.sendFlow.optionsChangeTheQuote else {
             return AppLocalization.string("Set when the transaction is built")
         }
-        return "≈ " + store.amounts.compactNetworkFee(
-            quote.preview.estimatedNetworkFee, value: quote.networkFeeValue, chain: quote.chainId)
+        return AmountPresentation.approximate(store.amounts.compactNetworkFee(
+            quote.preview.estimatedNetworkFee, value: quote.networkFeeValue, chain: quote.chainId))
     }
 
     /// The most the quoted send can cost, where it signs a budget the network
@@ -117,7 +126,8 @@ struct SendConfirmationStep: View {
         guard let total = confirmedQuote?.total, !store.sendFlow.optionsChangeTheQuote,
               !store.sendFlow.isPreparingPreview,
               store.sendFlow.previewError == nil, quoteIsCurrent else { return networkFeeText }
-        return "≈ " + store.amounts.formattedAssetAmount(total, symbol: coin.symbol, deploymentId: coin.id)
+        return AmountPresentation.approximate(
+            store.amounts.formattedAssetAmount(total, symbol: coin.symbol, deploymentId: coin.id))
     }
 }
 
@@ -138,7 +148,7 @@ struct SendStatusCards: View {
             }
             .padding(SpectraLayout.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular.tint(.red.opacity(0.06)), in: .rect(cornerRadius: SpectraLayout.Radius.card))
+            .spectraNoticeFill(.red)
         }
 
         if let sendVerificationNotice = store.sendFlow.verificationNotice {
@@ -150,7 +160,7 @@ struct SendStatusCards: View {
             }
             .padding(SpectraLayout.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular.tint(.spectraWarning.opacity(0.06)), in: .rect(cornerRadius: SpectraLayout.Radius.card))
+            .spectraNoticeFill(.spectraWarning)
         }
 
 

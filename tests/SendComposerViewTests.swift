@@ -54,10 +54,14 @@ struct SendComposerViewTests: IsolatedAppStateSuite {
             // A Mac has no Dynamic Type for a page to outgrow its screen in.
             #if os(iOS)
                 if typeSize.isAccessibilitySize {
+                    // The bars over a page take part of its screen, so it
+                    // outgrows what they leave, not the whole of its bounds.
                     let scrollView = try #require(window.scrollViews
-                        .filter { $0.contentSize.height > $0.bounds.height }
+                        .filter {
+                            $0.contentSize.height + $0.adjustedContentInset.top + $0.adjustedContentInset.bottom > $0.bounds.height
+                        }
                         .max { $0.bounds.height < $1.bounds.height })
-                    let bottom = max(0, scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
+                    let bottom = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
                     scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: bottom), animated: false)
                     try await Task.sleep(for: .milliseconds(200))
                     window.layout()

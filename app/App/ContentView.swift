@@ -54,7 +54,10 @@ struct ContentView: View {
             // the tabs reaches the screen.
             switch store.storeStatus {
             case .opening: SpectraLogoScreen()
-            case .open: MainTabView(store: store)
+            // In place of the tabs too: nothing of the app is used before its
+            // terms are accepted.
+            case .open:
+                if store.asksForTerms { TermsAcceptanceView(store: store) } else { MainTabView(store: store) }
             // Not a cover either: the snapshot and the lock go over its pages
             // and sheets as over any other's, and it stands under them as it
             // was. A cover gives way to the snapshot whenever the scene is
@@ -149,14 +152,14 @@ private struct AppCoverView: View {
             Text(AppLocalization.string("content.locked.title")).font(.title3.weight(.semibold))
             Text(AppLocalization.string("content.locked.subtitle")).font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            if let appLockError = store.appLockError { Text(appLockError).font(.caption).foregroundStyle(.red) }
+            if let appLockError = store.appLockError { Text(appLockError).font(.footnote).foregroundStyle(.red) }
             Button {
                 Task { await store.unlockApp() }
             } label: {
                 Label(AppLocalization.format("Unlock with %@", DeviceBiometry.current.name), systemImage: DeviceBiometry.current.symbol)
                     .font(.body.weight(.semibold)).frame(maxWidth: 220).padding(.vertical, SpectraLayout.Space.xs)
-            }.buttonStyle(.glassProminent).controlSize(.large)
-        }.padding(SpectraLayout.Space.xl).spectraElevatedFill().padding(SpectraLayout.Space.xl)
+            }.floatingButtonStyle().controlSize(.large)
+        }.padding(SpectraLayout.Space.xl).spectraCardFill().padding(SpectraLayout.Space.xl)
     }
 }
 

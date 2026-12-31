@@ -11,7 +11,7 @@ struct SendStagesView: View {
     private var artifact: SendArtifact { progress.artifact }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             if !hasFinalHistoryStatus { stageProgress }
             amountSummary
             if let terms = artifact.review.transferTerms { transferTerms(terms) }
@@ -28,25 +28,25 @@ struct SendStagesView: View {
                         AppLocalization.format("%@ Recipient", artifact.symbol)
                     })
                 if !artifact.additionalPayments.isEmpty {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     sendComposerSectionLabel(AppLocalization.string("Further Recipients"))
                     FurtherRecipientRows(
                         payments: artifact.additionalPayments, chain: artifact.chainId, symbol: artifact.symbol)
                 }
                 if let asset = artifact.returnedAsset {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     ReturnedAssetRow(asset: asset)
                 }
                 // What the quote the send was built from estimated, as the
                 // review put it. A receipt states the fee paid instead.
                 if !hasFinalHistoryStatus, let fee = artifact.review.networkFee {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     SendCostRows(
                         fee: store.amounts.reviewedNetworkFee(fee, chain: artifact.chainId),
                         ceiling: fee.ceiling.map { store.amounts.formattedNetworkFee($0, chain: artifact.chainId) },
                         total: artifact.review.total.map {
-                            "≈ " + store.amounts.formattedAssetAmount(
-                                $0, symbol: artifact.symbol, deploymentId: artifact.chainId.entry?.nativeDeploymentId)
+                            AmountPresentation.approximate(store.amounts.formattedAssetAmount(
+                                $0, symbol: artifact.symbol, deploymentId: artifact.chainId.entry?.nativeDeploymentId))
                         })
                 }
             }
@@ -133,14 +133,13 @@ struct SendStagesView: View {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityHidden(true)
             Text(title)
-                .font(.caption.weight(state == .current ? .semibold : .regular))
+                .font(.footnote.weight(state == .current ? .semibold : .regular))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
-        // As the composer's step bar: what is done and what is current in
-        // the accent, what is still to come in grey.
-        .foregroundStyle(state == .waiting ? Color.secondary : Color.accentColor)
+        // As the composer's step bar: the accent is the current step's.
+        .foregroundStyle(state == .current ? Color.accentColor : Color.secondary)
         .accessibilityElement(children: .combine)
         .accessibilityValue(state == .current ? AppLocalization.string("Current") : "")
     }
@@ -148,7 +147,9 @@ struct SendStagesView: View {
     private var amountSummary: some View {
         SendAmountSummaryView(
             symbol: artifact.symbol, chain: artifact.chainId, amount: artifact.amount,
-            status: progress.status, isReceipt: progress.status == .confirmed)
+            // Until something is submitted, the stages above say it all.
+            status: hasFinalHistoryStatus || !artifact.attempts.isEmpty ? progress.status : nil,
+            isReceipt: progress.status == .confirmed)
     }
 
     /// What the token's own rules do between the sender and the recipient.
@@ -157,30 +158,30 @@ struct SendStagesView: View {
             if terms.fee != "0" {
                 LabeledContent(AppLocalization.string("Token Fee"),
                                value: AmountPresentation.exactAmount(terms.fee, symbol: artifact.symbol))
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 LabeledContent(AppLocalization.string("Recipient Receives"),
                                value: AmountPresentation.exactAmount(terms.received, symbol: artifact.symbol))
             }
             if let carried = terms.carriedNative {
-                if terms.fee != "0" { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if terms.fee != "0" { Divider() }
                 LabeledContent(AppLocalization.string("Sent With It"),
                                value: AmountPresentation.exactAmount(carried, symbol: artifact.chainId.coinSymbol))
             }
             if let registration = terms.recipientRegistration {
-                if terms.fee != "0" || terms.carriedNative != nil { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if terms.fee != "0" || terms.carriedNative != nil { Divider() }
                 LabeledContent(AppLocalization.string("Recipient Registration"),
                                value: AmountPresentation.exactAmount(registration, symbol: artifact.chainId.coinSymbol))
             }
             if let program = terms.hookProgram {
                 if terms.fee != "0" || terms.carriedNative != nil || terms.recipientRegistration != nil {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                 }
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                     Label(AppLocalization.string("This token runs a program on every transfer, which can refuse it."),
                           systemImage: "gearshape.2")
                         .foregroundStyle(.spectraWarning)
                     Text(verbatim: program)
-                        .font(.caption.monospaced())
+                        .font(.footnote.monospaced())
                         .textSelection(.enabled)
                 }
             }
@@ -204,12 +205,12 @@ struct SendStagesView: View {
                 }
                 if let fee = store.amounts.receiptNetworkFeeText(for: record)
                     ?? store.amounts.confirmedNetworkFeeText(for: record) {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     LabeledContent(AppLocalization.string("Network Fee"), value: fee)
                         .font(.subheadline)
                 }
                 if let hash = record.transactionHash ?? artifact.transactionHash {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     TransactionHashRow(hash: hash)
                 }
                 if let explorer = record.explorerLink {
@@ -219,7 +220,7 @@ struct SendStagesView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, SpectraLayout.Space.s)
                     }
-                    .buttonStyle(.glass)
+                    .spectraCardButton()
                 }
             }
             .padding(SpectraLayout.cardPadding)
@@ -230,7 +231,7 @@ struct SendStagesView: View {
     private var technicalDetails: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             DisclosureGroup(AppLocalization.string("Transaction details")) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     preparedFieldRows
                     technicalValue(AppLocalization.string("Review digest"), value: artifact.reviewDigest)
                     if !artifact.signingPayloadHex.isEmpty {
@@ -239,7 +240,7 @@ struct SendStagesView: View {
                     if !artifact.attempts.isEmpty, !warnings.isEmpty {
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                             Text(AppLocalization.string("Review warnings"))
-                                .font(.caption.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             ReviewWarnings(artifact: artifact)
                         }
@@ -259,12 +260,12 @@ struct SendStagesView: View {
     /// The prepared transaction field by field, exactly as it will be
     /// signed: core's names and base units, never re-rounded here.
     private var preparedFieldRows: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(AppLocalization.string("Prepared transaction")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: AppLocalization.string("Prepared transaction"))
             VStack(spacing: 0) {
                 let fields = artifact.preparedFields
                 ForEach(Array(fields.enumerated()), id: \.offset) { index, field in
-                    if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                    if index > 0 { Divider() }
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.m) {
                             fieldName(field.name)
@@ -281,26 +282,27 @@ struct SendStagesView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.horizontal, SpectraLayout.Space.m)
-            .spectraInsetFill()
+            .padding(.horizontal, SpectraLayout.rowHorizontal)
+            .padding(.vertical, SpectraLayout.Space.xs)
+            .spectraCardFill()
         }
     }
 
     @ViewBuilder
     private func fieldName(_ name: String) -> some View {
         if !name.isEmpty {
-            Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: name).font(.footnote.monospaced()).foregroundStyle(.secondary)
         }
     }
 
     private func fieldValue(_ value: String) -> some View {
-        Text(verbatim: breakableAnywhere(value)).font(.caption.monospaced().weight(.regular))
+        Text(verbatim: breakableAnywhere(value)).font(.footnote.monospaced().weight(.regular))
             .accessibilityLabel(Text(verbatim: value))
     }
 
     private func technicalValue(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: title)
             technicalText(value)
         }
     }
@@ -310,21 +312,19 @@ struct SendStagesView: View {
     private func technicalText(_ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
             Text(verbatim: breakableAnywhere(value))
-                .font(.caption.monospaced().weight(.regular))
+                .font(.footnote.monospaced().weight(.regular))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(Text(verbatim: value))
             CopyButton(value: value)
         }
+        .spectraRowPadding()
+        .spectraCardFill()
     }
 
     @ViewBuilder
     private var stageNotice: some View {
-        if artifact.stage == .prepared {
-            Label(AppLocalization.string("Review the complete addresses. Signing and broadcasting remain separate actions."), systemImage: "checkmark.shield")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if !hasFinalHistoryStatus, !artifact.attempts.isEmpty {
+        if !hasFinalHistoryStatus, !artifact.attempts.isEmpty {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                 if progress.status == .awaitingConfirmation {
                     Label(AppLocalization.string("Node acceptance is not on-chain confirmation."), systemImage: "clock")
@@ -336,7 +336,7 @@ struct SendStagesView: View {
                     Text(pendingText).foregroundStyle(.secondary)
                 }
             }
-            .font(.caption)
+            .font(.footnote)
         }
     }
 

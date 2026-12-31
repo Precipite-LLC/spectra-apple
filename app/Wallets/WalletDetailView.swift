@@ -44,7 +44,6 @@ struct WalletDetailView: View {
         let walletTotalValueText: String
     }
     private var isWatchOnly: Bool { displayedWallet.signing.isWatchOnly }
-    private var isPrivateKeyWallet: Bool { displayedWallet.signing.isPrivateKey }
     private var displayedWallet: WalletState {
         store.wallet(for: wallet.id) ?? wallet
     }
@@ -70,26 +69,16 @@ struct WalletDetailView: View {
             wallet: wallet,
             // A wallet is on one chain, so its address is that chain's.
             walletAddress: wallet.address,
-            derivationPathsText: derivationPathsText(for: wallet),
+            derivationPathsText: wallet.derivationPathsText,
             walletBadge: AssetHolding.nativeChainBadge(for: wallet.family) ?? (nil, .mint),
             visibleHoldingPresentations: holdingPresentations,
             hiddenHoldingPresentations: hiddenPresentations,
             walletTotalValueText: store.amounts.formattedWalletTotal(walletId: wallet.id)
         )
     }
-    /// The wallet's derivation path, named by its profile and account when
-    /// core reads it as one.
-    private func derivationPathsText(for wallet: WalletState) -> String? {
-        guard !isWatchOnly, !isPrivateKeyWallet else { return nil }
-        guard let path = wallet.derivationPath, !path.isEmpty else { return nil }
-        guard let choice = wallet.derivationProfile else { return path }
-        return AppLocalization.format(
-            "wallet.detail.chainPath",
-            AppLocalization.format("derivation.profile_account_format", choice.profile.title, Int(choice.account)), path)
-    }
     private var watchOnlyBadge: some View {
-        Label(AppLocalization.string("Watching"), systemImage: "eye").font(.caption.weight(.semibold)).foregroundStyle(.tint).padding(
-            .horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs).background(Color.accentColor.opacity(0.15), in: Capsule())
+        Label(AppLocalization.string("Watching"), systemImage: "eye").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).padding(
+            .horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs).background(SpectraLayout.insetFill, in: Capsule())
     }
     /// Deleting the wallet from the advanced page removes it under both
     /// pages; leaving this one pops that one too.
@@ -99,8 +88,8 @@ struct WalletDetailView: View {
     }
     var body: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                walletHeroCard
+            LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
+                walletHeader
                 if let actions {
                     WalletEverydayActionBar(offers: actions.actions(in: .everyday), perform: perform)
                 }
@@ -123,7 +112,7 @@ struct WalletDetailView: View {
             .pageRefreshable {
                 _ = await store.performUserInitiatedRefresh(forChain: displayedWallet.chainId)
                 await loadActions()
-            }.navigationTitle(AppLocalization.string("Wallet Details")).inlineNavigationTitle()
+            }.navigationTitle(displayedWallet.name).inlineNavigationTitle()
             .clearNavigationBar()
             .toolbar {
             ToolbarItem(placement: .barTrailing) {
@@ -142,6 +131,10 @@ struct WalletDetailView: View {
             )
         }.navigationDestination(item: $openedAction) { action in
             actionPage(action)
+        }.navigationDestination(isPresented: store.sendFlowBinding(on: .home, over: wallet.id)) {
+            SendView(store: store)
+        }.navigationDestination(isPresented: store.receiveFlowBinding(over: wallet.id)) {
+            ReceiveView(store: store)
         }.task(id: ActionsKey(
             walletId: wallet.id, identityRevision: store.walletIdentityRevision, settings: store.appSettings
         )) {
@@ -188,7 +181,7 @@ struct WalletDetailView: View {
                 Task { await loadActions() }
             }
             .font(.subheadline.weight(.semibold))
-            .buttonStyle(.glass)
+            .spectraCardButton()
         }
         .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
         .spectraCardFill()
@@ -196,8 +189,8 @@ struct WalletDetailView: View {
     /// Open what `action` does: a flow the app presents, or its own page.
     private func perform(_ action: WalletAction) {
         switch action {
-        case .send: store.beginSend(walletId: wallet.id)
-        case .receive: store.beginReceive(walletId: wallet.id)
+        case .send: store.beginSend(walletId: wallet.id, over: wallet.id)
+        case .receive: store.beginReceive(walletId: wallet.id, over: wallet.id)
         case .openInExplorer:
             if let address = detailPresentation.walletAddress,
                let link = addressExplorerLink(chainId: displayedWallet.chainId, address: address),
@@ -277,45 +270,31 @@ struct WalletDetailView: View {
             EmptyView()
         }
     }
-    @ViewBuilder
-    private var walletHeroCard: some View {
+    private var walletHeader: some View {
         let presentation = detailPresentation
-        HStack(spacing: SpectraLayout.Space.m) {
-            CoinBadge(
-                artworkName: presentation.walletBadge.artworkName,
-                fallbackText: presentation.wallet.familyName,
-                color: presentation.walletBadge.color, size: 56, kind: .chain
-            )
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
-                    Text(presentation.wallet.name).font(.title2.weight(.bold)).foregroundStyle(Color.primary).lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Spacer(minLength: 0)
-                    if isWatchOnly { watchOnlyBadge }
-                }
-                Text(presentation.wallet.chainName).font(.subheadline.weight(.medium))
-                    .foregroundStyle(presentation.walletBadge.color)
-                if let ensName {
-                    Text(verbatim: ensName).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if presentation.wallet.balancesReadAt == nil {
-                    SpectraShimmer(height: 20).frame(maxWidth: 140)
-                        .accessibilityLabel(AppLocalization.string("Reading balances…"))
-                } else {
-                    BalanceText(text: presentation.walletTotalValueText, isHidden: store.preferences.hideBalances)
-                        .font(.title3.weight(.semibold)).foregroundStyle(Color.primary)
-                        .spectraNumericTextLayout(minimumScaleFactor: 0.7)
-                }
+        return SpectraBalanceHeader(
+            value: presentation.walletTotalValueText, isHidden: store.preferences.hideBalances,
+            isReading: presentation.wallet.balancesReadAt == nil
+        ) {
+            HStack(spacing: SpectraLayout.Space.s) {
+                CoinBadge(
+                    artworkName: presentation.walletBadge.artworkName,
+                    fallbackText: presentation.wallet.familyName,
+                    color: presentation.walletBadge.color, size: SpectraLayout.Badge.inline, kind: .chain
+                )
+                Text(presentation.wallet.chainName).font(.headline).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if isWatchOnly { watchOnlyBadge }
             }
-        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraElevatedFill()
+        } notes: {
+            if let ensName { Text(verbatim: ensName).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+        }
     }
     private var walletHoldingsCard: some View {
         let presentation = detailPresentation
         let shown = presentation.visibleHoldingPresentations
         return SpectraRowGroup(
-            title: AppLocalization.string("Holdings"), data: shown, header: { EmptyView() },
+            title: AppLocalization.string("Holdings"), data: shown,
             footer: { holdingsFooter(shown: shown, hidden: presentation.hiddenHoldingPresentations) }
         ) { holding in
             holdingRow(holding).spectraRowPadding()
@@ -334,14 +313,12 @@ struct WalletDetailView: View {
     private func holdingsFooter(shown: [HoldingPresentation], hidden: [HoldingPresentation]) -> some View {
         if shown.isEmpty && hidden.isEmpty {
             SpectraEmptyStateContent(
-                title: AppLocalization.string("No assets loaded"),
-                message: AppLocalization.string("No assets loaded for this wallet yet."),
-                systemImage: "tray"
+                title: AppLocalization.string("No assets loaded")
             )
             .padding(.horizontal, SpectraLayout.rowHorizontal).padding(.vertical, SpectraLayout.Space.m)
         }
         if !hidden.isEmpty {
-            if !shown.isEmpty { Divider().opacity(SpectraLayout.dividerOpacity) }
+            if !shown.isEmpty { Divider() }
             Button {
                 spectraHaptic(.light)
                 isShowingHiddenHoldings.toggle()
@@ -358,11 +335,11 @@ struct WalletDetailView: View {
             .accessibilityValue(AppLocalization.string(isShowingHiddenHoldings ? "Expanded" : "Collapsed"))
             if isShowingHiddenHoldings {
                 ForEach(hidden) { holding in
-                    Divider().padding(.leading, SpectraLayout.rowDividerInset).opacity(SpectraLayout.dividerOpacity)
+                    Divider().padding(.leading, SpectraLayout.rowDividerInset)
                     HStack(spacing: SpectraLayout.Space.m) {
                         holdingRow(holding)
                         Button(AppLocalization.string("Show")) { setHidden(holding.coin, false) }
-                            .buttonStyle(.glass).font(.caption.weight(.semibold))
+                            .spectraCardButton().font(.footnote.weight(.semibold))
                     }.spectraRowPadding()
                 }
             }
@@ -371,49 +348,59 @@ struct WalletDetailView: View {
     @ViewBuilder
     private func walletAddressCard(walletAddress: String) -> some View {
         let chain = displayedWallet.chainId
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Text(AppLocalization.string("Wallet Address")).font(.headline).foregroundStyle(Color.primary)
-                Spacer()
-                CopyButton(value: displayAddress(chain: chain, address: walletAddress), title: AppLocalization.string("Copy"))
-            }
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: AppLocalization.string("Wallet Address"))
             // Grouped and in its checksummed case, so it is compared a group
             // at a time; never hyphenated where it wraps.
-            Text(readableAddress(walletAddress, chain: chain)).font(.body.monospaced())
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.s)
-                .frame(maxWidth: .infinity, alignment: .leading).spectraInsetFill()
-                .accessibilityLabel(Text(verbatim: walletAddress))
+            CopyButton(value: displayAddress(chain: chain, address: walletAddress)) {
+                Text(readableAddress(walletAddress, chain: chain)).font(.callout.monospaced())
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, SpectraLayout.Space.xs)
+                    .accessibilityLabel(Text(verbatim: walletAddress))
+            }.spectraCardFill()
             // An ICP account is a hash of its principal; each names the
             // wallet to a different kind of sender.
             if let principal = displayedWallet.icpPrincipal {
-                Text(AppLocalization.string("Principal")).font(.subheadline.weight(.semibold))
-                Text(principal).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                    .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.s)
-                    .frame(maxWidth: .infinity, alignment: .leading).spectraInsetFill()
+                SpectraSectionHeader(title: AppLocalization.string("Principal"))
+                CopyButton(value: principal) {
+                    Text(principal).font(.callout.monospaced()).multilineTextAlignment(.leading)
+                        .padding(.vertical, SpectraLayout.Space.xs)
+                }.spectraCardFill()
                 Text(AppLocalization.string("Exchanges and ICP ledger transfers pay the account ID above. ICRC tokens and the NNS address the principal."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, SpectraLayout.rowHorizontal)
             }
-        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraCardFill()
+        }
     }
     /// A holding's badge, name and balance; its row pads it.
     private func holdingRow(_ holding: HoldingPresentation) -> some View {
         HStack(spacing: SpectraLayout.Space.m) {
             CoinBadge(
-                artworkName: holding.coin.artworkName, fallbackText: holding.coin.symbol, color: holding.coin.color, size: 36
+                artworkName: holding.coin.artworkName, fallbackText: holding.coin.symbol, color: holding.coin.color, size: SpectraLayout.Badge.row
             )
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(holding.coin.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                Text(verbatim: "\(holding.coin.symbol) • \(holding.coin.standardLabel)").font(.caption).foregroundStyle(.secondary)
+                Text(holding.coin.name).font(.headline).foregroundStyle(Color.primary)
+                Text(verbatim: "\(holding.coin.symbol) · \(holding.coin.standardLabel)").font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
                 BalanceText(text: holding.amountText, isHidden: store.preferences.hideBalances)
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).spectraNumericTextLayout()
+                    .font(.headline).foregroundStyle(Color.primary).spectraNumericTextLayout()
                 BalanceText(text: holding.valueText, isHidden: store.preferences.hideBalances)
-                    .font(.caption).foregroundStyle(.secondary).spectraNumericTextLayout()
+                    .font(.subheadline).foregroundStyle(.secondary).spectraNumericTextLayout()
             }
         }
+    }
+}
+
+extension WalletState {
+    /// The wallet's derivation path, named by its profile and account when
+    /// core reads it as one.
+    var derivationPathsText: String? {
+        guard !signing.isWatchOnly, !signing.isPrivateKey else { return nil }
+        guard let path = derivationPath, !path.isEmpty else { return nil }
+        guard let choice = derivationProfile else { return path }
+        return AppLocalization.format(
+            "wallet.detail.chainPath",
+            AppLocalization.format("derivation.profile_account_format", choice.profile.title, Int(choice.account)), path)
     }
 }

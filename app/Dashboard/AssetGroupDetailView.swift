@@ -16,14 +16,17 @@ struct AssetGroupDetailView: View {
     }
     var body: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 if let assetGroup {
-                    AssetDetailHeroCard(assetGroup: assetGroup, store: store)
+                    AssetDetailHeader(assetGroup: assetGroup, store: store)
                     AssetMoveButtons(store: store, assetGroup: assetGroup)
                     ForEach(assetGroup.holdings.filter { $0.coin.tokenStandard == .cip113 }, id: \.coin.id) {
                         AssetIssuerControlsCard(store: store, holding: $0.coin)
                     }
-                    AssetChainBreakdownCard(assetGroup: assetGroup, store: store)
+                    // On one network, the wallets below already name it.
+                    if assetGroup.holdings.count > 1 {
+                        AssetChainBreakdownCard(assetGroup: assetGroup, store: store)
+                    }
                     AssetWalletBreakdownCard(assetGroup: assetGroup, store: store)
                 } else {
                     SpectraEmptyStateCard(
@@ -47,6 +50,12 @@ struct AssetGroupDetailView: View {
                 }
             }
             .pageRefreshable { await store.performUserInitiatedRefresh() }
+            .navigationDestination(isPresented: store.sendFlowBinding(on: .home, over: assetGroupId)) {
+                SendView(store: store)
+            }
+            .navigationDestination(isPresented: store.receiveFlowBinding(over: assetGroupId)) {
+                ReceiveView(store: store)
+            }
     }
 }
 /// Send and Receive for this asset, from the wallets that can: Send opens on
@@ -71,54 +80,41 @@ private struct AssetMoveButtons: View {
     var body: some View {
         let send = sendTarget
         let receive = receiveWalletIds
-        GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Button {
-                    spectraHaptic(.medium)
-                    if let send { store.beginSend(walletId: send.walletId, holdingKey: send.holdingKey) }
-                } label: {
-                    Label(AppLocalization.string("Send"), systemImage: "arrow.up.right")
-                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.m)
-                }.buttonStyle(.glass).disabled(send == nil)
-                Button {
-                    spectraHaptic(.medium)
-                    store.beginReceive(walletId: receive.count == 1 ? receive[0] : nil)
-                } label: {
-                    Label(AppLocalization.string("Receive"), systemImage: "arrow.down.left")
-                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.m)
-                }.buttonStyle(.glass).tint(.accentColor).disabled(receive.isEmpty)
-            }
+        HStack(spacing: SpectraLayout.Space.s) {
+            SpectraQuickAction(title: AppLocalization.string("Send"), systemImage: "arrow.up.right") {
+                if let send {
+                    store.beginSend(walletId: send.walletId, holdingKey: send.holdingKey, over: assetGroup.id)
+                }
+            }.disabled(send == nil)
+            SpectraQuickAction(title: AppLocalization.string("Receive"), systemImage: "arrow.down.left") {
+                store.beginReceive(walletId: receive.count == 1 ? receive[0] : nil, over: assetGroup.id)
+            }.disabled(receive.isEmpty)
         }
     }
 }
-private struct AssetDetailHeroCard: View {
+private struct AssetDetailHeader: View {
     let assetGroup: DashboardAssetGroup
     let store: AppState
     var body: some View {
         let hidden = store.preferences.hideBalances
-        HStack(spacing: SpectraLayout.Space.m) {
-            CoinBadge(
-                artworkName: assetGroup.artworkName, fallbackText: assetGroup.symbol,
-                color: assetGroup.color, size: 60
-            )
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                Text(assetGroup.name).font(.title2.weight(.bold)).foregroundStyle(Color.primary)
+        SpectraBalanceHeader(value: store.amounts.formattedFiat(assetGroup.totalValue), isHidden: hidden) {
+            HStack(spacing: SpectraLayout.Space.s) {
+                CoinBadge(
+                    artworkName: assetGroup.artworkName, fallbackText: assetGroup.symbol,
+                    color: assetGroup.color, size: SpectraLayout.Badge.inline
+                )
+                Text(assetGroup.name).font(.headline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                BalanceText(text: store.amounts.formattedFiat(assetGroup.totalValue), isHidden: hidden)
-                    .font(.title3.weight(.semibold)).foregroundStyle(Color.primary)
-                    .spectraNumericTextLayout(minimumScaleFactor: 0.7)
-                BalanceText(
-                    text: store.amounts.formattedAssetAmount(
-                        assetGroup.totalAmount, symbol: assetGroup.symbol, deploymentId: assetGroup.identity.id),
-                    isHidden: hidden
-                ).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    .spectraNumericTextLayout(minimumScaleFactor: 0.7)
-                Text(AppLocalization.format("dashboard.asset.price", store.amounts.formattedFiat(assetGroup.price), assetGroup.symbol))
-                    .font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
-        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraElevatedFill()
+        } notes: {
+            BalanceText(
+                text: store.amounts.formattedAssetAmount(
+                    assetGroup.totalAmount, symbol: assetGroup.symbol, deploymentId: assetGroup.identity.id),
+                isHidden: hidden
+            ).font(.headline).foregroundStyle(.secondary).spectraNumericTextLayout(minimumScaleFactor: 0.7)
+            Text(AppLocalization.format("dashboard.asset.price", store.amounts.formattedFiat(assetGroup.price), assetGroup.symbol))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }
 /// What a CIP-113 token's issuer can do with it on one network, read from
@@ -132,7 +128,7 @@ private struct AssetIssuerControlsCard: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(AppLocalization.string("Issuer Controls")).font(.headline).foregroundStyle(Color.primary)
-                Text(holding.chainName).font(.caption2).foregroundStyle(.secondary)
+                Text(holding.chainName).font(.caption).foregroundStyle(.secondary)
             }
             if let terms {
                 ForEach(terms, id: \.self) { term in
@@ -210,14 +206,17 @@ private struct AssetBreakdownCard<Row: View>: View {
     let count: Int
     @ViewBuilder let row: (Int) -> Row
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            Text(title).font(.headline).foregroundStyle(Color.primary)
-            ForEach(0..<count, id: \.self) { index in
-                row(index)
-                if index < count - 1 { Divider().opacity(SpectraLayout.dividerOpacity) }
-            }
-        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraCardFill()
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: title)
+            VStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { index in
+                    row(index).spectraRowPadding()
+                    if index < count - 1 {
+                        Divider().padding(.leading, SpectraLayout.rowDividerInset)
+                    }
+                }
+            }.spectraCardFill()
+        }
     }
 }
 /// One share of the asset: where or who, then how much and what it is worth.
@@ -232,17 +231,17 @@ private struct AssetBreakdownRow: View {
     let hidesBalance: Bool
     var body: some View {
         HStack(alignment: .center, spacing: SpectraLayout.Space.m) {
-            CoinBadge(artworkName: badgeArtworkName, fallbackText: badgeMark, color: badgeColor, size: 30, kind: .chain)
+            CoinBadge(artworkName: badgeArtworkName, fallbackText: badgeMark, color: badgeColor, size: SpectraLayout.Badge.row, kind: .chain)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
-                Text(subtitle).font(.caption2).foregroundStyle(.secondary)
+                Text(title).font(.headline).foregroundStyle(Color.primary).lineLimit(1)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer(minLength: SpectraLayout.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
                 BalanceText(text: amountText, isHidden: hidesBalance)
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).spectraNumericTextLayout()
                 BalanceText(text: valueText, isHidden: hidesBalance)
-                    .font(.caption).foregroundStyle(.secondary).spectraNumericTextLayout()
+                    .font(.footnote).foregroundStyle(.secondary).spectraNumericTextLayout()
             }
         }
     }

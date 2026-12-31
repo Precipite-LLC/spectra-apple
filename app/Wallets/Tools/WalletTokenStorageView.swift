@@ -14,13 +14,13 @@ struct WalletTokenStorageView: View {
     @State private var refunding: NearStorageDeposit?
 
     var body: some View {
-        List {
+        SpectraList {
             if let storage {
                 Section {
                     if storage.deposits.isEmpty {
                         Text(AppLocalization.string("No storage deposits to get back.")).foregroundStyle(.secondary)
                     }
-                    ForEach(storage.deposits, id: \.contract) { row($0) }
+                    SpectraListRows(storage.deposits) { row($0) }
                 } footer: {
                     Text(AppLocalization.string("A token contract keeps a deposit, usually 0.00125 NEAR, for each account it holds a balance for, even after the tokens are gone. Once the account holds none of a token, unregistering returns the deposit."))
                 }
@@ -51,11 +51,11 @@ struct WalletTokenStorageView: View {
                 Spacer()
                 Text(verbatim: store.amounts.formattedNativeAmount(deposit.refund, chain: wallet.chainId)).font(.subheadline).monospacedDigit()
             }
-            Text(verbatim: deposit.contract).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: deposit.contract).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             if !wallet.signing.isWatchOnly {
                 Button(AppLocalization.string("Get Deposit Back")) { refunding = deposit }
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }
@@ -94,7 +94,7 @@ private struct RefundTokenStorageView: View {
         ) { artifact in
             Section {
                 LabeledContent(AppLocalization.string("Contract")) {
-                    Text(verbatim: deposit.contract).font(.caption.monospaced()).lineLimit(1)
+                    Text(verbatim: deposit.contract).font(.footnote.monospaced()).lineLimit(1)
                         .truncationMode(.middle)
                 }
                 if case let .refundTokenStorage(_, refund)? = artifact?.operation {

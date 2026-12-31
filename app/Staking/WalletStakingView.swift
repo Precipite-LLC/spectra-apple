@@ -27,6 +27,13 @@ struct WalletStakingView: View {
         return store.amounts.formattedAssetAmount(coin.amount, symbol: coin.symbol, deploymentId: coin.id)
     }
     private var requiresPassword: Bool { wallet?.signing.requiresPassword ?? true }
+    private var canSign: Bool { wallet?.signing.isWatchOnly == false }
+    /// Whether the passwords head the page: a review signs with them, and
+    /// some networks' positions are read with the wallet's. Otherwise they
+    /// are the stake form's last rows.
+    private var asksPasswordsFirst: Bool {
+        staking.session.progress != nil || staking.rules.positionsRequireAuthorization
+    }
     /// The wallets that can register a stake of this network: the user's
     /// signing wallets on the network the rules name.
     private var registrationWallets: [WalletState] {
@@ -43,16 +50,12 @@ struct WalletStakingView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                if let entry = CoreReferenceTables.stakingEntry(for: chain) { mechanics(entry) }
+            VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 if wallet?.signing.isWatchOnly == true {
-                    Text(AppLocalization.string("staking.watch_only")).font(.caption).foregroundStyle(.secondary)
-                } else if requiresPassword {
-                    passwordCard
+                    Text(AppLocalization.string("staking.watch_only")).font(.footnote).foregroundStyle(.secondary)
+                        .padding(.horizontal, SpectraLayout.rowHorizontal)
                 }
-                if registrationRequiresPassword, let registering = staking.registeringWalletId {
-                    registrationPasswordCard(registering)
-                }
+                if asksPasswordsFirst { passwords }
                 if !staking.walletId.isEmpty {
                     if let progress = staking.session.progress {
                         StakingTransactionView(
@@ -61,15 +64,20 @@ struct WalletStakingView: View {
                             confirmsSigning: $confirmsSigning, confirmsBroadcast: $confirmsBroadcast)
                     } else {
                         StakingPositionsView(
-                            staking: staking, canSign: wallet?.signing.isWatchOnly == false,
+                            staking: staking, canSign: canSign,
                             requiresPassword: requiresPassword, hidesBalances: store.preferences.hideBalances)
-                        preparation
+                        if canSign { preparation }
                         savedTransactions
+                        if let entry = CoreReferenceTables.stakingEntry(for: chain) { mechanics(entry) }
+                        if !staking.rules.positionsRequireAuthorization {
+                            StakingMissingPositionView(staking: staking)
+                        }
                     }
                 }
             }.spectraScreenPadding()
         }
         .scrollDismissesKeyboard(.interactively)
+        .stakingRefreshable(staking)
         .background(SpectraBackdrop().ignoresSafeArea())
         .navigationTitle(AppLocalization.string("Staking")).inlineNavigationTitle()
         .clearNavigationBar()
@@ -115,159 +123,199 @@ struct WalletStakingView: View {
         }
     }
 
-    /// The one place the password is typed; every step reads it.
-    private var passwordCard: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            SecureField(AppLocalization.string("Wallet Password"), text: $staking.password)
-                .textContentType(.password).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-            Text(AppLocalization.string("staking.password_once")).font(.caption).foregroundStyle(.secondary)
-        }.padding(SpectraLayout.cardPadding).spectraCardFill()
+    /// The passwords the page's steps need, each typed once: the wallet's
+    /// own, and the registering wallet's, which has its own.
+    @ViewBuilder private var passwords: some View {
+        if needsPasswords {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                SpectraCardRows { passwordRows }
+                footnote(AppLocalization.string("staking.password_once"))
+            }
+        }
     }
-
-    /// The registering wallet's password, typed apart from this wallet's:
-    /// each wallet has its own.
-    private func registrationPasswordCard(_ walletId: String) -> some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+    private var needsPasswords: Bool {
+        (requiresPassword && wallet?.signing.isWatchOnly != true)
+            || (registrationRequiresPassword && staking.registeringWalletId != nil)
+    }
+    @ViewBuilder private var passwordRows: some View {
+        if requiresPassword, wallet?.signing.isWatchOnly != true {
+            SecureField(AppLocalization.string("Wallet Password"), text: $staking.password)
+                .textContentType(.password).spectraRowPadding()
+        }
+        if registrationRequiresPassword, let registering = staking.registeringWalletId {
             SecureField(
                 AppLocalization.format(
-                    "staking.registration_password_format", store.wallet(for: walletId)?.name ?? walletId),
+                    "staking.registration_password_format", store.wallet(for: registering)?.name ?? registering),
                 text: $staking.registrationPassword
             )
-            .textContentType(.password).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-            Text(AppLocalization.string("staking.password_once")).font(.caption).foregroundStyle(.secondary)
-        }.padding(SpectraLayout.cardPadding).spectraCardFill()
+            .textContentType(.password).spectraRowPadding()
+        }
     }
 
     /// The wallet that registers a stake on another network, chosen from
     /// the user's own.
-    @ViewBuilder private var registrationWalletPicker: some View {
+    @ViewBuilder private var registrationWalletRow: some View {
         if let network = staking.rules.registrationWalletChain {
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-                if registrationWallets.isEmpty {
-                    Text(AppLocalization.format("staking.registration_wallet_missing_format", network.displayName))
-                        .font(.subheadline)
-                } else {
-                    HStack {
-                        Text(AppLocalization.string("staking.registration_wallet")).font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Picker(AppLocalization.string("staking.registration_wallet"), selection: $staking.registrationWalletId) {
-                            Text(AppLocalization.string("staking.choose_registration_wallet")).tag("")
-                            ForEach(registrationWallets, id: \.id) { wallet in
-                                Text(verbatim: wallet.name).tag(wallet.id)
-                            }
+            if registrationWallets.isEmpty {
+                Text(AppLocalization.format("staking.registration_wallet_missing_format", network.displayName))
+                    .spectraRowPadding()
+            } else {
+                HStack(spacing: SpectraLayout.Space.s) {
+                    Text(AppLocalization.string("staking.registration_wallet"))
+                    Spacer(minLength: SpectraLayout.Space.s)
+                    Picker(AppLocalization.string("staking.registration_wallet"), selection: $staking.registrationWalletId) {
+                        Text(AppLocalization.string("staking.choose_registration_wallet")).tag("")
+                        ForEach(registrationWallets, id: \.id) { wallet in
+                            Text(verbatim: wallet.name).tag(wallet.id)
                         }
-                        .pickerStyle(.menu)
-                        .tint(.secondary)
-                        .accessibilityIdentifier("staking.registrationWallet")
                     }
+                    .rowMenuPickerStyle()
+                    .accessibilityIdentifier("staking.registrationWallet")
                 }
-                Text(AppLocalization.format("staking.registration_wallet_help_format", network.displayName))
-                    .font(.caption).foregroundStyle(.secondary)
+                .spectraRowPadding()
             }
         }
     }
 
+    /// What staking on this network is, after what there is to do.
     private func mechanics(_ entry: StakingChainEntry) -> some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            Text(AppLocalization.string(entry.shortMechanic)).font(.headline)
-            HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
-                Text(AppLocalization.string("Minimum Stake")).foregroundStyle(.secondary)
-                Spacer()
-                Text(AppLocalization.string(entry.minimumStake)).multilineTextAlignment(.trailing)
-            }.font(.subheadline)
-            HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
-                Text(AppLocalization.string("Unbonding")).foregroundStyle(.secondary)
-                Spacer()
-                Text(AppLocalization.string(entry.unbondingPeriod)).multilineTextAlignment(.trailing)
-            }.font(.subheadline)
+        SpectraCardRows {
+            SpectraValueRow(
+                label: AppLocalization.string("Minimum Stake"), value: AppLocalization.string(entry.minimumStake)
+            ).spectraRowPadding()
+            SpectraValueRow(
+                label: AppLocalization.string("Unbonding"), value: AppLocalization.string(entry.unbondingPeriod)
+            ).spectraRowPadding()
             DisclosureGroup(AppLocalization.string("How it works")) {
-                Text(AppLocalization.string(entry.explanation)).font(.subheadline).foregroundStyle(
-                    .secondary
-                )
+                VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                    Text(AppLocalization.string(entry.shortMechanic))
+                    Text(AppLocalization.string(entry.explanation)).foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, SpectraLayout.Space.xs)
+                .padding(.bottom, SpectraLayout.Space.s)
             }
             .disclosureGroupStyle(.spectra)
-        }.padding(SpectraLayout.cardPadding).spectraElevatedFill()
+            .padding(.horizontal, SpectraLayout.Space.m)
+        }
     }
 
+    /// The action being prepared: a stake, or what a position's button chose.
     private var preparation: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            HStack {
-                Text(staking.action.localizedTitle).font(.headline)
-                Spacer()
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            HStack(alignment: .firstTextBaseline) {
+                SpectraSectionHeader(title: staking.action.localizedTitle)
                 if staking.positionId != nil {
-                    Button(AppLocalization.string("staking.new_stake")) { staking.startStake() }.buttonStyle(
-                        .glass)
+                    Button(AppLocalization.string("staking.new_stake")) { staking.startStake() }
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.trailing, SpectraLayout.rowHorizontal)
                 }
             }
-            if let position = staking.positionId {
-                Text(verbatim: position).font(.caption.monospaced()).foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-            }
-            if staking.rules.validatorRequired {
-                TextField(
-                    AppLocalization.string(
-                        staking.action == .delegateVote
-                            ? "staking.vote_delegate_identifier" : "staking.validator_identifier"),
-                    text: $staking.validatorId)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled().padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-                if let name = staking.validatorName(staking.validatorId) {
-                    Label(name, systemImage: "checkmark.seal").font(.caption.weight(.semibold))
+            SpectraCardRows {
+                if let position = staking.positionId {
+                    Text(verbatim: position).font(.footnote.monospaced()).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        .spectraRowPadding()
                 }
-                // Pushed once the list is read: covering this page cancels
-                // its read, which would leave the list empty.
-                Button(
-                    AppLocalization.string(
-                        staking.action == .delegateVote ? "staking.choose_vote_delegate" : "staking.choose_validator")
-                ) { showsValidators = true }
-                    .buttonStyle(.glass).disabled(staking.isLoading)
-            }
-            if staking.rules.amountAllowed {
-                TextField(
-                    AppLocalization.string(staking.rules.amountRequired ? "Amount" : "staking.optional_amount"),
-                    text: $staking.amount
-                )
-                .keyboardType(.decimalPad).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-                    .overlay(alignment: .trailing) {
-                        Text(verbatim: chain.coinSymbol).font(.subheadline).foregroundStyle(.secondary)
-                            .padding(.trailing, SpectraLayout.Space.m)
+                if staking.rules.validatorRequired { validatorRow }
+                if staking.rules.amountAllowed { amountRow }
+                registrationWalletRow
+                if staking.rules.lockupRequired {
+                    fieldRow(AppLocalization.string("staking.dissolve_delay")) {
+                        TextField(AppLocalization.string("staking.dissolve_delay"), text: $staking.lockupSeconds, prompt: Text(verbatim: "0"))
+                            .keyboardType(.numberPad)
                     }
-                // What there is to stake. No Max: what a stake must leave for
-                // its fee and the network's reserve differs by network, and
-                // core does not yet answer it, so the figure is the user's.
-                if staking.action == .stake, let available = availableToStake {
-                    BalanceText(text: available, isHidden: store.preferences.hideBalances) {
-                        AppLocalization.format("Available: %@", $0)
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
                 }
-                if !staking.rules.amountRequired {
-                    Text(AppLocalization.string("staking.full_withdrawal")).font(.caption).foregroundStyle(
-                        .secondary)
-                }
+                if !asksPasswordsFirst { passwordRows }
             }
-            registrationWalletPicker
-            if staking.rules.lockupRequired {
-                TextField(AppLocalization.string("staking.dissolve_delay"), text: $staking.lockupSeconds)
-                    .keyboardType(.numberPad).padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-                Text(AppLocalization.string("staking.dissolve_delay_help")).font(.caption).foregroundStyle(
-                    .secondary)
+            ForEach(formNotes, id: \.self) { footnote($0) }
+            if let error = staking.stepError {
+                StakingErrorText(message: error).padding(.horizontal, SpectraLayout.rowHorizontal)
             }
-            Text(AppLocalization.string("staking.build_explanation")).font(.caption).foregroundStyle(
-                .secondary)
             Button {
                 staking.begin(.build)
             } label: {
-                Label(AppLocalization.string("Build Transaction"), systemImage: "hammer.fill")
-            }.buttonStyle(.glassProminent)
-                .disabled(
-                    wallet?.signing.isWatchOnly != false || (requiresPassword && staking.password.isEmpty)
-                        || (staking.rules.registrationWalletChain != nil && staking.registrationWalletId.isEmpty))
-                .accessibilityIdentifier("staking.build")
-            if staking.isBusy { ProgressView() }
-            if let error = staking.stepError {
-                StakingErrorText(message: error)
+                if staking.isBusy {
+                    ProgressView()
+                } else {
+                    Text(AppLocalization.string("Review"))
+                }
             }
-        }.padding(SpectraLayout.cardPadding).spectraCardFill().disabled(staking.isBusy)
+            .spectraPrimaryButton()
+            .disabled(
+                !canSign || (requiresPassword && staking.password.isEmpty)
+                    || (staking.rules.validatorRequired && staking.validatorId.isEmpty)
+                    || (staking.rules.amountRequired && staking.amount.isEmpty)
+                    || (staking.rules.registrationWalletChain != nil && staking.registrationWalletId.isEmpty))
+            .accessibilityIdentifier("staking.build")
+            .padding(.top, SpectraLayout.Space.s)
+        }.disabled(staking.isBusy)
+    }
+
+    /// Opens the list, whose search also takes an identifier it lacks.
+    /// Pushed once the list is read: covering this page cancels its read,
+    /// which would leave the list empty.
+    private var validatorRow: some View {
+        let votes = staking.action == .delegateVote
+        return Button { showsValidators = true } label: {
+            HStack(spacing: SpectraLayout.Space.m) {
+                Text(AppLocalization.string(votes ? "staking.vote_delegate" : "staking.validator")).foregroundStyle(Color.primary)
+                Spacer(minLength: SpectraLayout.Space.m)
+                if staking.isLoading {
+                    ProgressView()
+                } else {
+                    Text(staking.validatorId.isEmpty
+                        ? AppLocalization.string("Choose")
+                        : staking.validatorName(staking.validatorId) ?? staking.validatorId)
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+            }.spectraRowPadding()
+        }
+        .buttonStyle(.plain).disabled(staking.isLoading)
+        .accessibilityIdentifier("staking.validator")
+    }
+
+    /// What there is to stake is under the card. No Max: what a stake must
+    /// leave for its fee and the network's reserve differs by network, and
+    /// core does not yet answer it, so the figure is the user's.
+    private var amountRow: some View {
+        fieldRow(AppLocalization.string(staking.rules.amountRequired ? "Amount" : "staking.optional_amount")) {
+            TextField(AppLocalization.string("Amount"), text: $staking.amount, prompt: Text(verbatim: "0"))
+                .keyboardType(.decimalPad)
+            Text(verbatim: chain.coinSymbol).foregroundStyle(.secondary)
+        }
+    }
+
+    /// A field at the end of its row, after its label.
+    private func fieldRow<Field: View>(_ label: String, @ViewBuilder field: () -> Field) -> some View {
+        HStack(spacing: SpectraLayout.Space.s) {
+            Text(label).layoutPriority(1)
+            Spacer(minLength: SpectraLayout.Space.s)
+            field().multilineTextAlignment(.trailing)
+        }.spectraRowPadding()
+    }
+
+    /// The form's footer: what is left to stake, then what a field means.
+    private var formNotes: [String] {
+        var notes: [String] = []
+        if staking.action == .stake, let available = availableToStake, !store.preferences.hideBalances {
+            notes.append(AppLocalization.format("Available: %@", available))
+        }
+        if staking.rules.amountAllowed, !staking.rules.amountRequired {
+            notes.append(AppLocalization.string("staking.full_withdrawal"))
+        }
+        if let network = staking.rules.registrationWalletChain {
+            notes.append(AppLocalization.format("staking.registration_wallet_help_format", network.displayName))
+        }
+        if staking.rules.lockupRequired { notes.append(AppLocalization.string("staking.dissolve_delay_help")) }
+        return notes
+    }
+
+    private func footnote(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, SpectraLayout.rowHorizontal)
     }
 
     @ViewBuilder private var savedTransactions: some View {
@@ -281,10 +329,10 @@ struct WalletStakingView: View {
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                         Text(saved.staking?.action.localizedTitle ?? AppLocalization.string("Staking")).font(
                             .subheadline.weight(.semibold))
-                        Text(verbatim: AmountPresentation.exactAmount(saved.amount, symbol: saved.symbol)).font(.caption).foregroundStyle(
+                        Text(verbatim: AmountPresentation.exactAmount(saved.amount, symbol: saved.symbol)).font(.footnote).foregroundStyle(
                             .secondary)
                         Text(AppLocalization.string(saved.stage == .prepared ? "Awaiting signing" : "Signed"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).spectraRowPadding()
                 }.buttonStyle(.plain).disabled(staking.isBusy)
             }

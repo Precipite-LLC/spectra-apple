@@ -21,12 +21,12 @@ struct MoneroOfflineSigningView: View {
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Picker(AppLocalization.string("Offline Signing"), selection: $signing.job) {
                 Text(AppLocalization.string("Transaction")).tag(MoneroOfflineSigningState.Job.transaction)
                 Text(AppLocalization.string("Key Images")).tag(MoneroOfflineSigningState.Job.keyImages)
             }
-            .pickerStyle(.segmented).listRowBackground(Color.clear).disabled(signing.isWorking)
+            .labelsHidden().pickerStyle(.segmented).listRowBackground(Color.clear).disabled(signing.isWorking)
             fileSection
             if let review = signing.review {
                 MoneroOfflineReviewSections(chain: wallet.chainId, review: review)
@@ -177,9 +177,9 @@ struct MoneroOfflineSignedSections: View {
                 TransactionHashRow(hash: transaction.txid)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                     Text(AppLocalization.string("Transaction Key"))
-                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                     CopyButton(value: transaction.txKey, padded: false) {
-                        Text(verbatim: breakableAnywhere(transaction.txKey)).font(.caption.monospaced())
+                        Text(verbatim: breakableAnywhere(transaction.txKey)).font(.footnote.monospaced())
                             .foregroundStyle(Color.primary)
                     }
                 }

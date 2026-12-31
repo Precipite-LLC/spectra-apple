@@ -18,7 +18,7 @@ struct MoneroKeyImagesView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.l) {
                     Text(AppLocalization.string("This wallet sees what it spent, and can send, once it has the key images of its outputs. Only the wallet that holds the spend key can make them."))
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -27,15 +27,15 @@ struct MoneroKeyImagesView: View {
                         text: AppLocalization.string("Save this wallet's outputs and open the file on the device that holds the spend key: under Offline Signing in Spectra, or with import_outputs in monero-wallet-cli.")
                     ) {
                         Button(AppLocalization.string("Save Outputs")) { Task { await saveOutputs() } }
-                            .buttonStyle(.glass).disabled(isWorking)
-                        SavedFileLabel(name: savedName).font(.caption)
+                            .spectraCardButton().disabled(isWorking)
+                        SavedFileLabel(name: savedName).font(.footnote)
                     }
                     ExchangeStep(
                         number: 2,
                         text: AppLocalization.string("Open the key images it gives back (export_key_images in monero-wallet-cli). The wallet then scans again from its restore height.")
                     ) {
                         Button(AppLocalization.string("Choose Key Image File")) { isChoosingFile = true }
-                            .buttonStyle(.glassProminent).disabled(isWorking)
+                            .buttonStyle(.borderedProminent).disabled(isWorking)
                     }
                     if isWorking { ProgressView().frame(maxWidth: .infinity) }
                     if let imported {
@@ -47,7 +47,7 @@ struct MoneroKeyImagesView: View {
                         ).font(.subheadline).foregroundStyle(.green)
                     }
                     if let error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
                     }
                 }
                 .padding(SpectraLayout.cardPadding)

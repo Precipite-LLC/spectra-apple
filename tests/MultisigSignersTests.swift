@@ -84,7 +84,7 @@ struct MultisigSignersTests: IsolatedAppStateSuite {
             attached: nil, sequence: "0", expiresAt: nil, expiresAtHeight: nil, complete: false, cancellerWalletId: nil,
             data: "{}", submittedTxid: nil)
         try show(
-            List { MultisigChangeSections(store: makeState(), session: session, change: change) },
+            SpectraList { MultisigChangeSections(store: makeState(), session: session, change: change) },
             named: "A change of signers")
     }
 }

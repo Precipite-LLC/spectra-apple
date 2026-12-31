@@ -28,7 +28,7 @@ Read the one that covers what you are changing:
 | Doc | Covers |
 |---|---|
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the app's Swift is put together: one target for iOS and macOS, `AppState` and its domains, sends, and keeping the shell thin |
-| [IOS-UI.md](docs/IOS-UI.md) | Liquid Glass, typography, color, layout and corner radii, and what the Mac app does differently |
+| [IOS-UI.md](docs/IOS-UI.md) | Cards, Liquid Glass, typography, color, layout and corner radii, and what the Mac app does differently |
 | [SWIFT-BINDINGS.md](docs/SWIFT-BINDINGS.md) | The core package the app links, and its Swift bindings |
 | [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining app work |
 | [CHANGELOG.md](docs/CHANGELOG.md) | What each commit changed, and why |
@@ -112,7 +112,8 @@ actually ran.
 | Broad refactors, FFI and cross-platform changes, or a core change the app depends on | All four targets, and core's own for what changed in the core checkout, unless I say otherwise |
 
 The four targets are `make lint`, `check-ui`, `test-ios` and `test-mac`: the
-source scans, which read the core checkout `SPECTRA` names; the design-token check;
+source scans, which read the core checkout `SPECTRA` names; the design-token
+and symbol checks;
 and `xcodebuild test` on an iPhone simulator and on macOS. No target runs
 them all: each is run by name. The Makefile holds the exact commands.
 `test-mac` needs the Mac app signed with its keychain access group (Xcode's
@@ -142,19 +143,22 @@ pre-existing without evidence.
   and spectra-core's `docs/FFI-BOUNDARY.md`.
 - Never hand-edit `core-apple/`. Change the Rust API in the core
   checkout and rebuild and copy the package. A Swift file that uses core says `import SpectraCore`.
-- [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for Liquid Glass,
-  typography, color, layout and corner radii.
+- [docs/IOS-UI.md](docs/IOS-UI.md) is the authority for cards, Liquid
+  Glass, typography, color, layout and corner radii.
 - Push a page rather than present a sheet for what a page opens to change
   options or read more: I do not like popups. A sheet stays for what has to
   float over the page, such as the camera scanner.
-- The app targets **iOS 26** and **macOS 26** (the deployment targets in the
+- The app targets **iOS 17** and **macOS 14** (the deployment targets in the
   Xcode project) from one target and one set of sources, in the **Swift 6**
-  language mode. A view names a platform through the helpers in
-  `PlatformChrome.swift`; `#if os(macOS)` belongs where the platform itself
-  differs (AppKit views, the camera, the pasteboard), not in a page's layout.
-  A change to shared Swift is built for both: `make ios` and `make mac`. Write for that floor with the current idiom:
-  no `#available` checks or fallbacks for older releases, `@Observable` rather
-  than `ObservableObject`/`@Published`, `NavigationStack` rather than
+  language mode, and its design is that of iOS 26 and macOS 26. What an older
+  release lacks has one stand-in, in `PlatformChrome.swift`, a design token or
+  the component that needs it: a page has no `#available` of its own
+  ([IOS-UI.md](docs/IOS-UI.md#older-systems)). A view names a platform through
+  the helpers in `PlatformChrome.swift`; `#if os(macOS)` belongs where the
+  platform itself differs (AppKit views, the camera, the pasteboard), not in a
+  page's layout. A change to shared Swift is built for both: `make ios` and
+  `make mac`. Write the current idiom: `@Observable` rather than
+  `ObservableObject`/`@Published`, `NavigationStack` rather than
   `NavigationView`, and async/await rather than completion handlers or GCD
   unless an API requires a queue. If an iOS 26 API is unfamiliar, check
   Apple's current documentation rather than falling back to an older pattern.
@@ -178,8 +182,14 @@ pre-existing without evidence.
   sit at its top level. The folder is an Xcode synchronized group: adding or
   moving a file under it needs no project edit, and file names stay unique
   across the module. `Info.plist` is excluded from the group's membership,
-  since the build reads it through `INFOPLIST_FILE`. The Live Activity
-  extension is in `extensions/`, the tests in `tests/`.
+  since the build reads it through `INFOPLIST_FILE` and merges the target's
+  build settings into it: the app's name, version and category are set in
+  Xcode's General tab, not in the file. The Live Activity extension, in
+  `extensions/`, works the same way, and its version and build are the app's.
+  The tests are in `tests/`.
+- `app/PrivacyInfo.xcprivacy` gives Apple's reason code for each kind of
+  system API it asks one for that the app's binary calls, core and its
+  dependencies included. A change that adds such a kind adds its entry.
 - Name an extension file `<Type>+<Topic>.swift` (`AppState+SendFlow.swift`,
   `SendFlowState+Preview.swift`), a file of free functions or of extensions
   across several types after its topic, and any other file after its type.
@@ -231,13 +241,16 @@ then it moves to that app's own tables.
 
 ## Icons
 
-Never edit `app/Assets.xcassets/` by hand: `scripts/export-swift-icons.sh`
-generates its icons from three sources in spectra-core, all with their rules in
+Never edit `app/Assets.xcassets/` or `app/AppIcon.icon` by hand:
+`scripts/export-swift-icons.sh` writes their icons from three sources in
+spectra-core, all with their rules in
 spectra-core's `AGENTS.md`.
 
-- spectra-core's `icons/appicon/` holds the 1024-point app icon sources. They
-  export as 1024×1024 PNGs to `AppIcon.appiconset`; keep that destination
-  name. Exporting them needs ImageMagick (`brew install imagemagick`).
+- The app icon is an Icon Composer document, spectra-core's
+  `icons/appicon/AppIcon.icon`, copied to `app/AppIcon.icon`: Xcode builds every
+  size and appearance from its layers, for the iPhone and the Mac. Keep its
+  name, which the app target's settings give. Edit it in Icon Composer in the
+  spectra-core checkout, not here.
 - The crypto icons are core's library in spectra-core's `icons/crypto/`, each coin
   and token on a disc. They export to the matching `crypto` asset group,
   without a namespace.

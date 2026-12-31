@@ -17,23 +17,17 @@ struct SendAmountPage: View {
     private var quoteIsCurrent: Bool { store.sendFlow.quoteIsCurrent }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             SendAssetContextView(store: store)
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-                FlowPageHeading(title: AppLocalization.string("How much are you sending?"))
-                SendRecipientIdentityView(
-                    store: store, chain: presentation.selectedCoin?.chainId,
-                    address: store.sendFlow.address, compact: true)
-            }
+            SendRecipientIdentityView(
+                store: store, chain: presentation.selectedCoin?.chainId,
+                address: store.sendFlow.address, compact: true)
 
             VStack(spacing: SpectraLayout.Space.l) {
-                if let coin = presentation.selectedCoin {
-                    CoinBadge(artworkName: coin.artworkName, fallbackText: coin.symbol, color: coin.color, size: 44)
-                }
                 amountField
 
                 VStack(spacing: SpectraLayout.Space.xs) {
-                    Text(AppLocalization.string("Available to send")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("Available to send")).font(.footnote).foregroundStyle(.secondary)
                     maximumText.font(.headline).spectraNumericTextLayout()
                     // Why the maximum is not the balance: a coin pays its own
                     // fee. A token's maximum is its balance.
@@ -42,7 +36,7 @@ struct SendAmountPage: View {
                         BalanceText(text: balance, isHidden: store.preferences.hideBalances) {
                             AppLocalization.format("Wallet balance %@, less the network fee", $0)
                         }
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -50,34 +44,32 @@ struct SendAmountPage: View {
                 .padding(.top, SpectraLayout.Space.s)
 
                 if presentation.selectedCoin?.hasBalance == true {
-                    GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-                        if dynamicTypeSize.isAccessibilitySize {
-                            LazyVGrid(columns: [
-                                GridItem(.flexible(), spacing: SpectraLayout.Space.s),
-                                GridItem(.flexible(), spacing: SpectraLayout.Space.s)
-                            ], spacing: SpectraLayout.Space.s) {
-                                ForEach(Self.shortcutPercentages, id: \.self) { percentage in
-                                    percentButton(percentage: percentage)
-                                }
+                    if dynamicTypeSize.isAccessibilitySize {
+                        LazyVGrid(columns: [
+                            GridItem(.flexible(), spacing: SpectraLayout.Space.s),
+                            GridItem(.flexible(), spacing: SpectraLayout.Space.s)
+                        ], spacing: SpectraLayout.Space.s) {
+                            ForEach(Self.shortcutPercentages, id: \.self) { percentage in
+                                percentButton(percentage: percentage)
                             }
-                        } else {
-                            HStack(spacing: SpectraLayout.Space.s) {
-                                ForEach(Self.shortcutPercentages, id: \.self) { percentage in
-                                    percentButton(percentage: percentage)
-                                }
+                        }
+                    } else {
+                        HStack(spacing: SpectraLayout.Space.s) {
+                            ForEach(Self.shortcutPercentages, id: \.self) { percentage in
+                                percentButton(percentage: percentage)
                             }
                         }
                     }
                 }
 
                 amountProblem
-                    .font(.caption)
+                    .font(.footnote)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, SpectraLayout.Space.xl)
             .padding(.horizontal, SpectraLayout.cardPadding)
             .frame(maxWidth: .infinity)
-            .spectraElevatedFill()
+            .spectraCardFill()
             .keyboardAnchor()
         }
     }
@@ -143,7 +135,7 @@ struct SendAmountPage: View {
     private var approximateValue: some View {
         if !store.sendFlow.amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let quoted = quoteIsCurrent && store.sendQuoteForEnteredAmount != nil
-            Text(presentation.selectedCoinApproximateFiatText.map { "≈ \($0)" }
+            Text(presentation.selectedCoinApproximateFiatText.map(AmountPresentation.approximate)
                 ?? AppLocalization.string("No price available"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -203,7 +195,7 @@ struct SendAmountPage: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
-        .buttonStyle(.glass)
+        .spectraCardButton()
         .disabled(amount == nil)
         .accessibilityLabel(percentage == 100
             ? AppLocalization.string("Maximum after estimated fees")

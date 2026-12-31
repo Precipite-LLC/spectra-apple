@@ -39,4 +39,11 @@ struct AmountPresentationTests {
         #expect(isValidAmountInput(text: AmountPresentation.canonicalDecimalInput("0,25", locale: german), maxDecimals: 8))
         #expect(AmountPresentation.canonicalDecimalInput("1.5", locale: Locale(identifier: "en_US")) == "1.5")
     }
+
+    /// "< 0.01" already says the figure is not the exact one: a second sign
+    /// before it reads as a different claim.
+    @Test func aFigureCutToLessThanCarriesNoSecondSign() {
+        #expect(AmountPresentation.approximate("0.52 ETH") == "≈ 0.52 ETH")
+        #expect(AmountPresentation.approximate("<0.000001 ETH") == "<0.000001 ETH")
+    }
 }

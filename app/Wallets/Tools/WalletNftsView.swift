@@ -18,13 +18,13 @@ struct WalletNftsView: View {
     @State private var sending: WalletNft?
 
     var body: some View {
-        List {
+        SpectraList {
             if let nfts {
                 if nfts.nfts.isEmpty {
                     WalletToolEmptySection(message: AppLocalization.string("This wallet holds no NFTs."))
                 }
                 Section {
-                    ForEach(nfts.nfts) { row($0) }
+                    SpectraListRows(nfts.nfts) { row($0) }
                 } footer: {
                     if !nfts.complete {
                         Text(AppLocalization.string("The explorer's list stopped short; the wallet may hold more NFTs."))
@@ -54,12 +54,12 @@ struct WalletNftsView: View {
                 }
             }
             Text(verbatim: nft.standard.numbersTokens ? "#\(nft.tokenId)" : nft.tokenId)
-                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                .font(.footnote.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
-            Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption2.monospaced())
+            Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             if !wallet.signing.isWatchOnly {
-                Button(AppLocalization.string("Send")) { sending = nft }.font(.caption.weight(.semibold))
+                Button(AppLocalization.string("Send")) { sending = nft }.font(.footnote.weight(.semibold))
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }
@@ -158,7 +158,7 @@ private struct SendNftView: View {
             if let artifact, case let .transferNft(_, _, _, quantity, _) = artifact.operation {
                 Section {
                     LabeledContent(AppLocalization.string("To")) {
-                        Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                        Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.footnote.monospaced())
                             .lineLimit(1).truncationMode(.middle)
                     }
                     LabeledContent(AppLocalization.string("Quantity"), value: quantity)
@@ -179,11 +179,11 @@ private struct SendNftView: View {
         Section {
             LabeledContent(AppLocalization.string("Token"), value: nft.title)
             LabeledContent(AppLocalization.string(nft.standard.numbersTokens ? "Token ID" : "Asset Name")) {
-                Text(verbatim: nft.tokenId).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: nft.tokenId).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
             }
             LabeledContent(AppLocalization.string("Standard"), value: nft.standard.label)
             LabeledContent(nft.standard.contractTitle) {
-                Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.caption.monospaced())
+                Text(readableAddress(nft.contract, chain: wallet.chainId)).font(.footnote.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }
         }

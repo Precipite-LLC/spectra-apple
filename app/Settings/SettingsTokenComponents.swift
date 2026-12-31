@@ -17,7 +17,7 @@ struct KnownTokenRowView: View {
     let token: KnownToken
     var body: some View {
         HStack(spacing: SpectraLayout.Space.m) {
-            CoinBadge(artworkName: token.artworkName, fallbackText: token.fallbackMark, color: token.badgeTint, size: 36)
+            CoinBadge(artworkName: token.artworkName, fallbackText: token.fallbackMark, color: token.badgeTint, size: SpectraLayout.Badge.row)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(token.name).font(.headline).foregroundStyle(Color.primary).lineLimit(1)
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
@@ -47,14 +47,14 @@ struct TokenPreferenceErrorNotice: View {
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.red)
             Text(verbatim: message).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onDismiss) {
-                Image(systemName: "xmark").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(AppLocalization.string("Close"))
         }
         .padding(SpectraLayout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.tint(Color.red.opacity(0.12)), in: .rect(cornerRadius: SpectraLayout.Radius.card))
+        .spectraNoticeFill(.red)
     }
 }
 /// One network a token lives on: chain and standard, then precision and identifier.
@@ -66,9 +66,9 @@ struct TokenRegistryNetworkRow: View {
                 Text(entry.chainId.displayName).font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.primary)
                 Spacer()
-                Text(verbatim: entry.standardLabel).font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                Text(verbatim: entry.standardLabel).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                     .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xxs)
-                    .background(Capsule(style: .continuous).fill(Color.accentColor.opacity(0.12)))
+                    .background(SpectraLayout.insetFill, in: Capsule())
             }
             LabeledContent(AppLocalization.string("Supported Decimals"), value: "\(entry.decimals)")
                 .font(.footnote).foregroundStyle(.secondary)

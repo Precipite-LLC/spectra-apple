@@ -5,7 +5,7 @@ struct AppNoticesView: View {
     let store: AppState
     var body: some View {
         let notices = store.appNoticeItems
-        return List {
+        return SpectraList {
             if notices.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
@@ -17,7 +17,8 @@ struct AppNoticesView: View {
                 }
             } else {
                 Section(AppLocalization.string("Active Notices")) {
-                    ForEach(notices) { notice in noticeRow(notice) }
+                    // The symbols of these rows are their buttons', so they keep the accent.
+                    ForEach(notices) { notice in noticeRow(notice).listItemTint(.accentColor) }
                 }
             }
         }.navigationTitle(AppLocalization.string("Notices"))
@@ -29,7 +30,7 @@ struct AppNoticesView: View {
     private func noticeRow(_ notice: AppNoticeItem) -> some View {
         switch notice.action {
         case .openEndpoints(let chain):
-            NavigationLink { EndpointCatalogSettingsView(store: store, chain: chain) } label: {
+            NavigationLink { NetworkEndpointsView(store: store, chain: chain) } label: {
                 DashboardNoticeCardView(notice: notice)
             }
         case .retry(let retry):
@@ -58,7 +59,7 @@ struct DashboardNoticeCardView: View {
                 Image(systemName: notice.systemImage).foregroundStyle(notice.severity.tint)
                 Text(notice.title).font(.headline)
                 Spacer()
-                Text(notice.severity.label).font(.caption.weight(.semibold)).foregroundStyle(notice.severity.tint)
+                Text(notice.severity.label).font(.footnote.weight(.semibold)).foregroundStyle(notice.severity.tint)
             }
             Text(notice.message).font(.subheadline).foregroundStyle(.primary)
         }.padding(.vertical, SpectraLayout.Space.xs)

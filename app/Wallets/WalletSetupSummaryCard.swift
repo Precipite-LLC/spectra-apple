@@ -1,9 +1,9 @@
 import SpectraCore
 import SwiftUI
 
-/// The setup's last page: what a wallet on the network will do once added,
-/// its limits, and the endpoints its first refresh reads from — all core's —
-/// with the way to change those endpoints before the address goes anywhere.
+/// The setup's last page: what a wallet on the network will not do once
+/// added, and the way to give it the endpoint it lacks — all core's. A
+/// network that does everything draws nothing.
 struct WalletSetupSummaryCard: View {
     let store: AppState
     let chain: Chain
@@ -14,28 +14,21 @@ struct WalletSetupSummaryCard: View {
     var body: some View {
         // A container that is always there: an empty conditional is no view,
         // and its task would never start.
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             if let summary {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    Text(AppLocalization.string("What This Wallet Does")).font(.headline)
-                    capabilityRow(AppLocalization.string("Balance"), summary.balance)
-                    capabilityRow(AppLocalization.string("History"), summary.history)
-                    if let tokens = summary.tokenDiscovery {
-                        capabilityRow(AppLocalization.string("Token Discovery"), tokens)
+                WalletNetworkNotesCard(summary: summary)
+                if summary.endpoints.isEmpty || [summary.balance, summary.history].contains(.needsCustomEndpoint) {
+                    NavigationLink {
+                        AddCustomEndpointView(store: store, initialChain: chain)
+                    } label: {
+                        HStack {
+                            Text(AppLocalization.string("Add Endpoint")).foregroundStyle(Color.primary)
+                            Spacer(minLength: SpectraLayout.Space.s)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }.spectraRowPadding()
                     }
-                    HStack {
-                        Text(AppLocalization.string("Staking")).font(.subheadline)
-                        Spacer()
-                        Text(AppLocalization.string(summary.staking ? "Available" : "Not available"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    ForEach(summary.limits, id: \.self) { limit in
-                        Label(limit.explanation, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Divider().opacity(SpectraLayout.dividerOpacity)
-                    endpointsSection(summary)
+                    .buttonStyle(.plain).spectraCardFill()
                 }
-                .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
             }
             if let loadError {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
@@ -45,14 +38,14 @@ struct WalletSetupSummaryCard: View {
                         Task { await reload() }
                     }
                     .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.glass)
+                    .spectraCardButton()
                 }
                 .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
                 .spectraCardFill()
             }
         }
-        // Read again whenever settings change: an endpoint added, or the
-        // switch below, changes whom the first refresh asks.
+        // Read again whenever settings change: an endpoint added changes what
+        // the network does.
         .task(id: store.appSettings) { await reload() }
     }
 
@@ -66,52 +59,6 @@ struct WalletSetupSummaryCard: View {
             guard !Task.isCancelled else { return }
             loadError = userErrorMessage(error)
         }
-    }
-
-    /// Committed before the summary is read again, so the list shown is the
-    /// one core now holds.
-    private func setCustomEndpointsOnly(_ value: Bool) async {
-        do {
-            _ = try await store.stateCommands.apply(
-                .setAppSetting(update: .customEndpointsOnly(chainId: chain, value: value)))
-        } catch {
-            store.reportCommandError(error)
-        }
-        await reload()
-    }
-
-    private func capabilityRow(_ title: String, _ coverage: CapabilityCoverage) -> some View {
-        HStack {
-            Text(title).font(.subheadline)
-            Spacer()
-            Text(coverage.title).font(.subheadline)
-                .foregroundStyle(coverage == .configured ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.spectraWarning))
-        }
-    }
-
-    @ViewBuilder
-    private func endpointsSection(_ summary: WalletSetupSummary) -> some View {
-        Text(AppLocalization.string("Its first refresh reads from")).font(.subheadline.weight(.semibold))
-        if summary.endpoints.isEmpty {
-            Text(AppLocalization.string("No endpoint yet: nothing is read until you add one."))
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        ForEach(summary.endpoints, id: \.endpoint) { endpoint in
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(endpoint.endpoint).font(.caption.monospaced()).textSelection(.enabled).lineLimit(2)
-                SourceLabel(isBuiltIn: endpoint.isBuiltIn)
-            }
-        }
-        Toggle(isOn: Binding(
-            get: { summary.customEndpointsOnly },
-            set: { value in Task { await setCustomEndpointsOnly(value) } }
-        )) {
-            Text(AppLocalization.string("Use only my endpoints")).font(.subheadline)
-        }
-        NavigationLink(AppLocalization.string("Add Endpoint")) {
-            AddCustomEndpointView(store: store, initialChain: chain)
-        }
-        .font(.subheadline.weight(.semibold))
     }
 }
 

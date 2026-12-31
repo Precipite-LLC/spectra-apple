@@ -22,7 +22,7 @@ extension WalletKeyKind {
         }
     }
 
-    /// Whether the key can sign: shown only after a warning, never as a QR.
+    /// Whether the key can sign: shown covered under a `ScamWarning`, never as a QR.
     var spends: Bool { self == .privateKey || self == .moneroSpendKey }
 }
 
@@ -43,7 +43,7 @@ struct WalletKeyExportView: View {
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
     var body: some View {
-        Form {
+        SpectraForm {
             if let listingError {
                 Section {
                     Text(listingError).foregroundStyle(.red)
@@ -57,7 +57,7 @@ struct WalletKeyExportView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                             Text(kind.title).foregroundStyle(Color.primary)
-                            Text(kind.subtitle).font(.caption).foregroundStyle(.secondary)
+                            Text(kind.subtitle).font(.footnote).foregroundStyle(.secondary)
                         }
                     }.formRowButtonStyle().disabled(reveal.isRevealing || (needsPassword && password.isEmpty))
                 }
@@ -132,23 +132,17 @@ struct WalletKeyRevealSheet: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                    if export.kind.spends { ScamWarning(secret: .key) }
                     Text(AppLocalization.string(export.format.note)).font(.subheadline).foregroundStyle(.secondary)
-                    if !export.kind.spends {
+                    if export.kind.spends {
+                        CoveredSecret { value }
+                    } else {
                         QRCodeImage(address: export.value).frame(maxWidth: 220).frame(maxWidth: .infinity)
                             .padding(SpectraLayout.Space.m).background(Color.white, in: .rect(cornerRadius: SpectraLayout.Radius.inner))
+                        value
                     }
-                    Text(verbatim: breakableAnywhere(export.value)).font(.body.monospaced()).privacySensitive()
-                        .padding(SpectraLayout.Space.m).frame(maxWidth: .infinity, alignment: .leading)
-                        .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
-                    Button {
-                        copySecretToPasteboard(export.value)
-                        didCopy = true
-                    } label: {
-                        Label(AppLocalization.string(didCopy ? "Copied" : "Copy"), systemImage: didCopy ? "checkmark" : "doc.on.doc")
-                            .font(.subheadline.weight(.semibold))
-                    }.buttonStyle(.glass).tint(.accentColor)
                     Text(AppLocalization.string("A copied key stays on this device and leaves the clipboard after a minute."))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }.secretShield().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill().padding(SpectraLayout.Space.l)
             }
             .navigationTitle(export.kind.title).inlineNavigationTitle()
@@ -158,5 +152,19 @@ struct WalletKeyRevealSheet: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var value: some View {
+        Text(verbatim: breakableAnywhere(export.value)).font(.body.monospaced()).privacySensitive()
+            .padding(SpectraLayout.Space.m).frame(maxWidth: .infinity, alignment: .leading)
+            .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
+        Button {
+            copySecretToPasteboard(export.value)
+            didCopy = true
+        } label: {
+            Label(AppLocalization.string(didCopy ? "Copied" : "Copy"), systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                .font(.subheadline.weight(.semibold))
+        }.spectraCardButton()
     }
 }

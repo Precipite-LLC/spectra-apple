@@ -4,8 +4,9 @@ import SwiftUI
 extension AppState {
     /// Open the composer on `walletId`, or on the first wallet that can send,
     /// and on `holdingKey` when that wallet can send it. With no wallet to
-    /// send from it opens on the stored sends alone.
-    func beginSend(walletId: String? = nil, holdingKey: String? = nil) {
+    /// send from it opens on the stored sends alone. `page` is the page that
+    /// pushes it, and that Back returns to.
+    func beginSend(walletId: String? = nil, holdingKey: String? = nil, over page: String? = nil) {
         guard canBeginSend else { return }
         let wallets = sendEnabledWallets
         let wallet = wallets.first(where: { $0.id == walletId }) ?? wallets.first
@@ -14,13 +15,14 @@ extension AppState {
         sendFlow.holdingKey = coins.first(where: { $0.id == holdingKey })?.id ?? coins.first?.id ?? ""
         sendFlow.resetComposer()
         syncSendAssetSelection()
-        presentSendFlow()
+        presentSendFlow(over: page)
     }
     /// Push the composer on the tab the user is on — Home and History each
     /// have it as a destination; Settings has none, so it opens on Home.
-    private func presentSendFlow() {
+    private func presentSendFlow(over page: String? = nil) {
         if selectedMainTab == .settings { selectedMainTab = .home }
         sendFlow.presentingTab = selectedMainTab
+        sendFlow.presentingPage = page
         sendFlow.isPresented = true
     }
     func syncSendAssetSelection() {
@@ -77,10 +79,12 @@ extension AppState {
         return addressBook.entries.filter { $0.chainId == selectedSendCoin.chainId }
     }
     func selectedWalletForSend() -> WalletState? { wallet(for: sendFlow.walletId) }
-    /// Whether the composer is pushed on `tab`'s stack.
-    func sendFlowBinding(on tab: MainAppTab) -> Binding<Bool> {
+    /// Whether the composer is pushed on `tab`'s stack, over `page`.
+    func sendFlowBinding(on tab: MainAppTab, over page: String? = nil) -> Binding<Bool> {
         Binding(
-            get: { self.sendFlow.isPresented && self.sendFlow.presentingTab == tab },
+            get: {
+                self.sendFlow.isPresented && self.sendFlow.presentingTab == tab && self.sendFlow.presentingPage == page
+            },
             set: { self.sendFlow.isPresented = $0 })
     }
     func replaceableSend(forTransaction transactionId: String) -> ReplaceableSend? {
@@ -156,9 +160,7 @@ extension AppState {
         // composer or the bounded history summary.
         if let transaction = try? await bridge.ready().transaction(id: submitted.id),
            submitted.attempts.contains(where: { $0.outcome == .accepted }) {
-            #if os(iOS)
-                notifications.startSendLiveActivity(for: transaction, amounts: amounts)
-            #endif
+            notifications.startSendLiveActivity(for: transaction, amounts: amounts)
             notifications.requestPermissionAfterSend(settings: committedAppSettings)
             // Broadcast acceptance alone does not establish confirmation.
             await performCoreRefresh(.afterSend(chainId: transaction.chainId))

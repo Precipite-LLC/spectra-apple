@@ -16,7 +16,7 @@ struct WalletNetworkAccountView: View {
     private var hidesBalances: Bool { store.preferences.hideBalances }
 
     var body: some View {
-        List {
+        SpectraList {
             if let account {
                 content(account.account, symbol: account.symbol)
                 if account.closable {
@@ -129,16 +129,16 @@ struct WalletNetworkAccountView: View {
             Section {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                     Text(AppLocalization.string("Stake Address"))
-                    Text(readableAddress(stakeAddress, chain: wallet.chainId)).font(.caption.monospaced())
+                    Text(readableAddress(stakeAddress, chain: wallet.chainId)).font(.footnote.monospaced())
                         .textSelection(.enabled)
                 }
                 LabeledContent(AppLocalization.string("Rewards"), balance: AmountPresentation.exactAmount(rewards, symbol: symbol), isHidden: hidesBalances)
                 LabeledContent(AppLocalization.string("Pool")) {
-                    Text(verbatim: delegatedPool ?? AppLocalization.string("None")).font(.caption.monospaced())
+                    Text(verbatim: delegatedPool ?? AppLocalization.string("None")).font(.footnote.monospaced())
                         .lineLimit(1).truncationMode(.middle)
                 }
                 LabeledContent(AppLocalization.string("Voting Delegation")) {
-                    Text(verbatim: delegatedDrep ?? AppLocalization.string("None")).font(.caption.monospaced())
+                    Text(verbatim: delegatedDrep ?? AppLocalization.string("None")).font(.footnote.monospaced())
                         .lineLimit(1).truncationMode(.middle)
                 }
             } footer: {
@@ -236,7 +236,7 @@ private struct CloseAccountView: View {
             if let artifact, case let .closeAccount(destination, reserve, removedObjects) = artifact.operation {
                 Section {
                     LabeledContent(AppLocalization.string("To")) {
-                        Text(readableAddress(destination, chain: artifact.chainId)).font(.caption.monospaced())
+                        Text(readableAddress(destination, chain: artifact.chainId)).font(.footnote.monospaced())
                             .lineLimit(1).truncationMode(.middle)
                     }
                     if let memo = artifact.memo { PaymentMemoRow(memo: memo) }

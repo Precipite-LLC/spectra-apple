@@ -14,13 +14,7 @@ struct AddressBookView: View {
             SpectraBackdrop().ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    spectraPageHeader(
-                        title: AppLocalization.string("Address Book"),
-                        subtitle: AppLocalization.string("Pick a saved recipient during a send instead of pasting an address."),
-                        systemImage: "person.crop.circle"
-                    )
-
+                LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     rejectionNotice
 
                     if addressBook.entries.isEmpty {
@@ -83,7 +77,7 @@ struct AddressBookView: View {
                     addressBook.error = nil
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -91,10 +85,7 @@ struct AddressBookView: View {
             }
             .padding(SpectraLayout.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(
-                .regular.tint(Color.red.opacity(0.12)),
-                in: .rect(cornerRadius: SpectraLayout.Radius.card)
-            )
+            .spectraNoticeFill(.red)
         }
     }
 }
@@ -114,7 +105,7 @@ private struct AddressBookContactRow: View {
                         artworkName: badge.artworkName,
                         fallbackText: entry.chainName,
                         color: badge.color,
-                        size: 36, kind: .chain
+                        size: SpectraLayout.Badge.row, kind: .chain
                     )
 
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
@@ -123,7 +114,7 @@ private struct AddressBookContactRow: View {
                             .foregroundStyle(Color.primary)
                             .lineLimit(1)
                         Text(entry.subtitleText)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         // One line, elided in the middle: an address is
@@ -131,7 +122,7 @@ private struct AddressBookContactRow: View {
                         // monospaced lines made it, rather than the name, the
                         // largest thing in the row.
                         Text(readableAddress(entry.address, chain: entry.chainId))
-                            .font(.caption.monospaced())
+                            .font(.footnote.monospaced())
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }

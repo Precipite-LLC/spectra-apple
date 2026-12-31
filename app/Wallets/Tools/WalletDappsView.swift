@@ -18,9 +18,10 @@ struct WalletDappsView: View {
     @State private var drep: CardanoDrepKey?
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
-                TextField(String("https://"), text: $address)
+                TextField(AppLocalization.string("Open a Dapp"), text: $address, prompt: Text(verbatim: "https://"))
+                    .labelsHidden()
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     .onSubmit(openAddress)
                 if let addressError {
@@ -48,18 +49,18 @@ struct WalletDappsView: View {
                                     Text(verbatim: connection.origin).lineLimit(1).truncationMode(.middle)
                                     if connection.extensions.contains(95) {
                                         Text(AppLocalization.string("Governance (CIP-95)"))
-                                            .font(.caption).foregroundStyle(.secondary)
+                                            .font(.footnote).foregroundStyle(.secondary)
                                     }
                                     if let genesis = connection.genesisWallet {
                                         Text(AppLocalization.format("Babylon Genesis wallet: %@", genesis))
-                                            .font(.caption).foregroundStyle(.secondary)
+                                            .font(.footnote).foregroundStyle(.secondary)
                                     }
                                 }
                             }
                             Spacer()
                             Button(AppLocalization.string("Disconnect"), role: .destructive) {
                                 Task { await disconnect(connection) }
-                            }.font(.caption.weight(.semibold))
+                            }.font(.footnote.weight(.semibold))
                         }.buttonStyle(.borderless)
                     }
                 } else if error == nil {
@@ -76,7 +77,7 @@ struct WalletDappsView: View {
                             .foregroundStyle(Color.primary)
                     }
                     LabeledContent(AppLocalization.string("Older Form")) {
-                        Text(verbatim: drep.cip105Id).font(.caption.monospaced()).lineLimit(1)
+                        Text(verbatim: drep.cip105Id).font(.footnote.monospaced()).lineLimit(1)
                             .truncationMode(.middle).textSelection(.enabled)
                     }
                 } header: {

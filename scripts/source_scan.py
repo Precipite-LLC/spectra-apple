@@ -77,6 +77,27 @@ def strip_comments(text):
     return re.sub(r'(?m)^\s*//.*$', '', text)
 
 
+def code_lines(text):
+    """(line number, code) for each line of Swift, comments blanked."""
+    text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+    for number, line in enumerate(text.split('\n'), 1):
+        # Drop a trailing line comment, but not `//` inside a string literal.
+        out, in_string, i = [], False, 0
+        while i < len(line):
+            c = line[i]
+            if c == '\\' and in_string:
+                out.append(line[i:i + 2])
+                i += 2
+                continue
+            if c == '"':
+                in_string = not in_string
+            if not in_string and line.startswith('//', i):
+                break
+            out.append(c)
+            i += 1
+        yield number, ''.join(out)
+
+
 def calls_only(text, keyword):
     """`text` with what only looks like a call removed.
 

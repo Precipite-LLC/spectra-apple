@@ -19,13 +19,13 @@ struct SendRecipientPage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             SendAssetContextView(store: store)
-            FlowPageHeading(title: AppLocalization.string("Who are you sending to?"))
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 toCard
+                memoCard
                 Label(AppLocalization.string("Check the full address. A valid address does not verify the recipient's identity."), systemImage: "info.circle")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .keyboardAnchor()
@@ -35,36 +35,26 @@ struct SendRecipientPage: View {
     private var toCard: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             // The identity row is an empty container until core names the
-            // holder, so it sits with the label in an unspaced stack and
+            // holder, so it sits with the field in an unspaced stack and
             // carries its own gap below: in the spaced stack, its empty
-            // container would add a gap over the label.
+            // container would add a gap over the field.
             VStack(alignment: .leading, spacing: 0) {
                 SendRecipientIdentityView(
                     store: store, chain: presentation.selectedCoin?.chainId,
                     address: flow.currentRecipient?.address ?? flow.address)
-                sendComposerSectionLabel(AppLocalization.string("Recipient address"))
-            }
-
-            if let coin = presentation.selectedCoin {
-                AddressEntryRow(
-                    title: AppLocalization.string("Recipient address"), text: Bindable(flow).address,
-                    chain: coin.chainId, contacts: presentation.addressBookEntries,
-                    ownWallets: ownWallets, readScan: flow.applyScannedPayment, isOnCard: true)
-                .task(id: OwnWalletsLookup(walletId: flow.walletId, chain: coin.chainId)) {
-                    ownWallets = []
-                    let found = try? await store.bridge.ready().ownWalletRecipients(
-                        walletId: flow.walletId, chain: coin.chainId)
-                    guard !Task.isCancelled else { return }
-                    ownWallets = found ?? []
+                if let coin = presentation.selectedCoin {
+                    AddressEntryRow(
+                        title: AppLocalization.string("Recipient address"), text: Bindable(flow).address,
+                        chain: coin.chainId, contacts: presentation.addressBookEntries,
+                        ownWallets: ownWallets, readScan: flow.applyScannedPayment)
+                    .task(id: OwnWalletsLookup(walletId: flow.walletId, chain: coin.chainId)) {
+                        ownWallets = []
+                        let found = try? await store.bridge.ready().ownWalletRecipients(
+                            walletId: flow.walletId, chain: coin.chainId)
+                        guard !Task.isCancelled else { return }
+                        ownWallets = found ?? []
+                    }
                 }
-            }
-
-            if let chain = presentation.selectedCoin?.chainId,
-               case let kinds = paymentMemoKinds(chain: chain), !kinds.isEmpty {
-                SendPaymentMemoField(
-                    kinds: kinds, kind: Bindable(flow).memoKind,
-                    text: Bindable(flow).memoText,
-                    isLocked: flow.scannedPayment?.memoLocked == true)
             }
 
             // One row while anything about the recipient is being asked:
@@ -74,11 +64,11 @@ struct SendRecipientPage: View {
             } else if let problem = flow.recipientProblem {
                 HStack(spacing: SpectraLayout.Space.s) {
                     Label(problem.message, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption).foregroundStyle(.red)
+                        .font(.footnote).foregroundStyle(.red)
                     Spacer(minLength: 0)
                     if problem.canRetry {
                         Button(AppLocalization.string("Retry"), action: flow.retryRecipientResolution)
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                     }
                 }
             } else if let resolution = flow.currentRecipient {
@@ -91,13 +81,27 @@ struct SendRecipientPage: View {
                         : AppLocalization.string("Valid address for this network"),
                     systemImage: "checkmark.circle.fill"
                 )
-                .font(.caption).foregroundStyle(.green)
+                .font(.footnote).foregroundStyle(.green)
             }
             recipientMessages
         }
         .padding(SpectraLayout.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .spectraElevatedFill()
+        .spectraCardFill()
+    }
+
+    /// The memo is its own card: it is about the payment, not the address.
+    @ViewBuilder
+    private var memoCard: some View {
+        if let chain = presentation.selectedCoin?.chainId,
+           case let kinds = paymentMemoKinds(chain: chain), !kinds.isEmpty {
+            SendPaymentMemoField(
+                kinds: kinds, kind: Bindable(flow).memoKind,
+                text: Bindable(flow).memoText,
+                isLocked: flow.scannedPayment?.memoLocked == true)
+            .spectraRowPadding()
+            .spectraCardFill()
+        }
     }
 
     /// "From the code: 0.1 BTC and Destination Tag 123456." — what the scan
@@ -119,19 +123,24 @@ struct SendRecipientPage: View {
     @ViewBuilder
     private var recipientMessages: some View {
         if let scanNotice {
-            Label(scanNotice, systemImage: "qrcode.viewfinder").font(.caption).foregroundStyle(.secondary)
+            Label(scanNotice, systemImage: "qrcode.viewfinder").font(.footnote).foregroundStyle(.secondary)
         }
 
         // What the recipient's history says is about a valid address only;
         // beside a refusal or mid-check it would describe nothing.
         if flow.currentRecipient != nil, flow.recipientProblem == nil, !flow.isResolvingRecipient,
            !flow.isCheckingDestination {
+            if let lookalike = flow.lookalike, let coin = presentation.selectedCoin {
+                LookalikeWarning(destination: lookalike.destination, known: lookalike.known, chain: coin.chainId) {
+                    flow.useKnownAddress(lookalike.known)
+                }
+            }
             ForEach(flow.destinationWarnings, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(.spectraWarning)
+                    .font(.footnote).foregroundStyle(.spectraWarning)
             }
             if let info = flow.destinationInfoMessage {
-                Label(info, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                Label(info, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

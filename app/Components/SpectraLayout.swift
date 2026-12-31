@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shared layout and Liquid Glass tokens. [docs/IOS-UI.md](../../docs/IOS-UI.md)
+/// Shared layout and surface tokens. [docs/IOS-UI.md](../../docs/IOS-UI.md)
 /// is the authority for every value here; this file is where the document is
 /// spelled in Swift, so a screen never restates a number the document owns.
 enum SpectraLayout {
@@ -16,51 +16,77 @@ enum SpectraLayout {
         static let xl: CGFloat = 24
     }
 
-    static let screenHorizontal: CGFloat = Space.l
+    /// A grouped `Form`'s own inset, so a card and a form's section share
+    /// their edges from one page to the next.
+    static let screenHorizontal: CGFloat = 20
     static let screenTop: CGFloat = Space.s
     static let screenBottom: CGFloat = Space.l
-    static let sectionSpacing: CGFloat = Space.m
+    static let sectionSpacing: CGFloat = Space.l
     static let cardPadding: CGFloat = Space.l
-    static let cardHeaderVertical: CGFloat = Space.m
     static let rowHorizontal: CGFloat = Space.l
     static let rowVertical: CGFloat = Space.s
-    /// Where a row divider starts: the row inset, a 36pt badge and the gap
-    /// after it, so the line runs under the text rather than the badge.
-    static let rowDividerInset: CGFloat = rowHorizontal + 36 + Space.m
-    /// Every divider's opacity — between a card's rows, its groups and a
-    /// list's entries — so a line weighs the same on every page.
-    static let dividerOpacity: Double = 0.4
+    /// A `Form` row's height, which every row of a card shares.
+    static let rowMinHeight: CGFloat = 52
+    /// The column a row's symbol is centered in, so titles line up whatever
+    /// the symbols' own widths.
+    static let rowIconWidth: CGFloat = 28
+    /// Where a row divider starts: the row inset, a badge and the gap after
+    /// it, so the line runs under the text rather than the badge.
+    static let rowDividerInset: CGFloat = rowHorizontal + Badge.row + Space.m
+    /// The same for a row that leads with a symbol.
+    static let iconDividerInset: CGFloat = rowHorizontal + rowIconWidth + Space.m
+
+    /// Coin and chain badges, in three sizes.
+    enum Badge {
+        /// Beside a line of text.
+        static let inline: CGFloat = 24
+        /// At the head of a row.
+        static let row: CGFloat = 40
+        /// At the head of a page.
+        static let hero: CGFloat = 56
+    }
     /// The widest a page's column of cards grows. A phone never reaches it; a
     /// Mac window dragged wide keeps its cards a readable width, centered.
     static let pageMaxWidth: CGFloat = 720
 
     /// Corner radii. Three steps, named for the surface: a surface nested
-    /// inside another takes the next step down.
+    /// inside another takes the next step down. A card's is that of the
+    /// platform's own `Form` section, which iOS 26 and macOS 26 made rounder.
     enum Radius {
         /// Cards of every kind: tab and hero cards, detail cards, row cards
         /// and inline notice banners.
-        static let card: CGFloat = 20
+        static let card = step(phone: 26, before26: 10, mac: 12, before26: 6)
         /// Surfaces inside a card: inputs, address blocks, chips and pills.
-        static let inner: CGFloat = 14
+        static let inner = step(phone: 14, before26: 8, mac: 8, before26: 5)
         /// Dense controls, icon backplates and single-character slots.
-        static let control: CGFloat = 10
+        static let control = step(phone: 10, before26: 6, mac: 6, before26: 4)
+
+        private static func step(
+            phone: CGFloat, before26 olderPhone: CGFloat, mac: CGFloat, before26 olderMac: CGFloat
+        ) -> CGFloat {
+            #if os(macOS)
+                if #available(macOS 26, *) { mac } else { olderMac }
+            #else
+                if #available(iOS 26, *) { phone } else { olderPhone }
+            #endif
+        }
     }
 
-    /// Liquid Glass tints. Two neutral steps and no third: a card is either
-    /// elevated or it is content. Coloured glass (an accent, warning or red
-    /// notice) carries its own colour and is not one of these. Glass stops at
-    /// the card: nothing inside a card is glass.
-    enum GlassTint {
-        /// Hero and header cards, and the bottom action bar.
-        static let elevated: Color = .white.opacity(0.04)
-        /// Ordinary content cards.
-        static let content: Color = .white.opacity(0.03)
-    }
+    /// What a page and its cards are drawn on: the two colours a grouped
+    /// `Form` uses, so a page of cards and a page of settings are one design.
+    /// Glass is for what floats over them — bars, and the buttons in bars.
+    #if os(macOS)
+        static let page = Color(nsColor: .windowBackgroundColor)
+        static let card: Color = .primary.opacity(0.05)
+        /// The room such a `Form` keeps between a row's edge and its content.
+        static let formRowInset: CGFloat = 10
+    #else
+        static let page = Color(uiColor: .systemGroupedBackground)
+        static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    #endif
 
     /// The flat fill of a surface inside a card — an input, an address
-    /// block, a chip, a tile, an icon backplate. It recesses into the card
-    /// rather than floating over it, which is what a second layer of glass
-    /// did.
+    /// block, a chip, a tile, an icon backplate.
     static let insetFill: Color = .primary.opacity(0.06)
 
     /// The hairline drawn inside every coin and chain badge, along its disc
@@ -76,8 +102,9 @@ enum SpectraLayout {
 /// here. Declared on `ShapeStyle` so `.spectraWarning` works both where a
 /// `Color` and where any shape style is expected.
 extension ShapeStyle where Self == Color {
-    /// Pending, in-progress and incomplete states, and warnings.
-    static var spectraWarning: Color { .orange }
+    /// Pending, in-progress and incomplete states, and warnings: amber, dark
+    /// enough to read on a light card and never the theme's orange.
+    static var spectraWarning: Color { Color(.warning) }
 }
 
 /// `text` with a zero-width space after every character, for display only.
@@ -103,21 +130,32 @@ extension View {
         lineLimit(1).minimumScaleFactor(minimumScaleFactor).allowsTightening(true)
     }
 
-    /// Ordinary content card: the content tint on the card radius.
-    ///
-    /// Neither glass fill takes a radius. A card is the only glass surface,
-    /// and it always has the card radius; a smaller radius would mean a
-    /// surface nested inside a card, which takes `spectraInsetFill`.
+    /// A card on the page. It always has the card radius: a smaller one
+    /// would mean a surface inside a card, which takes `spectraInsetFill`.
     func spectraCardFill() -> some View {
-        modifier(CardGlass(tint: SpectraLayout.GlassTint.content))
+        background(SpectraLayout.card, in: .rect(cornerRadius: SpectraLayout.Radius.card))
     }
 
-    /// Elevated card: hero and header cards.
-    func spectraElevatedFill() -> some View {
-        modifier(CardGlass(tint: SpectraLayout.GlassTint.elevated))
+    /// A notice on the page, tinted with what it says: red for a failure,
+    /// `.spectraWarning` for a warning.
+    func spectraNoticeFill(_ tint: Color) -> some View {
+        background(tint.opacity(0.12), in: .rect(cornerRadius: SpectraLayout.Radius.card))
     }
 
-    /// A surface inside a card: flat, not glass. See `SpectraLayout.insetFill`.
+    /// A button inside a card: a flat capsule, neutral unless `tint` says
+    /// what it does. Glass casts a shadow and an edge that belong over
+    /// content, on a bar.
+    func spectraCardButton(tint: Color = .primary) -> some View {
+        buttonStyle(SpectraCardButtonStyle(tint: tint))
+    }
+
+    /// The one action a scrolling page is there for, under the card it acts
+    /// on and as wide. A flow's is in its `SpectraBottomActionBar`.
+    func spectraPrimaryButton() -> some View {
+        font(.headline).buttonStyle(SpectraPrimaryButtonStyle()).buttonBorderShape(.capsule).controlSize(.large)
+    }
+
+    /// A surface inside a card. See `SpectraLayout.insetFill`.
     func spectraInsetFill(cornerRadius: CGFloat = SpectraLayout.Radius.inner) -> some View {
         background(SpectraLayout.insetFill, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
@@ -139,49 +177,35 @@ extension View {
     func spectraRowPadding() -> some View {
         padding(.horizontal, SpectraLayout.rowHorizontal)
             .padding(.vertical, SpectraLayout.rowVertical)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: SpectraLayout.rowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
     }
 }
 
-/// A card's glass, laid only over the part of the card its scroll view shows.
-///
-/// Glass is drawn through a texture the size of its shape, and a shape past
-/// the GPU's texture limit (8192px, about 2,700pt on a 3x screen) is not drawn
-/// at all. A card holding a long list grows past it — Add Wallet's every chain
-/// is one — and lost its glass once the list had laid out far enough to
-/// measure that tall. So the glass is at most twice the scroll view's height:
-/// it reaches half a scroll view past each visible edge, slides along the card
-/// as it scrolls, and stops at the card's ends, whose corners it shows as they
-/// come into view. A shorter card, or one outside a scroll view, gets glass of
-/// its own size that never moves.
-private struct CardGlass: ViewModifier {
-    let tint: Color
-    /// The height of the vertical scroll view the card is in; nil outside one.
-    @State private var viewportHeight: CGFloat?
+/// The system's prominent button, as wide as what holds it.
+private struct SpectraPrimaryButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            configuration.trigger()
+        } label: {
+            configuration.label.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+}
 
-    func body(content: Content) -> some View {
-        let viewport = viewportHeight
-        content
-            .onGeometryChange(for: CGFloat?.self) {
-                $0.bounds(of: .scrollView(axis: .vertical))?.height
-            } action: {
-                viewportHeight = $0
-            }
-            .background {
-                Color.clear
-                    .overlay(alignment: .top) {
-                        Color.clear
-                            .frame(maxHeight: viewport.map { 2 * $0 })
-                            .glassEffect(.regular.tint(tint), in: .rect(cornerRadius: SpectraLayout.Radius.card))
-                    }
-                    .visualEffect { effect, card in
-                        guard let viewport, let visible = card.bounds(of: .scrollView(axis: .vertical)) else {
-                            return effect.offset(y: 0)
-                        }
-                        let travel = max(card.size.height - 2 * viewport, 0)
-                        return effect.offset(y: min(max(visible.minY - viewport / 2, 0), travel))
-                    }
-            }
+/// The capsule `spectraCardButton` draws, in the inset fill every other
+/// surface inside a card has.
+private struct SpectraCardButtonStyle: ButtonStyle {
+    let tint: Color
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(tint)
+            .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.s)
+            .background(tint.opacity(0.08), in: .capsule)
+            .contentShape(.capsule)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
     }
 }

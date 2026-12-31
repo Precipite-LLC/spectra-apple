@@ -47,7 +47,7 @@ extension AppState {
             notices.append(
                 AppNoticeItem(
                     title: AppLocalization.string("common.walletImportErrorTitle"), message: importNotice, severity: .error,
-                    systemImage: "square.and.arrow.down.badge.exclamationmark",
+                    systemImage: "square.and.arrow.down",
                     action: .dismiss { [weak self] in self?.walletImport.error = nil }
                 )
             )

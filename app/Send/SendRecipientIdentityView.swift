@@ -21,7 +21,7 @@ struct SendRecipientIdentityView: View {
         // Keep the task on a stable container even before core has an identity.
         VStack(alignment: .leading, spacing: 0) {
             if compact {
-                HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
                     Label(AppLocalization.string("Send to"), systemImage: "arrow.up.right")
                         .foregroundStyle(.secondary)
                     if let holder {
@@ -36,12 +36,12 @@ struct SendRecipientIdentityView: View {
             } else if holder != nil {
                 HStack(spacing: SpectraLayout.Space.m) {
                     Image(systemName: holderSystemImage)
-                        .font(.headline).foregroundStyle(.tint)
-                        .frame(width: 36, height: 36)
+                        .font(.headline).foregroundStyle(.secondary)
+                        .frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
                         .spectraInsetFill()
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                         Text(verbatim: holderName).font(.headline)
-                        Text(AppLocalization.string(holderSubtitle)).font(.caption).foregroundStyle(.secondary)
+                        Text(AppLocalization.string(holderSubtitle)).font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -71,7 +71,7 @@ struct SendRecipientIdentityView: View {
 
     private var holderSystemImage: String {
         switch holder {
-        case .wallet: "wallet.bifold"
+        case .wallet: SystemSymbol.wallet
         case .contact, nil: "person.crop.circle"
         }
     }

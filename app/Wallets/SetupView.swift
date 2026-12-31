@@ -55,44 +55,44 @@ struct SetupView: View {
         case .setup: return AppLocalization.string("import_flow.import_wallet")
         }
     }
-    @ViewBuilder
-    private func watchedAddressEditor(text: Binding<String>) -> some View {
-        AddressInput(
-            text: text, isFocused: $isEditingWatchedAddresses,
-            prompt: AppLocalization.string("One address per line"), allowsNewlines: true)
-            .frame(minHeight: 88, alignment: .topLeading)
-            .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
-    }
-    /// A flat card, not Liquid Glass: the setup screen stacks about ten of them.
-    @ViewBuilder
-    private func setupCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content().padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
-    }
-    @ViewBuilder
-    private var walletPasswordStepSection: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            Text(AppLocalization.string("import_flow.wallet_password_optional")).font(.headline).foregroundStyle(Color.primary)
-            Text(AppLocalization.string("import_flow.wallet_password_subtitle")).font(.subheadline).foregroundStyle(.secondary)
-            SecureField(AppLocalization.string("import_flow.wallet_password_field"), text: $draft.walletPassword).textInputAutocapitalization(
-                .never
-            ).autocorrectionDisabled().padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-            SecureField(AppLocalization.string("import_flow.wallet_password_confirmation_field"), text: $draft.walletPasswordConfirmation)
-                .textInputAutocapitalization(.never).autocorrectionDisabled().padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(
-                    Color.primary)
-            if let walletPasswordValidationError = draft.walletPasswordValidationError {
-                Text(walletPasswordValidationError).font(.caption).foregroundStyle(.red.opacity(0.9))
-            } else if draft.walletPasswordInput?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-                Text(AppLocalization.string("import_flow.wallet_password_success")).font(.caption).foregroundStyle(.green.opacity(0.9))
-            }
+    /// One field, which is its card, under its title and over what it says
+    /// of itself.
+    private func fieldCard<Field: View>(
+        _ title: String? = nil, note: String? = nil, noteColor: Color = .secondary, @ViewBuilder field: () -> Field
+    ) -> some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            if let title { SpectraSectionHeader(title: title) }
+            field()
+                .foregroundStyle(Color.primary)
+                .padding(SpectraLayout.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .spectraCardFill()
+            if let note, !note.isEmpty { fieldNote(note, color: noteColor) }
         }
     }
-    @ViewBuilder
-    private func watchedAddressSection(
-        text: Binding<String>, validationMessage: String? = nil, validationColor: Color? = nil
-    ) -> some View {
-        watchedAddressEditor(text: text)
-        if let validationMessage, !validationMessage.isEmpty {
-            Text(validationMessage).font(.caption).foregroundStyle(validationColor ?? Color.secondary)
+    private func fieldNote(_ text: String, color: Color = .secondary) -> some View {
+        Text(text).font(.footnote).foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, SpectraLayout.rowHorizontal)
+    }
+    private var walletPasswordStepSection: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: AppLocalization.string("import_flow.wallet_password_optional"))
+            SpectraCardRows {
+                SecureField(AppLocalization.string("import_flow.wallet_password_field"), text: $draft.walletPassword)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().spectraRowPadding()
+                SecureField(
+                    AppLocalization.string("import_flow.wallet_password_confirmation_field"), text: $draft.walletPasswordConfirmation)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().spectraRowPadding()
+            }
+            .foregroundStyle(Color.primary)
+            if let walletPasswordValidationError = draft.walletPasswordValidationError {
+                fieldNote(walletPasswordValidationError, color: .red)
+            } else if draft.walletPasswordInput?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
+                fieldNote(AppLocalization.string("import_flow.wallet_password_success"), color: .green)
+            } else {
+                fieldNote(AppLocalization.string("import_flow.wallet_password_subtitle"))
+            }
         }
     }
     private func watchedAddressValidationMessage(
@@ -110,22 +110,19 @@ struct SetupView: View {
             .green.opacity(0.9)
         )
     }
+    /// The network this wallet is added on, chosen before the form, and how
+    /// far through the form this page is. What the page asks for is its title.
     @ViewBuilder
     private var setupHeader: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            if !isEditingWallet, let chain = draft.chain, let entry = chain.entry {
-                // The network this wallet is added on, chosen before the form,
-                // and how far through the form this page is.
-                HStack(spacing: SpectraLayout.Space.xs) {
-                    CoinBadge(artworkName: entry.artworkName, fallbackText: entry.coinSymbol, color: entry.color.color, size: 20, kind: .chain)
-                    Text(chain.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer(minLength: SpectraLayout.Space.s)
-                    stepIndicator
-                }
+        if !isEditingWallet, let chain = draft.chain, let entry = chain.entry {
+            HStack(spacing: SpectraLayout.Space.s) {
+                CoinBadge(artworkName: entry.artworkName, fallbackText: entry.coinSymbol, color: entry.color.color, size: SpectraLayout.Badge.inline, kind: .chain)
+                Text(chain.displayName).font(.headline).foregroundStyle(.secondary)
+                Spacer(minLength: SpectraLayout.Space.s)
+                stepIndicator
             }
-            Text(pageTitle).font(.largeTitle.weight(.bold)).foregroundStyle(Color.primary)
-                .lineLimit(3).minimumScaleFactor(0.7).allowsTightening(true).fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SpectraLayout.Space.xs)
+        }
     }
     /// "Step 2 of 3", with a segment per page: where this page sits in the flow.
     @ViewBuilder
@@ -163,81 +160,79 @@ struct SetupView: View {
     @ViewBuilder
     private var watchPageContent: some View {
         if let chain = draft.chain {
-            setupCard {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    if draft.method == .watchAccountXpub {
-                        Text(AppLocalization.string("Account Public Key")).font(.headline).foregroundStyle(Color.primary)
-                        TextField(
-                            chain.accountKeyPrefixes.map { "\($0)…" }.joined(separator: " / "),
-                            text: $draft.accountXpubInput, axis: .vertical
-                        ).lineLimit(1...6).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
-                            .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        // A network whose accounts are descriptors also
-                        // watches one key's output descriptor.
-                        let formats = walletSetupDescriptor(chain: chain).options
-                            .first { $0.method == .watchAccountXpub }?.formats ?? []
-                        if formats.contains(where: { $0.format == .accountDescriptor }) {
-                            Text(formats.map { AppLocalization.string($0.note) }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    } else if draft.method == .watchMultisig {
-                        Text(AppLocalization.string("Multisig Policy")).font(.headline).foregroundStyle(Color.primary)
-                        TextField(
-                            walletSetupDescriptor(chain: chain).options.first { $0.method == .watchMultisig }?
-                                .formats.first.map { AppLocalization.string($0.note) } ?? "",
-                            text: $draft.descriptorInput, axis: .vertical
-                        ).lineLimit(4...10)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .font(.system(.footnote, design: .monospaced))
-                            .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        Text(AppLocalization.string("Spectra watches the account and builds its transactions for its signers to sign."))
-                            .font(.caption).foregroundStyle(.secondary)
-                    } else if draft.method == .watchViewKey {
-                        // Monero's key comes with the wallet's address; a
-                        // Zcash viewing key names its own addresses.
-                        let takesAddress = draft.viewKeyTakesAddress
-                        if takesAddress {
-                            Text(AppLocalization.string("Primary Address")).font(.headline).foregroundStyle(Color.primary)
-                            TextField(chain.displayName, text: $draft.watchOnlyInput).textInputAutocapitalization(.never)
-                                .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
-                                .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        }
-                        Text(takesAddress ? AppLocalization.string("Private View Key") : AppLocalization.string("Viewing Key"))
-                            .font(.headline).foregroundStyle(Color.primary)
-                        TextField(
-                            draft.viewKeyFormats.first { $0.format != .address }.map { AppLocalization.string($0.note) } ?? "",
-                            text: $draft.viewKeyInput, axis: .vertical
-                        ).lineLimit(1...6).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled().font(.system(.footnote, design: .monospaced))
-                            .padding(SpectraLayout.Space.m).spectraInputFieldStyle().foregroundStyle(Color.primary)
-                        Text(takesAddress
-                             ? AppLocalization.string("A view key shows what the wallet receives, not what it spends: its balance does not drop when it pays from another device.")
-                             : AppLocalization.string("A viewing key shows what the account receives and spends, shielded and transparent, and cannot spend it."))
-                            .font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        let validation = watchedAddressValidationMessage(
-                            entries: draft.watchOnlyEntries,
-                            assetDisplayName: chain.displayName,
-                            validator: { isValidWatchOnlyAddress(chain: chain, address: $0) }
-                        )
-                        watchedAddressSection(
-                            text: $draft.watchOnlyInput,
-                            validationMessage: validation.message, validationColor: validation.color
-                        )
+            switch draft.method {
+            case .watchAccountXpub:
+                // A network whose accounts are descriptors also watches one
+                // key's output descriptor.
+                let formats = walletSetupDescriptor(chain: chain).options
+                    .first { $0.method == .watchAccountXpub }?.formats ?? []
+                fieldCard(
+                    AppLocalization.string("Account Public Key"),
+                    note: formats.contains(where: { $0.format == .accountDescriptor })
+                        ? formats.map { AppLocalization.string($0.note) }.joined(separator: " · ") : nil
+                ) {
+                    keyField(
+                        chain.accountKeyPrefixes.map { "\($0)…" }.joined(separator: " / "),
+                        text: $draft.accountXpubInput, lines: 1...6)
+                }
+            case .watchMultisig:
+                fieldCard(
+                    AppLocalization.string("Multisig Policy"),
+                    note: AppLocalization.string("Spectra watches the account and builds its transactions for its signers to sign.")
+                ) {
+                    keyField(
+                        walletSetupDescriptor(chain: chain).options.first { $0.method == .watchMultisig }?
+                            .formats.first.map { AppLocalization.string($0.note) } ?? "",
+                        text: $draft.descriptorInput, lines: 4...10)
+                }
+            case .watchViewKey:
+                // Monero's key comes with the wallet's address; a Zcash
+                // viewing key names its own addresses.
+                let takesAddress = draft.viewKeyTakesAddress
+                if takesAddress {
+                    fieldCard(AppLocalization.string("Primary Address")) {
+                        keyField(chain.displayName, text: $draft.watchOnlyInput, lines: 1...4)
                     }
+                }
+                fieldCard(
+                    AppLocalization.string(takesAddress ? "Private View Key" : "Viewing Key"),
+                    note: AppLocalization.string(takesAddress
+                        ? "A view key shows what the wallet receives, not what it spends: its balance does not drop when it pays from another device."
+                        : "A viewing key shows what the account receives and spends, shielded and transparent, and cannot spend it.")
+                ) {
+                    keyField(
+                        draft.viewKeyFormats.first { $0.format != .address }.map { AppLocalization.string($0.note) } ?? "",
+                        text: $draft.viewKeyInput, lines: 1...6)
+                }
+            default:
+                let validation = watchedAddressValidationMessage(
+                    entries: draft.watchOnlyEntries,
+                    assetDisplayName: chain.displayName,
+                    validator: { isValidWatchOnlyAddress(chain: chain, address: $0) }
+                )
+                fieldCard(note: validation.message, noteColor: validation.color) {
+                    AddressInput(
+                        text: $draft.watchOnlyInput, isFocused: $isEditingWatchedAddresses,
+                        prompt: AppLocalization.string("One address per line"), allowsNewlines: true)
+                        .frame(minHeight: 88, alignment: .topLeading)
                 }
             }
             if draft.method == .watchViewKey { RestoreHeightCard(draft: draft) }
             WalletAddressPreviewCard(store: store, draft: draft)
         }
     }
+    /// A key or descriptor, shown whole as it wraps.
+    private func keyField(_ prompt: String, text: Binding<String>, lines: ClosedRange<Int>) -> some View {
+        TextField(prompt, text: text, axis: .vertical).lineLimit(lines)
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .font(.system(.footnote, design: .monospaced))
+    }
     /// The name first — the page is named for it — then the password a
     /// secret may be sealed under, then what the wallet will do and whom it
     /// asks, while the endpoints can still change.
     @ViewBuilder
     private var walletNamePageContent: some View {
-        setupCard {
+        fieldCard {
             HStack(spacing: SpectraLayout.Space.s) {
                 TextField(
                     isEditingWallet
@@ -253,11 +248,9 @@ struct SetupView: View {
                             .foregroundStyle(.secondary)
                     }.buttonStyle(.plain).accessibilityLabel(AppLocalization.string("Clear wallet name"))
                 }
-            }.padding(SpectraLayout.Space.m).spectraInputFieldStyle()
+            }
         }
-        if draft.mode.takesWalletPassword {
-            setupCard { walletPasswordStepSection }
-        }
+        if draft.mode.takesWalletPassword { walletPasswordStepSection }
         if !isEditingWallet, let chain = draft.chain {
             WalletSetupSummaryCard(store: store, chain: chain)
         }
@@ -294,12 +287,10 @@ struct SetupView: View {
             SpectraBackdrop().ignoresSafeArea()
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.l) {
+                    VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                         setupHeader
-                        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                            pageContent
-                            importStatusSection
-                        }
+                        pageContent
+                        importStatusSection
                     }
                     .spectraScreenPadding()
                     .scrollsToKeyboardAnchor(proxy)
@@ -307,8 +298,8 @@ struct SetupView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .inlineNavigationTitle()
-        .safeAreaBar(edge: .bottom) { setupBottomActionBar }
+        .navigationTitle(pageTitle).inlineNavigationTitle()
+        .pageBottomBar { setupBottomActionBar }
         .hidesTabBar()
         .navigationDestination(item: $nextPage) { page in
             SetupView(store: store, draft: draft, page: page)
@@ -325,7 +316,7 @@ struct SetupView: View {
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, SpectraLayout.Space.s)
-            }.buttonStyle(.glassProminent).controlSize(.large).disabled(!isPrimaryActionEnabled)
+            }.floatingButtonStyle().controlSize(.large).disabled(!isPrimaryActionEnabled)
         }
     }
 }

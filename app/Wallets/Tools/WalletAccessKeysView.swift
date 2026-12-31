@@ -14,12 +14,12 @@ struct WalletAccessKeysView: View {
     @State private var deleting: NearAccessKey?
 
     var body: some View {
-        List {
+        SpectraList {
             if let keys {
                 let full = keys.keys.filter(\.fullAccess)
                 let calls = keys.keys.filter { !$0.fullAccess }
                 Section {
-                    ForEach(full, id: \.publicKey) { row($0) }
+                    SpectraListRows(full, id: \.publicKey) { row($0) }
                 } header: {
                     Text(AppLocalization.string("Full Access"))
                 } footer: {
@@ -29,7 +29,7 @@ struct WalletAccessKeysView: View {
                     if calls.isEmpty {
                         Text(AppLocalization.string("No function-call keys.")).foregroundStyle(.secondary)
                     }
-                    ForEach(calls, id: \.publicKey) { row($0) }
+                    SpectraListRows(calls, id: \.publicKey) { row($0) }
                 } header: {
                     Text(AppLocalization.string("Function Call"))
                 } footer: {
@@ -51,28 +51,28 @@ struct WalletAccessKeysView: View {
 
     private func row(_ key: NearAccessKey) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(verbatim: key.publicKey).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+            Text(verbatim: key.publicKey).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
             if key.signs {
                 Label(AppLocalization.string("Spectra signs with this key"), systemImage: "checkmark.seal.fill")
-                    .font(.caption).foregroundStyle(.tint)
+                    .font(.footnote).foregroundStyle(.tint)
             }
             if let receiver = key.receiver {
                 LabeledContent(AppLocalization.string("Contract")) {
-                    Text(verbatim: receiver).font(.caption.monospaced())
-                }.font(.caption)
+                    Text(verbatim: receiver).font(.footnote.monospaced())
+                }.font(.footnote)
                 LabeledContent(
                     AppLocalization.string("Methods"),
                     value: key.methodNames.isEmpty
                         ? AppLocalization.string("Any") : key.methodNames.joined(separator: ", ")
-                ).font(.caption)
+                ).font(.footnote)
                 LabeledContent(
                     AppLocalization.string("Allowance"),
                     value: key.allowance.map { store.amounts.formattedNativeAmount($0, chain: wallet.chainId) } ?? AppLocalization.string("Unlimited")
-                ).font(.caption)
+                ).font(.footnote)
                 if !wallet.signing.isWatchOnly {
                     Button(role: .destructive) { deleting = key } label: {
                         Text(AppLocalization.string("Delete Key"))
-                    }.font(.caption.weight(.semibold))
+                    }.font(.footnote.weight(.semibold))
                 }
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
@@ -112,11 +112,11 @@ private struct DeleteAccessKeyView: View {
         ) { _ in
             Section {
                 LabeledContent(AppLocalization.string("Key")) {
-                    Text(verbatim: key.publicKey).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: key.publicKey).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
                 }
                 if let receiver = key.receiver {
                     LabeledContent(AppLocalization.string("Contract")) {
-                        Text(verbatim: receiver).font(.caption.monospaced())
+                        Text(verbatim: receiver).font(.footnote.monospaced())
                     }
                 }
             } footer: {

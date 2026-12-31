@@ -37,24 +37,18 @@ struct AllChainsSelectionView<Footer: View>: View {
     }
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-                HStack(spacing: SpectraLayout.Space.s) {
-                    ForEach(filters, id: \.self) { item in filterChip(item) }
-                }
-                .padding(.horizontal, SpectraLayout.screenHorizontal)
-                .padding(.vertical, SpectraLayout.Space.xs)
+            HStack(spacing: SpectraLayout.Space.s) {
+                ForEach(filters, id: \.self) { item in filterChip(item) }
             }
+            .padding(.horizontal, SpectraLayout.screenHorizontal)
+            .padding(.vertical, SpectraLayout.Space.xs)
+            .floatingButtonGroup(spacing: SpectraLayout.Space.s)
         }
         .scrollClipDisabled()
     }
-    @ViewBuilder
     private func filterChip(_ item: ChainPickerFilter) -> some View {
-        let label = Text(item.title).font(.subheadline.weight(.semibold))
-        if filter == item {
-            Button { filter = item } label: { label }.buttonStyle(.glassProminent)
-        } else {
-            Button { filter = item } label: { label }.buttonStyle(.glass)
-        }
+        Button { filter = item } label: { Text(item.title).font(.subheadline.weight(.semibold)) }
+            .floatingButtonStyle(prominent: filter == item)
     }
     @ViewBuilder
     private var list: some View {
@@ -92,7 +86,7 @@ struct AllChainsSelectionView<Footer: View>: View {
         ZStack {
             SpectraBackdrop().ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     filterBar.padding(.horizontal, -SpectraLayout.screenHorizontal)
                     list
                     footer()

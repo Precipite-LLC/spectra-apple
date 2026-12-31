@@ -12,7 +12,7 @@ struct WalletAdvancedDetailsView: View {
     /// What core offers for managing the wallet, in its order.
     let manageOffers: [WalletActionOffer]
     let derivationPathsText: String?
-    let firstActivityDateText: String
+    let firstActivityDateText: String?
     @Environment(\.scenePhase) private var scenePhase
     @State private var recovery = SecretRevealState<RevealedRecovery>()
     /// What was last asked for, which the row checking and an error name.
@@ -38,7 +38,7 @@ struct WalletAdvancedDetailsView: View {
         return AppLocalization.string("Please take note of your seed phrase because you can't recover this wallet after deletion.")
     }
     var body: some View {
-        Form {
+        SpectraForm {
             if offers(.rename) {
                 Section {
                     Button {
@@ -50,61 +50,65 @@ struct WalletAdvancedDetailsView: View {
                             Spacer(minLength: SpectraLayout.Space.s)
                             // Concrete label colours: a button's hierarchical
                             // styles derive from its tint, which drew the name orange.
-                            Text(displayedWallet.name).foregroundStyle(.secondary).lineLimit(1)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            Text(displayedWallet.name).foregroundStyle(Color.secondary).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.secondary.opacity(0.6))
                         }
                     }.formRowButtonStyle()
                 }
             }
-            if offers(.revealPhrase) {
+            if offers(.revealPhrase) || offers(.exportKeys) || offers(.addToNetwork) {
                 Section {
-                    if requiresSeedPhrasePassword {
-                        SecureField(AppLocalization.string("Wallet Password"), text: $recovery.passwordInput)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
+                    if offers(.revealPhrase) {
+                        if requiresSeedPhrasePassword {
+                            SecureField(AppLocalization.string("Wallet Password"), text: $recovery.passwordInput)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
+                        }
+                        revealButton(.phrase, title: WalletAction.revealPhrase.title)
+                        if offers(.revealPassphrase) {
+                            revealButton(.passphrase, title: WalletAction.revealPassphrase.title)
+                        }
                     }
-                    revealButton(.phrase, title: WalletAction.revealPhrase.title)
-                    if offers(.revealPassphrase) {
-                        revealButton(.passphrase, title: WalletAction.revealPassphrase.title)
+                    if offers(.exportKeys) {
+                        NavigationLink {
+                            WalletKeyExportView(store: store, wallet: displayedWallet)
+                        } label: {
+                            Label(WalletAction.exportKeys.title, systemImage: WalletAction.exportKeys.systemImage)
+                        }.accessibilityHint(note(.exportKeys))
+                    }
+                    if offers(.addToNetwork) {
+                        NavigationLink {
+                            WalletCopyView(store: store, wallet: displayedWallet)
+                        } label: {
+                            Label(WalletAction.addToNetwork.title, systemImage: WalletAction.addToNetwork.systemImage)
+                        }.accessibilityHint(note(.addToNetwork))
                     }
                 } header: {
                     Text(AppLocalization.string("Security"))
                 } footer: {
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-                        if requiresSeedPhrasePassword {
-                            Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                    if requiresSeedPhrasePassword || offers(.revealPassphrase) {
+                        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                            if requiresSeedPhrasePassword {
+                                Text(AppLocalization.format("seedReveal.password_hint_format", DeviceBiometry.current.name))
+                            }
+                            if offers(.revealPassphrase) { Text(note(.revealPassphrase)) }
                         }
-                        if offers(.revealPassphrase) { Text(note(.revealPassphrase)) }
                     }
                 }
             }
-            if offers(.exportKeys) {
-                Section {
-                    NavigationLink {
-                        WalletKeyExportView(store: store, wallet: displayedWallet)
-                    } label: {
-                        Label(WalletAction.exportKeys.title, systemImage: WalletAction.exportKeys.systemImage)
+            // A private key has no path, and whoever declined the terms is
+            // shown no activity: no heading over nothing.
+            if derivationPathsText != nil || firstActivityDateText != nil {
+                Section(AppLocalization.string("Details")) {
+                    if let derivationPathsText {
+                        SpectraValueRow(label: AppLocalization.string("Derivation Path"), value: derivationPathsText)
+                            .textSelection(.enabled)
                     }
-                } footer: {
-                    Text(note(.exportKeys))
-                }
-            }
-            if offers(.addToNetwork) {
-                Section {
-                    NavigationLink {
-                        WalletCopyView(store: store, wallet: displayedWallet)
-                    } label: {
-                        Label(WalletAction.addToNetwork.title, systemImage: WalletAction.addToNetwork.systemImage)
+                    if let firstActivityDateText {
+                        SpectraValueRow(label: AppLocalization.string("First Activity"), value: firstActivityDateText)
+                            .textSelection(.enabled)
                     }
-                } footer: {
-                    Text(note(.addToNetwork))
                 }
-            }
-            Section(AppLocalization.string("Details")) {
-                SpectraValueRow(label: AppLocalization.string("Wallet ID"), value: wallet.id).textSelection(.enabled)
-                if let derivationPathsText {
-                    SpectraValueRow(label: AppLocalization.string("Derivation Path"), value: derivationPathsText).textSelection(.enabled)
-                }
-                SpectraValueRow(label: AppLocalization.string("First Activity"), value: firstActivityDateText).textSelection(.enabled)
             }
             if offers(.delete) {
                 Section {

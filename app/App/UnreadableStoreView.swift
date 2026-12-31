@@ -17,7 +17,7 @@ struct UnreadableStoreView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            SpectraList {
                 Section {
                     VStack(spacing: SpectraLayout.Space.m) {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 40, weight: .semibold))
@@ -67,17 +67,17 @@ struct UnreadableStoreView: View {
     private func row(_ wallet: UnreadableWallet) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
             Text(verbatim: wallet.displayName).font(.subheadline.weight(.semibold))
-            fact(AppLocalization.string("Network"), Text(verbatim: wallet.networkName).font(.caption))
-            fact(AppLocalization.string("Address"), Text(wallet.addressText).font(.caption2.monospaced()))
+            fact(AppLocalization.string("Network"), Text(verbatim: wallet.networkName).font(.footnote))
+            fact(AppLocalization.string("Address"), Text(wallet.addressText).font(.caption.monospaced()))
             if let path = wallet.pathText {
-                fact(AppLocalization.string("Derivation Path"), Text(verbatim: path).font(.caption2.monospaced()))
+                fact(AppLocalization.string("Derivation Path"), Text(verbatim: path).font(.caption.monospaced()))
             }
         }
     }
 
     private func fact(_ label: String, _ value: Text) -> some View {
         HStack(spacing: SpectraLayout.Space.s) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.secondary)
             value.lineLimit(1).truncationMode(.middle)
         }
     }
@@ -97,7 +97,7 @@ struct UnreadableStoreView: View {
                 AppLocalization.string("content.unreadable.confirmUnlisted"), isPresented: asks(.unlisted),
                 titleVisibility: .visible
             ) { answer(.unlisted) }
-            if let error = state.error { Text(error).font(.caption).foregroundStyle(.red) }
+            if let error = state.error { Text(error).font(.footnote).foregroundStyle(.red) }
         }
     }
 
@@ -132,7 +132,7 @@ private struct UnreadableWalletView: View {
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 SpectraValueRow(label: AppLocalization.string("Network"), value: wallet.networkName)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {

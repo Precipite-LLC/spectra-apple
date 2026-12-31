@@ -31,14 +31,15 @@ extension Binding {
 }
 @MainActor @ViewBuilder
 func spectraDetailCard(title: String? = nil, @ViewBuilder content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-        if let title { Text(title).font(.headline) }
+    VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+        if let title { SpectraSectionHeader(title: title) }
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) { content() }
-    }.padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+            .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+    }
 }
 // MARK: — Typography helpers
 extension View {
-    func spectraHintText() -> some View { font(.caption).foregroundStyle(.secondary) }
+    func spectraHintText() -> some View { font(.footnote).foregroundStyle(.secondary) }
 }
 
 // MARK: — Semantic status colors
@@ -200,7 +201,7 @@ struct SpectraLoadingRow: View {
                     .font(.subheadline.weight(.semibold))
                 if let subtitle {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -209,10 +210,9 @@ struct SpectraLoadingRow: View {
     }
 }
 
-/// An empty state on its own, between the cards of a glass page. Inside a
-/// card, or in a `Form` row, the same words go in `SpectraEmptyStateContent`
-/// — a card in a card stacks glass on glass — and an empty search or a whole
-/// empty list screen is `ContentUnavailableView`.
+/// An empty state on its own, between a page's cards. Inside a card, or in a
+/// `Form` row, the same words go in `SpectraEmptyStateContent`, and an empty
+/// search or a whole empty list screen is `ContentUnavailableView`.
 struct SpectraEmptyStateCard: View {
     let title: String
     let message: String
@@ -231,7 +231,7 @@ struct SpectraEmptyStateCard: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, SpectraLayout.Space.s)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
             }
         }
         .padding(SpectraLayout.Space.l)
@@ -244,42 +244,25 @@ struct SpectraEmptyStateCard: View {
 /// or a `Form` row. See `SpectraEmptyStateCard`.
 struct SpectraEmptyStateContent: View {
     let title: String
-    let message: String
+    /// What the title does not already say.
+    var message: String? = nil
     var systemImage: String = "tray"
 
     var body: some View {
-        HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
+        HStack(spacing: SpectraLayout.Space.m) {
             Image(systemName: systemImage)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.tint)
-                .frame(width: 40, height: 40)
-                .background(Color.accentColor.opacity(0.14), in: Circle())
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                Text(title)
-                    .font(.headline)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
+                .background(SpectraLayout.insetFill, in: Circle())
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                Text(title).font(message == nil ? .body : .headline)
+                    .foregroundStyle(message == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                if let message {
+                    Text(message).font(.subheadline).foregroundStyle(.secondary)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The icon-plus-title-plus-subtitle header the send, receive and primary send
-/// pages all open with.
-@ViewBuilder
-func spectraPageHeader(title: String, subtitle: String, systemImage: String) -> some View {
-    HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
-        Image(systemName: systemImage)
-            .font(.title2.weight(.semibold))
-            .foregroundStyle(.tint)
-            .frame(width: 42, height: 42)
-            .background(Color.accentColor.opacity(0.14), in: Circle())
-
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(title).font(.title2.weight(.bold))
-            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-        }
     }
 }

@@ -14,13 +14,13 @@ struct WalletTokenAccountsView: View {
     @State private var isClosing = false
 
     var body: some View {
-        List {
+        SpectraList {
             if let empty {
                 if empty.accounts.isEmpty {
                     WalletToolEmptySection(message: AppLocalization.string("No empty token accounts."))
                 } else {
                     Section {
-                        ForEach(empty.accounts, id: \.address) { row($0) }
+                        SpectraListRows(empty.accounts, id: \.address) { row($0) }
                     } footer: {
                         Text(AppLocalization.string("Each token this address has held keeps an account with rent in it, even after the tokens are gone. Closing an empty one returns its rent."))
                     }
@@ -54,16 +54,16 @@ struct WalletTokenAccountsView: View {
                 Text(verbatim: account.symbol).font(.subheadline.weight(.semibold)).lineLimit(1)
                     .truncationMode(.middle)
                 if account.token2022 {
-                    Text(verbatim: "Token-2022").font(.caption2).foregroundStyle(.secondary)
+                    Text(verbatim: "Token-2022").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(verbatim: store.amounts.formattedNativeAmount(account.rent, chain: wallet.chainId)).font(.subheadline).monospacedDigit()
             }
-            Text(readableAddress(account.address, chain: wallet.chainId)).font(.caption2.monospaced())
+            Text(readableAddress(account.address, chain: wallet.chainId)).font(.caption.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             if let blocked = account.blocked {
                 Label(AppLocalization.string(blocked), systemImage: "lock")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }

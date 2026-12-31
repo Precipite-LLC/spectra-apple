@@ -70,7 +70,7 @@ struct SendNetworkStep: View {
         }
         .padding(SpectraLayout.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .spectraElevatedFill()
+        .spectraCardFill()
     }
 
     /// One branch per preview shape. The chain decides which, through the
@@ -87,7 +87,7 @@ struct SendNetworkStep: View {
             sendPreviewDetailsContent(for: selectedCoin)
             let offered = SendFlowState.optionsOffered(selectedCoin)
             if offered.feeRate || offered.feePriority || offered.coins || offered.furtherRecipients {
-                Divider().opacity(SpectraLayout.dividerOpacity).padding(.vertical, SpectraLayout.Space.s)
+                Divider().padding(.vertical, SpectraLayout.Space.s)
                 SendOptionsView(store: store, coin: selectedCoin, offered: offered)
             }
         }
@@ -107,9 +107,7 @@ struct SendNetworkStep: View {
                 .keyboardType(keyboard).multilineTextAlignment(.trailing).monospacedDigit()
             if let unit { Text(verbatim: unit).font(.subheadline).foregroundStyle(.secondary) }
         }
-        .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.s)
         .frame(minHeight: 44)
-        .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
     }
 
     @ViewBuilder
@@ -127,10 +125,7 @@ struct SendNetworkStep: View {
                     estimate: terms.map { AmountPresentation.decimalFieldText($0.maxPriorityFeePerGasGwei) },
                     text: Bindable(store.sendFlow).customEvmPriorityFeeGwei, keyboard: .decimalPad)
                 if let customEvmFeeValidationError = store.sendFlow.customEvmFeeValidationError {
-                    Text(customEvmFeeValidationError).font(.caption).foregroundStyle(.red)
-                } else {
-                    Text(AppLocalization.string("Custom EIP-1559 fees are applied to this send and preview."))
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(customEvmFeeValidationError).font(.footnote).foregroundStyle(.red)
                 }
             }
             Toggle(AppLocalization.string("Manual Nonce"), isOn: Bindable(store.sendFlow).evmManualNonceEnabled)
@@ -139,19 +134,19 @@ struct SendNetworkStep: View {
                     AppLocalization.string("Nonce"), unit: nil, estimate: terms.map { String($0.nonce) },
                     text: Bindable(store.sendFlow).evmManualNonce, keyboard: .numberPad)
                 if let evmNonceValidationError = store.sendFlow.evmNonceValidationError {
-                    Text(evmNonceValidationError).font(.caption).foregroundStyle(.red)
+                    Text(evmNonceValidationError).font(.footnote).foregroundStyle(.red)
                 }
             }
             if store.sendFlow.isPreparingPreview {
                 SpectraLoadingRow(title: AppLocalization.string("Loading nonce and fee estimate..."))
             } else if let quote, case .evm(let quoted) = quote.preview.terms {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 SpectraValueRow(label: AppLocalization.string("Nonce"), value: "\(quoted.nonce)")
                 SpectraValueRow(label: AppLocalization.string("Gas Limit"), value: quoted.gasLimit.formatted(.number.locale(AppLocalization.locale)))
                 SpectraValueRow(label: AppLocalization.string("Max Fee"), value: store.amounts.compactGasPrice(gwei: quoted.maxFeePerGasGwei))
                 SpectraValueRow(label: AppLocalization.string("Priority Fee"), value: store.amounts.compactGasPrice(gwei: quoted.maxPriorityFeePerGasGwei))
             } else if let error = store.sendFlow.previewError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
             } else {
                 // The amount and recipient are in by this page; a missing
                 // quote is one still on its way.
@@ -179,15 +174,13 @@ struct SendNetworkStep: View {
                 }
                 if !selectedCoin.isNativeCoin {
                     Text(AppLocalization.format("Token transfers on %@ pay network fees in %@. Keep a %@ balance for fees.", chainName, chain.feeSymbol, chain.feeSymbol))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             } else if let error = store.sendFlow.previewError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
             } else {
                 SpectraLoadingRow(title: AppLocalization.format("Loading %@ fee estimate...", chainName))
             }
-            Text(AppLocalization.format("Spectra signs and broadcasts %@ transfers in-app.", chain.displayName))
-                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -197,7 +190,7 @@ struct SendNetworkStep: View {
     private func sendPreviewDetailsContent(for selectedCoin: AssetHolding) -> some View {
         if let preview = store.sendPreview(for: selectedCoin), preview.hasDetailRows {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-                Divider().opacity(SpectraLayout.dividerOpacity).padding(.vertical, SpectraLayout.Space.xs)
+                Divider().padding(.vertical, SpectraLayout.Space.xs)
                 if let feeBasis = preview.feeBasis {
                     SpectraValueRow(label: AppLocalization.string("Fee Basis"), value: feeBasis.localizedText)
                 }
@@ -212,7 +205,7 @@ struct SendNetworkStep: View {
                             label: AppLocalization.string("Not Counted"),
                             value: store.amounts.formattedNativeAmount(unlistedBalance, chain: selectedCoin.chainId))
                         Text(AppLocalization.string("The Ordinals indexer does not list these coins. They may carry inscriptions or runes, so no send spends them."))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -224,8 +217,7 @@ struct SendNetworkStep: View {
 @ViewBuilder
 private func networkSectionHeader(_ title: String) -> some View {
     Text(title)
-        .font(.caption.weight(.semibold))
+        .font(.footnote.weight(.semibold))
         .foregroundStyle(.secondary)
-        .textCase(.uppercase)
         .padding(.bottom, SpectraLayout.Space.s)
 }

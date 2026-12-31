@@ -14,25 +14,31 @@ struct SendPaymentMemoField: View {
 
     private var selected: PaymentMemoKind { kind.flatMap { kinds.contains($0) ? $0 : nil } ?? kinds[0] }
 
+    private var title: String {
+        AppLocalization.string(kinds == [.destinationTag] ? "Destination Tag" : "Memo")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            sendComposerSectionLabel(AppLocalization.string(kinds == [.destinationTag] ? "Destination Tag" : "Memo"))
             if kinds.count > 1 {
                 Picker(AppLocalization.string("Memo"), selection: Binding(get: { selected }, set: { kind = $0 })) {
                     ForEach(kinds, id: \.self) { Text($0.localizedTitle).tag($0) }
                 }
-                .pickerStyle(.segmented)
+                .labelsHidden().pickerStyle(.segmented)
                 .disabled(isLocked)
             }
-            TextField(AppLocalization.string("Optional"), text: $text)
-                .keyboardType(selected == .memoText || selected == .comment ? .default : .numberPad)
-                .textInputAutocapitalization(.never).autocorrectionDisabled().font(.body.monospaced())
-                .disabled(isLocked)
-                .padding(.horizontal, SpectraLayout.Space.m)
-                .frame(minHeight: 44)
-                .spectraInsetFill(cornerRadius: SpectraLayout.Radius.inner)
+            HStack(spacing: SpectraLayout.Space.m) {
+                Text(title).layoutPriority(1)
+                TextField(title, text: $text, prompt: Text(AppLocalization.string("Optional")).font(.body))
+                    .labelsHidden()
+                    .keyboardType(selected == .memoText || selected == .comment ? .default : .numberPad)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().font(.body.monospaced())
+                    .multilineTextAlignment(.trailing)
+                    .disabled(isLocked)
+            }
+            .frame(minHeight: 44)
             Text(AppLocalization.string("An exchange or other shared account gives one to tell whose deposit it is. Leave it empty unless the recipient gave you one."))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
         }
         .onAppear { if kind != selected { kind = selected } }
         .onChange(of: kinds) { if kind != selected { kind = selected } }

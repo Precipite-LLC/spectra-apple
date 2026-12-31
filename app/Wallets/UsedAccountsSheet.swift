@@ -20,7 +20,7 @@ struct UsedAccountsSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            SpectraList {
                 if let error = preparationError ?? run.error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
@@ -52,10 +52,10 @@ struct UsedAccountsSheet: View {
     private func endpointsSection(_ destinations: FundsScanDestinations) -> some View {
         Section {
             ForEach(destinations.endpoints, id: \.endpoint) { endpoint in
-                Text(endpoint.endpoint).font(.caption.monospaced()).textSelection(.enabled)
+                Text(endpoint.endpoint).font(.footnote.monospaced()).textSelection(.enabled)
             }
             if destinations.endpoints.isEmpty {
-                Text(AppLocalization.string("No endpoint is configured for this network.")).font(.caption)
+                Text(AppLocalization.string("No endpoint is configured for this network.")).font(.footnote)
                     .foregroundStyle(.secondary)
             }
             Button(action: scan) {
@@ -84,13 +84,13 @@ struct UsedAccountsSheet: View {
                 HStack {
                     Text(read.candidate.profileTitle ?? "").font(.subheadline.weight(.semibold))
                     Spacer()
-                    Text(status(read)).font(.caption.weight(.semibold))
+                    Text(status(read)).font(.footnote.weight(.semibold))
                         .foregroundStyle(read.used ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
-                Text(readableAddress(read.candidate.address, chain: read.candidate.chainId)).font(.caption.monospaced())
+                Text(readableAddress(read.candidate.address, chain: read.candidate.chainId)).font(.footnote.monospaced())
                     .lineLimit(1).truncationMode(.middle)
                 if let error = read.error {
-                    Text(userErrorMessage(error)).font(.caption).foregroundStyle(.red.opacity(0.9))
+                    Text(userErrorMessage(error)).font(.footnote).foregroundStyle(.red.opacity(0.9))
                 }
             }
         }

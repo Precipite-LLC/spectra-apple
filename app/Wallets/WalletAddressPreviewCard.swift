@@ -36,17 +36,17 @@ struct WalletAddressPreviewCard: View {
                         Text(draft.chain.map { readableAddress(address, chain: $0) } ?? groupedAddress(address))
                             .font(.footnote.monospaced()).fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(caption).font(.caption).foregroundStyle(.secondary)
+                    Text(caption).font(.footnote).foregroundStyle(.secondary)
                     if let upgrades {
                         Label(
                             AppLocalization.format("This adds keys to the watched wallet “%@”, keeping its history.", upgrades),
                             systemImage: "key.fill"
-                        ).font(.caption.weight(.medium)).foregroundStyle(.tint)
+                        ).font(.footnote.weight(.medium)).foregroundStyle(.tint)
                     }
                     if !rejected.isEmpty {
                         Text(AppLocalization.format(
                             "These lines are not valid addresses and will not be imported: %@", rejected.joined(separator: ", ")))
-                            .font(.caption).foregroundStyle(.red.opacity(0.9))
+                            .font(.footnote).foregroundStyle(.red.opacity(0.9))
                     }
                 case .failed(let message):
                     Label(message, systemImage: "exclamationmark.triangle.fill").font(.footnote.weight(.medium))

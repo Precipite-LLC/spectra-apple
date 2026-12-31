@@ -24,11 +24,10 @@ struct SendComposerPresentation {
     }
 }
 
-/// The small uppercase label over a group inside a send card.
+/// The small label over a group inside a send card.
 @MainActor
 func sendComposerSectionLabel(_ title: String) -> some View {
     Text(title)
-        .font(.caption.weight(.semibold))
+        .font(.footnote.weight(.semibold))
         .foregroundStyle(.secondary)
-        .textCase(.uppercase)
 }

@@ -37,8 +37,6 @@ extension AppState {
     }
     func refreshForForegroundIfNeeded() async {
         await performCoreRefresh(.foreground)
-        #if os(iOS)
-            await notifications.reconcileSendLiveActivities(amounts: amounts)
-        #endif
+        await notifications.reconcileSendLiveActivities(amounts: amounts)
     }
 }

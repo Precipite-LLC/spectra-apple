@@ -10,34 +10,26 @@ struct SendTransactionLiveActivityWidget: Widget {
         ActivityConfiguration(for: SendTransactionLiveActivityAttributes.self) { context in SendTransactionLockScreenView(state: context.state).activityBackgroundTint(SendTransactionActivityPalette.background(for: context.state.phase)).activitySystemActionForegroundColor(.white) } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SendTransactionStatusGlyph(phase: context.state.phase, size: 34)
-                        if context.state.phase == .sending { Text(context.state.startedAt, style: .timer).font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.7)) }}}
-                DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(context.state.symbol).font(.caption.weight(.bold))
-                        Text(context.state.amountText).font(.headline.monospacedDigit().weight(.bold)).lineLimit(1)
-                    }.foregroundStyle(.white)
+                    HStack(spacing: 8) {
+                        SendTransactionStatusGlyph(phase: context.state.phase, size: 32)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(context.state.statusText).font(.headline)
+                            SendTransactionElapsedTime(state: context.state)
+                        }.lineLimit(1).minimumScaleFactor(0.7)
+                    }.dynamicTypeSize(Self.expandedTextSizes)
                 }
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(context.state.walletName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
-                        Text(context.state.statusText).font(.headline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                        Text(context.state.chainName).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                DynamicIslandExpandedRegion(.trailing) {
+                    SendTransactionAmount(state: context.state)
+                        .dynamicTypeSize(Self.expandedTextSizes)
+                        .dynamicIsland(verticalPlacement: .belowIfTooWide)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "arrow.up.right").foregroundStyle(.white.opacity(0.7))
-                            Text(context.state.destinationPreview).font(.caption.monospaced()).foregroundStyle(.white.opacity(0.86)).lineLimit(1)
-                        }
-                        Text(context.state.detailText).font(.caption).foregroundStyle(.white.opacity(0.72)).lineLimit(2)
-                        if let transactionHashPreview = context.state.transactionHashPreview {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                                Text(transactionHashPreview).font(.caption.monospaced()).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                            }}}}} compactLeading: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SendTransactionOrigin(state: context.state)
+                        SendTransactionDetails(state: context.state)
+                    }.dynamicTypeSize(Self.expandedTextSizes).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } compactLeading: {
                 SendTransactionStatusGlyph(phase: context.state.phase, size: 22)
             } compactTrailing: {
                 Text(compactTrailingText(for: context.state)).font(.caption2.monospacedDigit().weight(.bold)).foregroundStyle(.white).lineLimit(1)
@@ -45,44 +37,106 @@ struct SendTransactionLiveActivityWidget: Widget {
                 SendTransactionStatusGlyph(phase: context.state.phase, size: 22)
             }.keylineTint(SendTransactionActivityPalette.tint(for: context.state.phase))
         }}
+    /// The expanded island gives an activity 160 points of height, part of it
+    /// beside the camera, and cuts what is over it: text does not grow past the
+    /// default size.
+    private static let expandedTextSizes = ...DynamicTypeSize.large
     private func compactTrailingText(for state: SendTransactionLiveActivityAttributes.ContentState) -> String {
         let compactAmount = state.amountText.replacingOccurrences(of: " ", with: "")
         if compactAmount.count <= 7 { return compactAmount }
         return state.symbol
     }
 }
+/// The card's sizes. A Mac opens the same card from its menu bar and draws it
+/// at four fifths of its size, in text styles already smaller than an iPhone's,
+/// so it has larger ones of its own.
+private enum SendTransactionCardSize {
+    #if os(macOS)
+    static let title = Font.system(size: 19, weight: .semibold)
+    static let detail = Font.system(size: 14)
+    static let symbol = Font.system(size: 12)
+    static let glyph: CGFloat = 42
+    #else
+    static let title = Font.headline
+    static let detail = Font.caption
+    static let symbol = Font.caption2
+    static let glyph: CGFloat = 36
+    #endif
+}
+/// The lock screen gives an activity 160 points of height too, all of it free
+/// for text, which grows with the reader's setting as far as that holds.
 private struct SendTransactionLockScreenView: View {
     let state: SendTransactionLiveActivityAttributes.ContentState
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                SendTransactionStatusGlyph(phase: state.phase, size: SendTransactionCardSize.glyph)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(state.statusText).font(SendTransactionCardSize.title)
+                        SendTransactionElapsedTime(state: state)
+                    }.lineLimit(1)
+                    SendTransactionOrigin(state: state)
+                }.frame(minWidth: 110, alignment: .leading)
+                Spacer(minLength: 8)
+                // A long amount takes its width from the wallet's name.
+                SendTransactionAmount(state: state).layoutPriority(1)
+            }
+            SendTransactionDetails(state: state)
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+/// How long the send has waited, counting; nothing once it is settled.
+private struct SendTransactionElapsedTime: View {
+    let state: SendTransactionLiveActivityAttributes.ContentState
+    var body: some View {
+        if state.phase == .sending {
+            Text(state.startedAt, style: .timer).font(SendTransactionCardSize.detail.monospacedDigit()).foregroundStyle(.white.opacity(0.7))
+        }
+    }
+}
+private struct SendTransactionAmount: View {
+    let state: SendTransactionLiveActivityAttributes.ContentState
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(state.amountText).font(SendTransactionCardSize.title.monospacedDigit().weight(.bold)).foregroundStyle(.white)
+            Text(state.symbol).font(SendTransactionCardSize.detail.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+        }.lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+/// The wallet that sent and the network it sent on, which a long wallet name
+/// is shortened for.
+private struct SendTransactionOrigin: View {
+    let state: SendTransactionLiveActivityAttributes.ContentState
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(state.walletName)
+            Text(verbatim: " · \(state.chainName)").layoutPriority(1)
+        }.font(SendTransactionCardSize.detail).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+    }
+}
+/// What core says of the send, where it goes, and its hash once it has one.
+private struct SendTransactionDetails: View {
+    let state: SendTransactionLiveActivityAttributes.ContentState
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(state.detailText).font(SendTransactionCardSize.detail).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
             HStack(spacing: 12) {
-                SendTransactionStatusGlyph(phase: state.phase, size: 30)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(state.walletName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.68))
-                    Text(state.statusText).font(.headline.weight(.semibold)).foregroundStyle(.white)
-                    Text(state.chainName).font(.caption).foregroundStyle(.white.opacity(0.72))
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text(state.symbol).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.74))
-                    Text(state.amountText).font(.title3.monospacedDigit().weight(.bold)).foregroundStyle(.white)
-                }}
-            if state.phase == .sending {
-                HStack(spacing: 8) {
-                    Image(systemName: "timer").foregroundStyle(.white.opacity(0.65))
-                    Text(state.startedAt, style: .timer).font(.footnote.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
-                }}
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "wallet.bifold").foregroundStyle(.white.opacity(0.65))
-                    Text(state.destinationPreview).font(.footnote.monospaced()).foregroundStyle(.white.opacity(0.82)).lineLimit(1)
-                }
-                Text(state.detailText).font(.footnote).foregroundStyle(.white.opacity(0.76)).lineLimit(2)
+                reference(state.destinationPreview, systemImage: "arrow.up.right")
                 if let transactionHashPreview = state.transactionHashPreview {
-                    HStack(spacing: 8) {
-                        Image(systemName: "number").foregroundStyle(.white.opacity(0.65))
-                        Text(transactionHashPreview).font(.footnote.monospaced()).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
-                    }}}}.padding(.vertical, 4)
+                    reference(transactionHashPreview, systemImage: "number")
+                }
+            }
+        }
+    }
+    private func reference(_ text: String, systemImage: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage).font(SendTransactionCardSize.symbol)
+            Text(text).font(SendTransactionCardSize.detail.monospaced())
+        }.foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 private struct SendTransactionStatusGlyph: View {
@@ -91,7 +145,10 @@ private struct SendTransactionStatusGlyph: View {
     var body: some View {
         ZStack {
             Circle().fill(backgroundColor.opacity(0.22))
-            if phase == .sending { ProgressView().progressViewStyle(.circular).tint(foregroundColor).scaleEffect(0.85) } else { Image(systemName: systemImage).font(.caption.weight(.bold)).foregroundStyle(foregroundColor) }}.frame(width: size, height: size)
+            // A symbol in every phase: a Live Activity does not animate a spinner,
+            // and draws it as an empty ring.
+            Image(systemName: systemImage).font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(foregroundColor)
+        }.frame(width: size, height: size)
     }
     private var systemImage: String {
         switch phase {

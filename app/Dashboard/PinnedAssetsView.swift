@@ -13,12 +13,10 @@ struct PinnedAssetsView: View {
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var results: [DashboardPinOption] { store.cachedDashboardPins.options.filter { $0.matches(query) } }
     var body: some View {
-        List {
+        SpectraList {
             if query.isEmpty { pinnedSection } else { resultsSection }
         }
-        // Neither section has a header, so the room a grouped list keeps
-        // above its first one would be a gap under the search field.
-        .contentMargins(.top, SpectraLayout.screenTop, for: .scrollContent)
+        .headerlessListTop()
         .overlay { emptyState }
         .navigationTitle(AppLocalization.string("Pinned Assets"))
         .searchable(text: $searchText, placement: .alwaysVisible, prompt: AppLocalization.string("Search assets"))
@@ -39,13 +37,13 @@ struct PinnedAssetsView: View {
     }
     private var pinnedSection: some View {
         Section {
-            ForEach(pinned) { option in
+            SpectraMovableRows(pinned, move: move) { option in
                 HStack(spacing: SpectraLayout.Space.s) {
                     DashboardPinnedAssetRowView(option: option).equatable()
                     Spacer(minLength: 0)
                     Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary).accessibilityHidden(true)
                 }
-                .swipeActions {
+                .rowSwipeActions {
                     Button(AppLocalization.string("Unpin"), systemImage: "pin.slash", role: .destructive) {
                         store.setDashboardAssetPinned(false, tokenId: option.tokenId)
                     }
@@ -61,7 +59,6 @@ struct PinnedAssetsView: View {
                     }
                 }
             }
-            .onMove(perform: move)
         } footer: {
             if !pinned.isEmpty {
                 Text(AppLocalization.string("Pinned assets lead the Assets list in this order and are never hidden as small balances."))
@@ -72,7 +69,7 @@ struct PinnedAssetsView: View {
     /// a row stays under the finger: a tap pins it, or unpins a ticked one.
     private var resultsSection: some View {
         Section {
-            ForEach(results) { option in
+            SpectraListRows(results) { option in
                 Button {
                     spectraHaptic(.light)
                     store.setDashboardAssetPinned(!option.isPinned, tokenId: option.tokenId)
@@ -123,10 +120,10 @@ struct DashboardPinnedAssetRowView: View, Equatable {
     }
     var body: some View {
         HStack(spacing: SpectraLayout.Space.m) {
-            CoinBadge(artworkName: option.artworkName, fallbackText: option.symbol, color: option.color, size: 34)
+            CoinBadge(artworkName: option.artworkName, fallbackText: option.symbol, color: option.color, size: SpectraLayout.Badge.row)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(option.name).foregroundStyle(.primary)
-                Text(subtitleText).font(.caption).foregroundStyle(.secondary)
+                Text(subtitleText).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

@@ -13,7 +13,7 @@ struct SendCoinChoicePage: View {
     private var chosen: [CoinOutpoint] { store.sendFlow.utxoCoins }
 
     var body: some View {
-        List {
+        SpectraList {
             Section {
                 Button {
                     store.sendFlow.utxoCoins = []
@@ -34,7 +34,7 @@ struct SendCoinChoicePage: View {
                     WalletToolEmptySection(message: AppLocalization.string("No unspent coins."))
                 } else {
                     Section {
-                        ForEach(outputs) { row($0) }
+                        SpectraListRows(outputs) { row($0) }
                     }
                 }
             } else if let error {
@@ -63,9 +63,9 @@ struct SendCoinChoicePage: View {
                         text: AmountPresentation.exactAmount(output.amount, symbol: symbol),
                         isHidden: store.preferences.hideBalances)
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(verbatim: output.outpoint).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                    Text(verbatim: output.outpoint).font(.caption.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
-                    Text(output.confirmationsText).font(.caption).foregroundStyle(.secondary)
+                    Text(output.confirmationsText).font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: SpectraLayout.Space.s)
                 Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")

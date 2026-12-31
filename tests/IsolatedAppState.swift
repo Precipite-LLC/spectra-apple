@@ -1,6 +1,6 @@
 import Foundation
 import SpectraCore
-import Synchronization
+import os
 import Testing
 @testable import Spectra
 
@@ -82,7 +82,7 @@ extension IsolatedAppStateSuite {
 }
 
 final class TestSecretStore: SecretStore, Sendable {
-    private let values = Mutex<[SecretClass: [String: String]]>([:])
+    private let values = OSAllocatedUnfairLock<[SecretClass: [String: String]]>(initialState: [:])
     func loadSecret(kind: SecretClass, key: String) throws -> String {
         try values.withLock { values in
             guard let value = values[kind]?[key] else { throw SecretStoreError.NotFound }

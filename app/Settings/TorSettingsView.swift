@@ -9,7 +9,7 @@ struct TorStatusBadge: View {
     var body: some View {
         HStack(spacing: SpectraLayout.Space.xs) {
             statusDot
-            Text(statusLabel).font(.caption.weight(.semibold))
+            Text(statusLabel).font(.footnote.weight(.semibold))
         }
         .foregroundStyle(statusColor)
         .padding(.horizontal, SpectraLayout.Space.s)
@@ -47,7 +47,7 @@ struct TorSettingsView: View {
     @State private var editingProxyAddress: String = ""
     @FocusState private var proxyFieldFocused: Bool
     var body: some View {
-        Form {
+        SpectraForm {
             torMainSection
             if store.appSettings.torEnabled { connectionModeSection }
             // What the built-in client does; a proxy of the user's is theirs
@@ -70,8 +70,6 @@ struct TorSettingsView: View {
             if case .error = store.tor.status {
                 reconnectButton
             }
-        } header: {
-            Text(AppLocalization.string("Tor Network"))
         } footer: {
             Text(AppLocalization.string("tor.footer"))
         }
@@ -88,7 +86,7 @@ struct TorSettingsView: View {
                 .animation(.easeInOut, value: pct)
         }
         if case .error(let msg) = store.tor.status {
-            Text(msg).font(.caption).foregroundStyle(.red).lineLimit(3)
+            Text(msg).font(.footnote).foregroundStyle(.red).lineLimit(3)
         }
     }
 
@@ -96,7 +94,7 @@ struct TorSettingsView: View {
         Button {
             Task { await store.tor.reconnect() }
         } label: {
-            Label(AppLocalization.string("Reconnect"), systemImage: "arrow.trianglehead.2.clockwise")
+            Label(AppLocalization.string("Reconnect"), systemImage: SystemSymbol.reconnect)
         }
     }
 
@@ -108,7 +106,10 @@ struct TorSettingsView: View {
             if store.appSettings.torUseCustomProxy {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                     Text(AppLocalization.string("SOCKS5 Address")).font(.footnote).foregroundStyle(.secondary)
-                    TextField("socks5://127.0.0.1:9050", text: $editingProxyAddress)
+                    TextField(
+                        AppLocalization.string("SOCKS5 Address"), text: $editingProxyAddress,
+                        prompt: Text(verbatim: "socks5://127.0.0.1:9050"))
+                        .labelsHidden()
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)

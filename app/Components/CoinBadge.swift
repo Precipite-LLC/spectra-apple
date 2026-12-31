@@ -40,7 +40,6 @@ struct CoinBadge: View {
             }
         }
         .overlay { edge }
-        .shadow(color: color.opacity(0.18), radius: 6, y: 3)
     }
     /// A hairline inside the badge's own shape, so a white or near-black disc
     /// or tile keeps its edge on a light or a dark page.

@@ -9,7 +9,6 @@ struct BuyCryptoHelpView: View {
 
     private func section(_ title: String, _ note: String, _ providers: [BuyProviderSeed]) -> some View {
         Section {
-            Text(note).font(.caption).foregroundStyle(.secondary)
             ForEach(providers) { provider in
                 if let url = URL(string: provider.url) {
                     Link(destination: url) {
@@ -17,7 +16,7 @@ struct BuyCryptoHelpView: View {
                             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                                 Text(provider.name).font(.body)
                                 Text(provider.label)
-                                    .font(.caption.monospaced())
+                                    .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer(minLength: SpectraLayout.Space.m)
@@ -32,21 +31,22 @@ struct BuyCryptoHelpView: View {
             }
         } header: {
             Text(title)
+        } footer: {
+            Text(note)
         }
     }
 
     var body: some View {
-        Form {
-            Section {
-                Text(AppLocalization.string("settings.buyProvidersIntro")).font(.caption).foregroundStyle(.secondary)
-            }
+        SpectraForm {
             section(
                 AppLocalization.string("On-ramps"), AppLocalization.string("settings.buyOnrampNote"), Self.directory.onramps)
             section(
                 AppLocalization.string("Exchanges"), AppLocalization.string("settings.buyExchangeNote"), Self.directory.exchanges)
-            Section(AppLocalization.string("Reminder")) {
-                Text(AppLocalization.string("settings.buyWarning")).font(.caption).foregroundStyle(.secondary)
-                Text(AppLocalization.string("settings.buyListingNote")).font(.caption).foregroundStyle(.secondary)
+            Section {
+            } footer: {
+                Text(verbatim: [
+                    AppLocalization.string("settings.buyWarning"), AppLocalization.string("settings.buyListingNote"),
+                ].joined(separator: "\n\n"))
             }
         }
         .navigationTitle(AppLocalization.string("Where can I buy crypto?"))

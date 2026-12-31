@@ -134,5 +134,11 @@ final class RenderWindow {
             }
             return controller.map { scrollViews(in: $0.view) } ?? []
         }
+    #else
+        /// Every view in the hosted hierarchy, outermost first.
+        var views: [NSView] {
+            func views(in view: NSView) -> [NSView] { [view] + view.subviews.flatMap { views(in: $0) } }
+            return window.contentView.map { views(in: $0) } ?? []
+        }
     #endif
 }

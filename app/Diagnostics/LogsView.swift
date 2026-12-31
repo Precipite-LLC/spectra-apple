@@ -47,13 +47,13 @@ struct LogsView: View {
             "Showing %lld logs • D:%lld I:%lld W:%lld E:%lld", filteredLogs.count, debugCount, infoCount, warningCount, errorCount)
     }
     var body: some View {
-        List {
+        SpectraList {
             Section(AppLocalization.string("Status")) {
-                Text(store.pendingTransactionRefreshStatusText ?? AppLocalization.string("No refresh status yet")).font(.caption)
+                Text(store.pendingTransactionRefreshStatusText ?? AppLocalization.string("No refresh status yet")).font(.footnote)
                     .foregroundStyle(.secondary)
-                Text(store.networkSyncStatusText).font(.caption).foregroundStyle(.secondary)
-                Text(summaryText).font(.caption).foregroundStyle(.secondary)
-                if let copiedNotice { Text(copiedNotice.text).font(.caption).foregroundStyle(.secondary) }
+                Text(store.networkSyncStatusText).font(.footnote).foregroundStyle(.secondary)
+                Text(summaryText).font(.footnote).foregroundStyle(.secondary)
+                if let copiedNotice { Text(copiedNotice.text).font(.footnote).foregroundStyle(.secondary) }
             }
             Section(AppLocalization.string("Filters")) {
                 Picker(AppLocalization.string("Level"), selection: $selectedLevelFilter) {
@@ -69,30 +69,30 @@ struct LogsView: View {
             }
             if filteredLogs.isEmpty {
                 Section(AppLocalization.string("Events")) {
-                    Text(AppLocalization.string("No operational events yet.")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("No operational events yet.")).font(.footnote).foregroundStyle(.secondary)
                 }
             } else {
                 Section(AppLocalization.string("Events")) {
-                    ForEach(filteredLogs) { log in
+                    SpectraListRows(filteredLogs) { log in
                         let event = log.input
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                             HStack(spacing: SpectraLayout.Space.s) {
                                 Image(systemName: iconName(for: event.level)).foregroundStyle(color(for: event.level))
-                                Text(log.timestamp.appFormatted(time: .standard)).font(.caption.bold()).foregroundStyle(
+                                Text(log.timestamp.appFormatted(time: .standard)).font(.footnote.bold()).foregroundStyle(
                                     .secondary)
-                                Text(event.category).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, SpectraLayout.Space.xs)
+                                Text(event.category).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, SpectraLayout.Space.xs)
                                     .padding(.vertical, SpectraLayout.Space.xxs).background(Color.secondary.opacity(0.12), in: Capsule())
                             }
                             Text(event.message).font(.subheadline)
                             if let source = event.source, !source.isEmpty {
-                                Text(AppLocalization.format("source: %@", source)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                                Text(AppLocalization.format("source: %@", source)).font(.footnote.monospaced()).foregroundStyle(.secondary)
                             }
                             if let chainName = event.chainName, !chainName.isEmpty {
-                                Text(AppLocalization.format("chain: %@", chainName)).font(.caption.monospaced()).foregroundStyle(
+                                Text(AppLocalization.format("chain: %@", chainName)).font(.footnote.monospaced()).foregroundStyle(
                                     .secondary)
                             }
                             if let transactionHash = event.transactionHash, !transactionHash.isEmpty {
-                                Text(transactionHash).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                                Text(transactionHash).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                             }
                         }.padding(.vertical, SpectraLayout.Space.xxs)
                     }

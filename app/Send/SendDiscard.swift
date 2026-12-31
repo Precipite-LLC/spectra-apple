@@ -21,11 +21,11 @@ struct DiscardSendButton: View {
             } label: {
                 Text(AppLocalization.string("Discard"))
                     .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, SpectraLayout.Space.s)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.glass)
-            .tint(.red)
+            .buttonStyle(.plain)
+            .foregroundStyle(.red)
             .disabled(isBusy)
             .accessibilityIdentifier("send.discard")
             .discardTransactionDialog(isPresented: $isConfirming, message: message, discard: discard)

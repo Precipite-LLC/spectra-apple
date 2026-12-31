@@ -2,18 +2,16 @@ import Foundation
 import SpectraCore
 import SwiftUI
 
-/// The settings tab: glass cards over the backdrop, like the other tabs,
-/// grouped by what the user is looking after rather than by implementation.
+/// The settings tab, a `Form` as the pages it opens are, grouped by what the
+/// user is looking after rather than by implementation.
 struct SettingsView: View {
     @Bindable var store: AppState
-    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
     /// Why a protection the user turned off is still on.
     @State private var protectionFailure: String?
     private let biometry = DeviceBiometry.current
     private enum Route: Hashable {
         case addressBook
         case knownTokens
-        case appearance
         case priceAlerts
         case largeMovementAlerts
         case endpoints
@@ -28,51 +26,42 @@ struct SettingsView: View {
     }
     var body: some View {
         NavigationStack {
-            ZStack {
-                SpectraBackdrop().ignoresSafeArea()
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: SpectraLayout.sectionSpacing) {
-                        securitySection
-                        section(AppLocalization.string("Display")) {
-                            settingsToggle(AppLocalization.string("Hide Balances"), systemImage: "eye.slash", isOn: preferenceBinding(\.hideBalances))
-                            settingsToggle(
-                                AppLocalization.string("Hide Small Balances"), systemImage: "line.3.horizontal.decrease",
-                                isOn: preferenceBinding(\.hideSmallBalances))
-                            settingsLink(AppLocalization.string("Appearance"), systemImage: "circle.lefthalf.filled", route: .appearance) {
-                                Text(AppLocalization.string(store.preferences.appearanceMode.label)).foregroundStyle(.secondary)
-                            }
-                        }
-                        section(AppLocalization.string("Notifications")) {
-                            settingsLink(AppLocalization.string("Price Alerts"), systemImage: "bell.badge", route: .priceAlerts)
-                            settingsToggle(
-                                AppLocalization.string("Transaction Status Updates"), systemImage: "clock.badge.checkmark",
-                                isOn: store.settingBinding(\.useTransactionStatusNotifications) {
-                                    .useTransactionStatusNotifications(value: $0)
-                                })
-                            settingsLink(AppLocalization.string("Large Movement Alerts"), systemImage: "chart.line.uptrend.xyaxis", route: .largeMovementAlerts)
-                        }
-                        section(AppLocalization.string("Wallets & Data")) {
-                            settingsLink(AppLocalization.string("Address Book"), systemImage: "book.closed", route: .addressBook)
-                            settingsLink(AppLocalization.string("Known Tokens"), systemImage: "bitcoinsign.bank.building", route: .knownTokens)
-                            currencyRow
-                            settingsLink(AppLocalization.string("Endpoints"), systemImage: "network", route: .endpoints)
-                            settingsLink(AppLocalization.string("Explorers"), systemImage: "safari", route: .explorers)
-                        }
-                        section(AppLocalization.string("Help & About")) {
-                            settingsLink(AppLocalization.string("Where can I buy crypto?"), systemImage: "creditcard", route: .buyCryptoHelp)
-                            reportProblemRow
-                            settingsLink(AppLocalization.string("About Spectra"), systemImage: "info.circle", route: .about)
-                            settingsLink(AppLocalization.string("Donate"), systemImage: "heart", route: .donate)
-                        }
-                        section(AppLocalization.string("Developer")) {
-                            settingsLink(AppLocalization.string("Diagnostics"), systemImage: "waveform.path.ecg.rectangle", route: .diagnostics)
-                            settingsLink(AppLocalization.string("Operational Logs"), systemImage: "doc.text.magnifyingglass", route: .operationalLogs)
-                        }
-                        SpectraRowSection(dividerInset: dividerInset) {
-                            settingsLink(AppLocalization.string("Reset Wallet"), systemImage: "trash", route: .resetWallet, tint: .red)
-                        }
-                    }.spectraScreenPadding()
-                }.scrollBounceBehavior(.always)
+            SpectraForm {
+                securitySection
+                Section(AppLocalization.string("Display")) {
+                    toggle("Hide Balances", "eye.slash", isOn: preferenceBinding(\.hideBalances))
+                    toggle("Hide Small Balances", "line.3.horizontal.decrease", isOn: preferenceBinding(\.hideSmallBalances))
+                    appearanceRow
+                    currencyRow
+                }
+                Section(AppLocalization.string("Notifications")) {
+                    link("Price Alerts", "bell", .priceAlerts)
+                    link("Large Movement Alerts", "chart.line.uptrend.xyaxis", .largeMovementAlerts)
+                    toggle(
+                        "Transaction Status Updates", "checkmark.circle",
+                        isOn: store.settingBinding(\.useTransactionStatusNotifications) {
+                            .useTransactionStatusNotifications(value: $0)
+                        })
+                }
+                Section(AppLocalization.string("Wallets & Data")) {
+                    link("Address Book", "book.closed", .addressBook)
+                    link("Known Tokens", "circle.grid.2x2", .knownTokens)
+                    link("Endpoints", "network", .endpoints)
+                    link("Explorers", "safari", .explorers)
+                }
+                Section(AppLocalization.string("Help & About")) {
+                    link("Where can I buy crypto?", "creditcard", .buyCryptoHelp)
+                    reportProblemRow
+                    link("About Spectra", "info.circle", .about)
+                    link("Donate", "heart", .donate)
+                }
+                Section(AppLocalization.string("Developer")) {
+                    link("Diagnostics", "waveform.path.ecg", .diagnostics)
+                    link("Operational Logs", "doc.text", .operationalLogs)
+                }
+                Section {
+                    link("Reset Wallet", "trash", .resetWallet, tint: .red)
+                }
             }
             .navigationTitle(AppLocalization.string("Settings"))
             .inlineNavigationTitle()
@@ -81,7 +70,6 @@ struct SettingsView: View {
                 switch route {
                 case .addressBook: AddressBookView(store: store)
                 case .knownTokens: TokenRegistrySettingsView(tokens: store.tokenPreferences)
-                case .appearance: AppearanceSettingsView(preferences: store.preferences)
                 case .priceAlerts: PriceAlertsView(store: store)
                 case .largeMovementAlerts: LargeMovementAlertsSettingsView(store: store)
                 case .endpoints: EndpointCatalogSettingsView(store: store)
@@ -103,54 +91,53 @@ struct SettingsView: View {
     /// off asks the device owner first.
     private var securitySection: some View {
         let isProtected = store.preferences.useDeviceAuthentication
-        return SpectraRowSection(
-            title: AppLocalization.string("Security & Privacy"),
-            footer: protectionFailure
-                ?? (isProtected ? nil : AppLocalization.format("settings.security.off_footer_format", biometry.name)),
-            dividerInset: dividerInset
-        ) {
+        return Section {
             Toggle(isOn: protectionBinding(\.useDeviceAuthentication)) {
-                rowTitle(AppLocalization.format("Use %@", biometry.name), systemImage: biometry.symbol)
-            }.spectraRowPadding()
-            settingsToggle(AppLocalization.string("Auto Lock"), systemImage: "lock.rotation", isOn: protectionBinding(\.useAutoLock))
-                .disabled(!isProtected)
+                SettingsRowLabel(title: AppLocalization.format("Use %@", biometry.name), systemImage: biometry.symbol)
+            }
+            toggle("Auto Lock", "lock.rotation", isOn: protectionBinding(\.useAutoLock)).disabled(!isProtected)
             Toggle(isOn: protectionBinding(\.authenticateSends)) {
-                rowTitle(AppLocalization.format("Confirm Sends with %@", biometry.name), systemImage: "checkmark.shield")
-            }.spectraRowPadding().disabled(!isProtected)
+                SettingsRowLabel(
+                    title: AppLocalization.format("Confirm Sends with %@", biometry.name), systemImage: "checkmark.shield")
+            }.disabled(!isProtected)
             Button {
                 store.isAppLocked = true
             } label: {
-                rowLabel(AppLocalization.string("Lock Now"), systemImage: "lock")
+                SettingsRowLabel(title: AppLocalization.string("Lock Now"), systemImage: "lock")
             }
-            .buttonStyle(.plain).disabled(!isProtected)
-            settingsLink(AppLocalization.string("Tor Network"), systemImage: "network.badge.shield.half.filled", route: .tor) {
-                TorStatusBadge(status: store.tor.status)
+            .formRowButtonStyle().disabled(!isProtected)
+            link("Tor Network", "network.badge.shield.half.filled", .tor) { TorStatusBadge(status: store.tor.status) }
+        } header: {
+            Text(AppLocalization.string("Security & Privacy"))
+        } footer: {
+            if let footer = protectionFailure
+                ?? (isProtected ? nil : AppLocalization.format("settings.security.off_footer_format", biometry.name)) {
+                Text(footer)
             }
         }
+    }
+
+    private var appearanceRow: some View {
+        Picker(selection: Binding(
+            get: { store.preferences.appearanceMode }, set: { store.preferences.appearanceMode = $0 })
+        ) {
+            ForEach(AppearanceMode.allCases) { mode in Text(AppLocalization.string(mode.label)).tag(mode) }
+        } label: {
+            SettingsRowLabel(title: AppLocalization.string("Appearance"), systemImage: "circle.lefthalf.filled")
+        }
+        .tint(.secondary)
     }
 
     /// The display currency, chosen in place: a page that held one picker
     /// was a tap away from nothing else. A pricing read that fails is a
     /// notice on Home, with its Retry.
     private var currencyRow: some View {
-        Menu {
-            Picker(
-                AppLocalization.string("Display Currency"),
-                selection: store.settingBinding(\.fiatCurrency) { .fiatCurrency(value: $0) }
-            ) {
-                ForEach(FiatCurrency.allCases) { currency in Text(currency.displayName).tag(currency) }
-            }
+        Picker(selection: store.settingBinding(\.fiatCurrency) { .fiatCurrency(value: $0) }) {
+            ForEach(FiatCurrency.allCases) { currency in Text(currency.displayName).tag(currency) }
         } label: {
-            HStack(spacing: SpectraLayout.Space.s) {
-                rowTitle(AppLocalization.string("Display Currency"), systemImage: "dollarsign.circle")
-                Spacer(minLength: SpectraLayout.Space.s)
-                Text(verbatim: store.selectedFiatCurrency.code).foregroundStyle(.secondary)
-                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .spectraRowPadding()
+            SettingsRowLabel(title: AppLocalization.string("Display Currency"), systemImage: "dollarsign.circle")
         }
-        .buttonStyle(.plain)
+        .tint(.secondary)
     }
 
     private static let reportProblemURL = URL(string: "https://spectrawallet.org/bug/")!
@@ -159,21 +146,12 @@ struct SettingsView: View {
     private var reportProblemRow: some View {
         Link(destination: Self.reportProblemURL) {
             HStack(spacing: SpectraLayout.Space.s) {
-                rowTitle(AppLocalization.string("Report a Problem"), systemImage: "exclamationmark.bubble")
+                SettingsRowLabel(title: AppLocalization.string("Report a Problem"), systemImage: "exclamationmark.bubble")
                 Spacer(minLength: SpectraLayout.Space.s)
-                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.secondary.opacity(0.6)).accessibilityHidden(true)
             }
-            .spectraRowPadding()
         }
-        .buttonStyle(.plain)
-    }
-
-    /// A divider starts under a row's title, past its icon.
-    private var dividerInset: CGFloat { SpectraLayout.rowHorizontal + iconWidth + SpectraLayout.Space.m }
-
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        SpectraRowSection(title: title, dividerInset: dividerInset, content: content)
     }
 
     /// A protection's switch: it moves once the device owner allows it.
@@ -193,43 +171,39 @@ struct SettingsView: View {
         )
     }
 
-    private func rowTitle(_ title: String, systemImage: String, tint: Color? = nil) -> some View {
-        HStack(spacing: SpectraLayout.Space.m) {
-            Image(systemName: systemImage).foregroundStyle(tint ?? .accentColor).frame(width: iconWidth)
-                .accessibilityHidden(true)
-            Text(title).foregroundStyle(tint ?? .primary)
-        }
+    private func link(_ title: String, _ systemImage: String, _ route: Route, tint: Color? = nil) -> some View {
+        link(title, systemImage, route, tint: tint) { EmptyView() }
     }
 
-    /// A row that acts in place: no chevron, since it leads nowhere.
-    private func rowLabel(_ title: String, systemImage: String) -> some View {
-        rowTitle(title, systemImage: systemImage).spectraRowPadding()
-    }
-
-    private func settingsLink(_ title: String, systemImage: String, route: Route, tint: Color? = nil) -> some View {
-        settingsLink(title, systemImage: systemImage, route: route, tint: tint) { EmptyView() }
-    }
-
-    /// A row that leads to a page, with what it is set to on the right.
-    private func settingsLink<Trailing: View>(
-        _ title: String, systemImage: String, route: Route, tint: Color? = nil, @ViewBuilder trailing: () -> Trailing
+    /// A row that leads to a page, with what it is set to at the end.
+    private func link<Trailing: View>(
+        _ title: String, _ systemImage: String, _ route: Route, tint: Color? = nil, @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         NavigationLink(value: route) {
             HStack(spacing: SpectraLayout.Space.s) {
-                rowTitle(title, systemImage: systemImage, tint: tint)
+                SettingsRowLabel(title: AppLocalization.string(title), systemImage: systemImage, tint: tint)
                 Spacer(minLength: SpectraLayout.Space.s)
                 trailing()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
             }
-            .spectraRowPadding()
         }
-        .buttonStyle(.plain)
     }
 
-    private func settingsToggle(_ title: String, systemImage: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            rowTitle(title, systemImage: systemImage)
-        }.spectraRowPadding()
+    private func toggle(_ title: String, _ systemImage: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) { SettingsRowLabel(title: AppLocalization.string(title), systemImage: systemImage) }
+    }
+}
+
+/// A settings row's symbol and title.
+private struct SettingsRowLabel: View {
+    let title: String
+    let systemImage: String
+    var tint: Color?
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(tint ?? .primary)
+        } icon: {
+            SpectraRowIcon(systemName: systemImage, tint: tint ?? .secondary)
+        }
     }
 }

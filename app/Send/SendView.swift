@@ -34,6 +34,14 @@ struct SendView: View {
     @State private var isShowingResumedSend = false
     /// The file dialog for the transaction another device signed is open.
     @State private var isChoosingSignedFile = false
+    /// Whether someone is telling the user to send is being asked.
+    @State private var isAskingAboutPressure = false
+    #if os(iOS)
+        @Environment(\.isSceneCaptured) private var isScreenCaptured
+    #else
+        /// A Mac does not tell an app that its screen is captured.
+        private let isScreenCaptured = false
+    #endif
 
     private var isSendBusy: Bool { store.sendFlow.session.isBusy || store.sendFlow.isPreparingPreview }
 
@@ -48,7 +56,7 @@ struct SendView: View {
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                    LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                         if store.sendFlow.session.artifact == nil { stepProgress }
                         if store.sendFlow.isPreparingReplacement {
                             SpectraLoadingRow(title: AppLocalization.string("Preparing to speed up or cancel the transaction…"))
@@ -66,9 +74,9 @@ struct SendView: View {
         }
         // The build's, signature's and broadcast's errors ride with the
         // button that raised them, where they are seen whatever the scroll.
-        .safeAreaBar(edge: .bottom) {
+        .pageBottomBar {
             VStack(spacing: SpectraLayout.Space.s) {
-                SendStatusCards(store: store).padding(.horizontal, SpectraLayout.Space.l)
+                SendStatusCards(store: store).padding(.horizontal, SpectraLayout.screenHorizontal)
                 flowBottomBar(selectedCoin: selectedCoin)
             }
         }
@@ -112,6 +120,14 @@ struct SendView: View {
         // The passwords belong to the send awaiting its signature: they go
         // once that send is signed, let go or replaced.
         .onChange(of: artifactAwaitingSignature) { _, _ in forgetPasswords() }
+        .navigationDestination(isPresented: $isAskingAboutPressure) {
+            SendPressurePage(largeFirstPayment: store.sendFlow.recipientCheck?.largeFirstPayment) {
+                isAskingAboutPressure = false
+            } proceed: {
+                isAskingAboutPressure = false
+                build()
+            }
+        }
         .choosesExchangedFile(isPresented: $isChoosingSignedFile) { result in
             switch result {
             case .success(let file): Task { await store.sendFlow.takeSigned(file) }
@@ -187,7 +203,7 @@ struct SendView: View {
         let stored = store.sendFlow.storedSends
         return VStack(spacing: 0) {
             ForEach(Array(stored.sends.enumerated()), id: \.element.artifact.id) { index, progress in
-                if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if index > 0 { Divider() }
                 Button {
                     Task {
                         if await store.sendFlow.resume(id: progress.artifact.id) {
@@ -201,7 +217,7 @@ struct SendView: View {
                 .buttonStyle(.plain)
             }
             ForEach(Array(stored.unreadable.enumerated()), id: \.element.id) { index, send in
-                if index > 0 || !stored.sends.isEmpty { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if index > 0 || !stored.sends.isEmpty { Divider() }
                 UnreadableSendRow(send: send, isBusy: isSendBusy) { await store.discardUnreadableSend(id: send.id) }
             }
         }
@@ -212,7 +228,7 @@ struct SendView: View {
     /// The passwords signing takes, typed on the page before Sign: the
     /// confirmation that follows only asks whether to sign.
     private func passwordCard(_ progress: SendProgress) -> some View {
-        VStack(spacing: SpectraLayout.Space.m) {
+        SpectraCardRows {
             if store.stagedSendRequiresPassword {
                 passwordField(AppLocalization.string("Wallet Password"), text: $sendWalletPassword)
             }
@@ -223,14 +239,13 @@ struct SendView: View {
                     text: $sendRegistrationPassword)
             }
         }
-        .padding(SpectraLayout.cardPadding).spectraCardFill()
         .keyboardAnchor()
     }
 
     private func passwordField(_ title: String, text: Binding<String>) -> some View {
         SecureField(title, text: text)
             .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
-            .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
+            .spectraRowPadding()
     }
 
     private func forgetPasswords() {
@@ -270,10 +285,10 @@ struct SendView: View {
                 VStack(spacing: SpectraLayout.Space.xs) {
                     Image(systemName: step.rawValue < currentStep.rawValue ? "checkmark.circle.fill" : step == currentStep ? "circle.inset.filled" : "circle")
                     Text(AppLocalization.string(step.progressTitle))
-                        .font(.caption.weight(step == currentStep ? .semibold : .regular))
+                        .font(.footnote.weight(step == currentStep ? .semibold : .regular))
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(step.rawValue <= currentStep.rawValue ? Color.accentColor : Color.secondary)
+                .foregroundStyle(step == currentStep ? Color.accentColor : Color.secondary)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -294,7 +309,7 @@ struct SendView: View {
                         .font(.headline)
                         .frame(width: 46, height: 46)
                 }
-                .buttonStyle(.glass)
+                .floatingButtonStyle(prominent: false)
                 .accessibilityLabel(AppLocalization.string("Retry Same Transaction"))
                 .disabled(isSendBusy || store.sendFlow.session.selectedEndpoints.isEmpty)
             }
@@ -305,9 +320,6 @@ struct SendView: View {
                 HStack(spacing: SpectraLayout.Space.s) {
                     if primaryShowsProgress {
                         SpectraLoadingGlyph(size: 20, tint: .white)
-                    } else {
-                        Image(systemName: primaryActionSystemImage)
-                            .font(.title3.weight(.semibold))
                     }
                     Text(AppLocalization.string(primaryActionTitle))
                         .font(.headline)
@@ -315,7 +327,7 @@ struct SendView: View {
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 46)
             }
-            .buttonStyle(.glassProminent)
+            .floatingButtonStyle()
             .disabled(!canUsePrimaryAction(selectedCoin: selectedCoin))
         }
     }
@@ -335,11 +347,6 @@ struct SendView: View {
         }
     }
 
-    private var primaryActionSystemImage: String {
-        guard currentStep == .confirm else { return "chevron.right" }
-        return nextStep?.systemImage ?? "hammer.fill"
-    }
-
     private var primaryShowsProgress: Bool {
         currentStep == .confirm && isSendBusy
     }
@@ -356,17 +363,25 @@ struct SendView: View {
             spectraHaptic(nextStep == .done ? .light : .heavy)
             switch nextStep {
             case nil:
-                isShowingResumedSend = false
-                let session = store.sendFlow.session.id
-                Task {
-                    guard store.sendFlow.session.isCurrent(session) else { return }
-                    await store.sendFlow.build()
+                if store.sendFlow.asksAboutPressure(isScreenCaptured: isScreenCaptured) {
+                    isAskingAboutPressure = true
+                } else {
+                    build()
                 }
             case .sign: store.sendFlow.isShowingHighRiskConfirmation = true
             case .signOffline: isChoosingSignedFile = true
             case .broadcast, .rebroadcast: startBroadcast()
             case .done: store.cancelSend()
             }
+        }
+    }
+
+    private func build() {
+        isShowingResumedSend = false
+        let session = store.sendFlow.session.id
+        Task {
+            guard store.sendFlow.session.isCurrent(session) else { return }
+            await store.sendFlow.build()
         }
     }
 
@@ -401,6 +416,7 @@ struct SendView: View {
                 && store.selectedWalletForSend() != nil
                 && selectedCoin != nil
                 && store.sendFlow.currentRecipient != nil
+                && !store.sendFlow.lookalikeAwaitsComparison
                 && store.sendAmountIsValid
                 && store.sendAmountRefusal == nil
                 && store.sendFlow.quoteIsCurrent
@@ -482,7 +498,7 @@ private struct SavedSendRow: View {
         let chain = artifact.chainId
         let badge = AssetHolding.nativeChainBadge(for: chain) ?? (nil, Color.secondary)
         HStack(spacing: SpectraLayout.Space.m) {
-            CoinBadge(artworkName: badge.artworkName, fallbackText: artifact.symbol, color: badge.color, size: 28, kind: .chain)
+            CoinBadge(artworkName: badge.artworkName, fallbackText: artifact.symbol, color: badge.color, size: SpectraLayout.Badge.inline, kind: .chain)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                 Text(progress.kind.title(symbol: artifact.symbol))
                     .font(.subheadline.weight(.semibold))
@@ -490,27 +506,27 @@ private struct SavedSendRow: View {
                     .font(.subheadline)
                     .spectraNumericTextLayout()
                 Text(verbatim: artifact.chainId.displayName)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if let walletName {
-                    Label(walletName, systemImage: "wallet.bifold")
-                        .font(.caption)
+                    Label(walletName, systemImage: SystemSymbol.wallet)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Text(AttributedString("→ ") + readableAddress(artifact.recipient, chain: chain))
-                    .font(.caption.monospaced())
+                    .font(.footnote.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Spacer(minLength: SpectraLayout.Space.s)
             VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
                 Text(stageText)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tint)
                 Text(Date(timeIntervalSince1970: artifact.createdAt), format: .relative(presentation: .named))
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -538,11 +554,11 @@ private struct UnreadableSendRow: View {
                 AppLocalization.string("This transaction cannot be read on this device, so it cannot be signed or sent."),
                 systemImage: "exclamationmark.triangle"
             )
-            .font(.caption)
+            .font(.footnote)
             .foregroundStyle(.spectraWarning)
             if send.holdsReservations {
                 Text(AppLocalization.string("It holds funds or a nonce until it is discarded."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             if send.canDiscard {
                 // Whether it was signed cannot be read, so the question says
@@ -558,7 +574,7 @@ private struct UnreadableSendRow: View {
                         discard: discard)
             } else {
                 Text(AppLocalization.string("It may be on the network, so it cannot be discarded yet."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

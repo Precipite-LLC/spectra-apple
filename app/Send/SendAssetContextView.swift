@@ -11,16 +11,14 @@ struct SendAssetContextView: View {
     var body: some View {
         if let coin = presentation.selectedCoin {
             HStack(spacing: SpectraLayout.Space.s) {
-                CoinBadge(artworkName: coin.artworkName, fallbackText: coin.symbol, color: coin.color, size: 24)
+                CoinBadge(artworkName: coin.artworkName, fallbackText: coin.symbol, color: coin.color, size: SpectraLayout.Badge.inline)
                 Text(coin.symbol).font(.subheadline.weight(.semibold))
                 Text(presentation.selectedWallet?.chainName ?? coin.chainName)
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(SpectraLayout.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .spectraInsetFill()
+            .padding(.horizontal, SpectraLayout.Space.xs)
             .accessibilityElement(children: .combine)
         }
     }

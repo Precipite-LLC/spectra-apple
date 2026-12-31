@@ -2,9 +2,9 @@ import Foundation
 import SpectraCore
 import SwiftUI
 /// One stored transfer, most-read first: what moved and where it stands, the
-/// one action a pending send may still take, how it got there, who was on
-/// each end, and the few facts a reader checks. Everything else — gas, paths,
-/// payload — is folded under Technical Details. Each fact appears once.
+/// one action a pending send may still take, who was on each end, and the few
+/// facts a reader checks. Everything else — gas, paths, payload — is folded
+/// under Technical Details. Each fact appears once.
 struct TransactionDetailView: View {
     let store: AppState
     let transaction: TransactionRecord
@@ -33,7 +33,6 @@ struct TransactionDetailView: View {
                 VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     heroCard
                     pendingActionsCard
-                    transactionTimelineCard
                     addressesCard
                     detailsCard
                     technicalDetailsCard
@@ -56,14 +55,15 @@ struct TransactionDetailView: View {
               let hash = transaction.transactionHash else { return }
         paymentProof = try? await store.bridge.ready().moneroPaymentProof(walletId: walletId, txid: hash)
     }
-    /// What moved, from which wallet on which network, and where it stands.
+    /// What moved, when, from which wallet on which network, and where it
+    /// stands: a failed one says why.
     /// The amount is signed and coloured as the history row draws it, so the
     /// direction needs no row of its own.
     private var heroCard: some View {
         let tx = displayedTransaction
         return VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
-                CoinBadge(artworkName: tx.artworkName, fallbackText: tx.symbol, color: tx.badgeColor, size: 42)
+                CoinBadge(artworkName: tx.artworkName, fallbackText: tx.symbol, color: tx.badgeColor, size: SpectraLayout.Badge.row)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(tx.titleText).font(.headline).foregroundStyle(.primary)
                     Text(tx.subtitleText).font(.subheadline).foregroundStyle(.secondary)
@@ -75,8 +75,13 @@ struct TransactionDetailView: View {
                 .font(.title.weight(.bold))
                 .foregroundStyle(tx.amountColor)
                 .spectraNumericTextLayout(minimumScaleFactor: 0.5)
+            Text(tx.fullTimestampText).font(.subheadline).foregroundStyle(.secondary)
+            if tx.status == .failed {
+                Text(tx.localizedFailureReason ?? AppLocalization.string("Network or local validation failed."))
+                    .font(.subheadline).foregroundStyle(.red)
+            }
         }.padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraElevatedFill()
+            .spectraCardFill()
     }
     private var signedAmountText: String {
         let amount = store.amounts.formattedTransactionDetailAmount(displayedTransaction)
@@ -97,36 +102,34 @@ struct TransactionDetailView: View {
                 if store.sendFlow.isPreparingReplacement || isRunningAction {
                     SpectraLoadingRow(title: AppLocalization.string("Working…"))
                 } else {
-                    GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-                        VStack(spacing: SpectraLayout.Space.s) {
-                            if let replaceable, replaceable.canSpeedUp {
-                                actionButton(AppLocalization.string("Speed Up This Transaction"), systemImage: "hare", prominent: true) {
-                                    await replace(replaceable, cancel: false)
-                                }
+                    VStack(spacing: SpectraLayout.Space.s) {
+                        if let replaceable, replaceable.canSpeedUp {
+                            actionButton(AppLocalization.string("Speed Up This Transaction"), prominent: true) {
+                                await replace(replaceable, cancel: false)
                             }
-                            if canRecheck {
-                                actionButton(AppLocalization.string("Recheck"), systemImage: "arrow.clockwise") {
-                                    await store.retryUTXOTransactionStatus(for: tx.id)
-                                }
+                        }
+                        if canRecheck {
+                            actionButton(AppLocalization.string("Recheck")) {
+                                await store.retryUTXOTransactionStatus(for: tx.id)
                             }
-                            if canRebroadcast {
-                                actionButton(AppLocalization.string("Rebroadcast"), systemImage: "dot.radiowaves.up.forward") {
-                                    await store.rebroadcastSignedTransaction(for: tx.id)
-                                }
+                        }
+                        if canRebroadcast {
+                            actionButton(AppLocalization.string("Rebroadcast")) {
+                                await store.rebroadcastSignedTransaction(for: tx.id)
                             }
-                            if let replaceable {
-                                actionButton(AppLocalization.string("Cancel This Transaction"), systemImage: "xmark.circle", destructive: true) {
-                                    await replace(replaceable, cancel: true)
-                                }
+                        }
+                        if let replaceable {
+                            actionButton(AppLocalization.string("Cancel This Transaction"), destructive: true) {
+                                await replace(replaceable, cancel: true)
                             }
                         }
                     }
                     if let replaceable, let caption = replacementCaption(replaceable) {
-                        Text(caption).font(.caption).foregroundStyle(.secondary)
+                        Text(caption).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 if let actionMessage {
-                    Text(actionMessage).font(.caption).foregroundStyle(.secondary)
+                    Text(actionMessage).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -157,7 +160,7 @@ struct TransactionDetailView: View {
     }
     @ViewBuilder
     private func actionButton(
-        _ title: String, systemImage: String, prominent: Bool = false, destructive: Bool = false,
+        _ title: String, prominent: Bool = false, destructive: Bool = false,
         run: @escaping () async -> String?
     ) -> some View {
         let button = Button {
@@ -168,13 +171,13 @@ struct TransactionDetailView: View {
                 isRunningAction = false
             }
         } label: {
-            Label(title, systemImage: systemImage).font(.headline)
-                .frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.s)
+            Text(title).font(.headline)
+                .frame(maxWidth: .infinity).padding(.vertical, prominent ? 0 : SpectraLayout.Space.s)
         }
         if prominent {
-            button.buttonStyle(.glassProminent)
+            button.spectraPrimaryButton()
         } else {
-            button.buttonStyle(.glass).tint(destructive ? .red : nil)
+            button.spectraCardButton(tint: destructive ? .red : .primary)
         }
     }
     @ViewBuilder
@@ -184,57 +187,60 @@ struct TransactionDetailView: View {
         if from != nil || to != nil {
             spectraDetailCard(title: AppLocalization.string("Addresses")) {
                 if let from { TransactionAddressRow(label: AppLocalization.string("From"), endpoint: from, chain: displayedTransaction.chainId) }
-                if from != nil, to != nil { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if from != nil, to != nil { Divider() }
                 if let to { TransactionAddressRow(label: AppLocalization.string("To"), endpoint: to, chain: displayedTransaction.chainId) }
             }
         }
     }
-    /// The facts a reader checks: the network, what it cost, and the hash
-    /// to look it up by. Status, time, block and confirmations are the
-    /// timeline's; wallet, asset and amount are the hero's.
+    /// The facts a reader checks: the network, where it was included, what it
+    /// cost, and the hash to look it up by. Status, time, wallet, asset and
+    /// amount are the hero's.
     private var detailsCard: some View {
         let tx = displayedTransaction
-        return spectraDetailCard(title: AppLocalization.string("Details")) {
-            SpectraValueRow(systemImage: "network", label: AppLocalization.string("Network"), value: tx.chainName)
-            if let memo = tx.memo {
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                SpectraValueRow(systemImage: "text.bubble", label: AppLocalization.string("Memo"), value: memo)
-            }
-            if let networkFeeText {
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                SpectraValueRow(systemImage: "fuelpump.fill", label: AppLocalization.string("Network Fee"), value: networkFeeText)
-            }
-            if let hash = nonEmptyAddress(tx.transactionHash) {
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                CopyButton(value: hash, padded: false) {
-                    SpectraValueRow(systemImage: "number", label: AppLocalization.string("Transaction Hash"), value: hash, style: .identifier)
+        return VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: AppLocalization.string("Details"))
+            SpectraCardRows {
+                SpectraValueRow(label: AppLocalization.string("Network"), value: tx.chainName).spectraRowPadding()
+                if let block = tx.receiptBlockNumberText {
+                    SpectraValueRow(label: AppLocalization.string("Block"), value: block).spectraRowPadding()
                 }
-            }
-            if let paymentProof {
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                NavigationLink {
-                    MoneroPaymentProofView(proof: paymentProof, chain: transaction.chainId)
-                } label: {
-                    HStack(spacing: SpectraLayout.Space.s) {
-                        Image(systemName: "checkmark.seal").font(.subheadline.weight(.semibold)).frame(width: 22)
-                        Text(AppLocalization.string("Prove Payment")).font(.subheadline.weight(.semibold))
-                        Spacer(minLength: SpectraLayout.Space.m)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-            if let explorer = tx.explorerLink {
-                Divider().opacity(SpectraLayout.dividerOpacity)
-                Link(destination: explorer.url) {
-                    HStack(spacing: SpectraLayout.Space.s) {
-                        Image(systemName: "safari").font(.subheadline.weight(.semibold)).frame(width: 22)
-                        Text(explorer.label).font(.subheadline.weight(.semibold))
-                        Spacer(minLength: SpectraLayout.Space.m)
-                        Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    }.contentShape(Rectangle())
+                if let confirmations = tx.confirmationCount {
+                    SpectraValueRow(
+                        label: AppLocalization.string("Confirmations"),
+                        value: confirmations.formatted(.number.locale(AppLocalization.locale))
+                    ).spectraRowPadding()
+                }
+                if let memo = tx.memo {
+                    SpectraValueRow(label: AppLocalization.string("Memo"), value: memo).spectraRowPadding()
+                }
+                if let networkFeeText {
+                    SpectraValueRow(label: AppLocalization.string("Network Fee"), value: networkFeeText).spectraRowPadding()
+                }
+                if let hash = nonEmptyAddress(tx.transactionHash) {
+                    CopyButton(value: hash, padded: false) {
+                        SpectraValueRow(label: AppLocalization.string("Transaction Hash"), value: hash, style: .identifier)
+                    }.spectraRowPadding()
+                }
+                if let paymentProof {
+                    NavigationLink {
+                        MoneroPaymentProofView(proof: paymentProof, chain: transaction.chainId)
+                    } label: {
+                        linkRow(AppLocalization.string("Prove Payment"), systemImage: "chevron.right")
+                    }.buttonStyle(.plain)
+                }
+                if let explorer = tx.explorerLink {
+                    Link(destination: explorer.url) {
+                        linkRow(explorer.label, systemImage: "arrow.up.right")
+                    }.buttonStyle(.plain)
                 }
             }
         }
+    }
+    private func linkRow(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: SpectraLayout.Space.m) {
+            Text(title).foregroundStyle(Color.primary).frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: systemImage).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        }.spectraRowPadding()
     }
     /// The receipt's fee when there is one, else the fee stored at
     /// confirmation. When both exist the other sits under Technical Details.
@@ -280,7 +286,7 @@ struct TransactionDetailView: View {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                     ForEach(rows) { row in
-                        Divider().opacity(SpectraLayout.dividerOpacity)
+                        Divider()
                         if row.isIdentifier {
                             CopyButton(value: row.value, padded: false) {
                                 SpectraValueRow(label: row.label, value: row.value, style: .identifier)
@@ -294,7 +300,7 @@ struct TransactionDetailView: View {
                 Text(AppLocalization.string("Technical Details")).font(.headline).foregroundStyle(.primary)
             }
             .disclosureGroupStyle(.spectra)
-            .padding(.horizontal, SpectraLayout.cardPadding).padding(.vertical, SpectraLayout.cardHeaderVertical)
+            .padding(.horizontal, SpectraLayout.cardPadding).padding(.vertical, SpectraLayout.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .spectraCardFill()
         }
@@ -311,150 +317,6 @@ struct TransactionDetailView: View {
         let transactions: UInt64
         let wallets: UInt64
     }
-    private var transactionTimelineCard: some View {
-        spectraDetailCard(title: AppLocalization.string("Timeline")) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(transactionTimelineItems.enumerated()), id: \.element.id) { index, item in
-                    timelineRow(item, isLast: index == transactionTimelineItems.count - 1)
-                }
-            }
-        }
-    }
-    private var transactionTimelineItems: [TransactionTimelineItem] {
-        var items: [TransactionTimelineItem] = [
-            TransactionTimelineItem(
-                id: "recorded",
-                title: AppLocalization.string(displayedTransaction.submitted ? "Created" : "Recorded"),
-                detail: displayedTransaction.fullTimestampText,
-                systemImage: displayedTransaction.submitted ? "paperplane.fill" : "arrow.down.circle.fill",
-                tint: .accentColor,
-                isComplete: true,
-                isCurrent: false
-            )
-        ]
-
-        if nonEmptyAddress(displayedTransaction.transactionHash) != nil {
-            items.append(
-                TransactionTimelineItem(
-                    id: "network-hash",
-                    title: AppLocalization.string(displayedTransaction.submitted ? "Broadcast" : "Detected"),
-                    // The hash is the Details card's; here, only that the network has it.
-                    detail: AppLocalization.string(displayedTransaction.submitted
-                        ? "The network accepted the transaction." : "Spectra found this transaction on the network."),
-                    systemImage: "link",
-                    tint: .accentColor,
-                    isComplete: true,
-                    isCurrent: false
-                )
-            )
-        } else {
-            items.append(
-                TransactionTimelineItem(
-                    id: "network-hash",
-                    title: AppLocalization.string("Awaiting Network Hash"),
-                    detail: AppLocalization.string("Spectra has not attached a network transaction hash yet."),
-                    systemImage: "hourglass",
-                    tint: .spectraWarning,
-                    isComplete: false,
-                    isCurrent: false
-                )
-            )
-        }
-
-        switch displayedTransaction.status {
-        case .pending:
-            items.append(
-                TransactionTimelineItem(
-                    id: "pending",
-                    title: AppLocalization.string("Pending Confirmation"),
-                    detail: AppLocalization.string("Spectra will keep refreshing this transaction."),
-                    systemImage: "clock.arrow.circlepath",
-                    tint: .spectraWarning,
-                    isComplete: false,
-                    isCurrent: true
-                )
-            )
-        case .confirmed:
-            items.append(
-                TransactionTimelineItem(
-                    id: "confirmed",
-                    title: AppLocalization.string("Confirmed"),
-                    detail: confirmedTimelineDetail,
-                    systemImage: "checkmark.seal.fill",
-                    tint: .green,
-                    isComplete: true,
-                    isCurrent: false
-                )
-            )
-        case .failed:
-            items.append(
-                TransactionTimelineItem(
-                    id: "failed",
-                    title: AppLocalization.string("Failed"),
-                    detail: displayedTransaction.localizedFailureReason
-                        ?? AppLocalization.string("Network or local validation failed."),
-                    systemImage: "xmark.octagon.fill",
-                    tint: .red,
-                    isComplete: false,
-                    isCurrent: false
-                )
-            )
-        }
-        return items
-    }
-    private var confirmedTimelineDetail: String {
-        var parts: [String] = []
-        if let receiptBlockNumberText = displayedTransaction.receiptBlockNumberText {
-            parts.append(AppLocalization.format("Block %@", receiptBlockNumberText))
-        }
-        if let storedConfirmationCountText = displayedTransaction.storedConfirmationCountText {
-            parts.append(storedConfirmationCountText)
-        }
-        return parts.isEmpty ? AppLocalization.string("Network has confirmed this transaction.") : parts.joined(separator: " · ")
-    }
-    /// The connector runs the row's full height, however tall its text
-    /// grows: the row is fixed to its content, and the line fills the rest.
-    private func timelineRow(_ item: TransactionTimelineItem, isLast: Bool) -> some View {
-        HStack(alignment: .top, spacing: SpectraLayout.Space.m) {
-            VStack(spacing: SpectraLayout.Space.xs) {
-                Image(systemName: item.systemImage)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(item.isComplete || item.isCurrent ? item.tint : Color.secondary)
-                    .frame(width: 30, height: 30)
-                    .background(
-                        Circle()
-                            .fill((item.isComplete || item.isCurrent ? item.tint : Color.primary).opacity(0.14))
-                    )
-                if !isLast {
-                    Rectangle()
-                        .fill(item.isComplete ? item.tint.opacity(0.35) : Color.primary.opacity(0.12))
-                        .frame(width: 2)
-                        .frame(minHeight: SpectraLayout.Space.m, maxHeight: .infinity)
-                }
-            }
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                HStack(spacing: SpectraLayout.Space.s) {
-                    Text(item.title)
-                        .font(.subheadline.weight(.semibold))
-                    if item.isCurrent {
-                        Text(AppLocalization.string("Current"))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(item.tint)
-                            .padding(.horizontal, SpectraLayout.Space.s)
-                            .padding(.vertical, SpectraLayout.Space.xxs)
-                            .background(item.tint.opacity(0.14), in: Capsule())
-                    }
-                }
-                Text(item.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.bottom, isLast ? 0 : SpectraLayout.Space.s)
-        .fixedSize(horizontal: false, vertical: true)
-    }
     private func nonEmptyAddress(_ value: String?) -> String? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
         return trimmed
@@ -467,15 +329,6 @@ struct TransactionDetailView: View {
         ) else { return }
         liveTransaction = projection.transaction
         endpoints = projection.endpoints
-    }
-    private struct TransactionTimelineItem: Identifiable {
-        let id: String
-        let title: String
-        let detail: String
-        let systemImage: String
-        let tint: Color
-        let isComplete: Bool
-        let isCurrent: Bool
     }
 }
 
@@ -512,7 +365,7 @@ private struct TransactionAddressRow: View {
                     if let holder = endpoint.holder {
                         EndpointHolderLabel(holder: holder)
                     } else if endpoint.isMine {
-                        Text(AppLocalization.string("Mine")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(AppLocalization.string("Mine")).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                             .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs)
                             .spectraInsetFill()
                     }

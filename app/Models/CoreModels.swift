@@ -203,10 +203,6 @@ extension TransactionRecord: @retroactive Identifiable {
         guard let receiptBlockNumber else { return nil }
         return String(receiptBlockNumber)
     }
-    var storedConfirmationCountText: String? {
-        guard let confirmationCount else { return nil }
-        return AppLocalization.format("%lld confirmations", count: Int(confirmationCount), confirmationCount)
-    }
     var storedUsedChangeOutputText: String? {
         guard let usedChangeOutput else { return nil }
         return AppLocalization.string(usedChangeOutput ? "Yes" : "No")
@@ -221,11 +217,11 @@ extension TransactionRecord: @retroactive Identifiable {
             Date.FormatStyle(date: .abbreviated, time: .standard).locale(AppLocalization.locale))
     }
     /// When it happened, as a list row shows it: the time alone under a day
-    /// header, the date and time under a month's.
+    /// header, the day and time under a month's, which gives the year.
     func timestampText(showsDate: Bool) -> String {
         guard hasKnownDate else { return AppLocalization.string("Unknown date") }
-        return createdDate.formatted(
-            Date.FormatStyle(date: showsDate ? .abbreviated : .omitted, time: .shortened).locale(AppLocalization.locale))
+        let time = Date.FormatStyle(date: .omitted, time: .shortened)
+        return createdDate.formatted((showsDate ? time.month(.abbreviated).day() : time).locale(AppLocalization.locale))
     }
     /// The button that opens this transaction on its network's explorer.
     var explorerLink: (label: String, url: URL)? {

@@ -13,7 +13,7 @@ struct WalletDerivationOptionsView: View {
         ZStack {
             SpectraBackdrop().ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     if draft.isCreateMode {
                         NewPhraseLengthSection(draft: draft)
                         DerivationAccountCard(draft: draft)
@@ -21,28 +21,25 @@ struct WalletDerivationOptionsView: View {
                     } else {
                         SeedPhraseReadingSection(entry: draft.seedEntry)
                     }
-                    // A Monero seed has no path and takes no override: the
-                    // card has nothing to hold.
-                    if draft.profileDerivationPath != nil || draft.asksPassphrase || draft.asksHmacKey {
+                    // A Monero seed has no path and takes no override.
+                    // The path starts at the chosen profile's; an edit makes
+                    // it custom, and Reset returns to the profile.
+                    if let profilePath = draft.profileDerivationPath {
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                            // Starts at the chosen profile's path; an edit makes
-                            // it custom, and Reset returns to the profile.
-                            if let profilePath = draft.profileDerivationPath {
-                                Text(AppLocalization.string("Control the derivation path this wallet uses."))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                SeedPathSlotEditor(
-                                    title: AppLocalization.string("Custom Path"),
-                                    path: Binding(
-                                        get: { draft.derivationPath ?? profilePath },
-                                        set: { draft.customDerivationPath = $0 == profilePath ? "" : $0 }
-                                    ), defaultPath: profilePath
-                                )
-                            }
-                            if draft.asksPassphrase || draft.asksHmacKey {
-                                PowerUserOverridesSection(draft: draft)
-                            }
+                            Text(AppLocalization.string("Control the derivation path this wallet uses."))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            SeedPathSlotEditor(
+                                title: AppLocalization.string("Custom Path"),
+                                path: Binding(
+                                    get: { draft.derivationPath ?? profilePath },
+                                    set: { draft.customDerivationPath = $0 == profilePath ? "" : $0 }
+                                ), defaultPath: profilePath
+                            )
                         }
                         .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+                    }
+                    if draft.asksPassphrase || draft.asksHmacKey {
+                        SeedOverridesCard(draft: draft)
                     }
                 }
                 .spectraScreenPadding()
@@ -73,7 +70,7 @@ private struct SeedPhraseReadingSection: View {
             // Only BIP-39's lists overlap enough to need choosing; Monero's
             // and Polyseed's are told apart by their words.
             if !wordlists.isEmpty {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 wordlist
             }
         }
@@ -94,7 +91,7 @@ private struct SeedPhraseReadingSection: View {
                     }
                 }
             }
-            Text(AppLocalization.string("import_flow.word_count_footer")).font(.caption).foregroundStyle(.secondary)
+            Text(AppLocalization.string("import_flow.word_count_footer")).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -113,10 +110,9 @@ private struct SeedPhraseReadingSection: View {
                         Text(AppLocalization.string(language.name)).tag(String?.some(language.code))
                     }
                 }
-                .pickerStyle(.menu)
-                .tint(.secondary)
+                .rowMenuPickerStyle()
             }
-            Text(AppLocalization.string("import_flow.wordlist_footer")).font(.caption).foregroundStyle(.secondary)
+            Text(AppLocalization.string("import_flow.wordlist_footer")).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -132,61 +128,39 @@ private struct SeedPhraseReadingSection: View {
     }
 }
 
-/// The passphrase and HMAC overrides, below the per-chain paths.
-private struct PowerUserOverridesSection: View {
+/// The passphrase and the master HMAC key a phrase may need beside it: only
+/// those this method takes on this network, since core refuses any other.
+private struct SeedOverridesCard: View {
     @Bindable var draft: WalletImportDraft
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            header
-            stage1Overrides
-        }.padding(SpectraLayout.Space.m).background(
-            RoundedRectangle(cornerRadius: SpectraLayout.Radius.inner, style: .continuous).fill(Color.spectraWarning.opacity(0.08))
-        ).overlay(
-            RoundedRectangle(cornerRadius: SpectraLayout.Radius.inner, style: .continuous).stroke(Color.spectraWarning.opacity(0.35), lineWidth: 1)
-        )
-    }
-    private var header: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.caption.weight(.bold)).foregroundStyle(.spectraWarning)
-                Text(AppLocalization.string("Power-User Overrides"))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-            }
-            Text(
-                AppLocalization.string(
-                    "Secret text is used exactly as entered, including spaces. Unsupported chain overrides are refused. Leave blank to use the chain default."
-                )
-            ).font(.caption).foregroundStyle(.spectraWarning.opacity(0.9))
-        }
-    }
-    /// Only the overrides this method takes on this network: core refuses
-    /// any other.
-    private var stage1Overrides: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            if draft.asksPassphrase {
-                AdvancedOverrideTextField(
-                    title: AppLocalization.string("Passphrase"),
-                    detail: AppLocalization.string("BIP-39 passphrase (“25th word”). Blank = none."),
-                    text: $draft.overridePassphrase, isSecure: true)
-                // A new wallet's passphrase is typed twice: a typo in it makes
-                // a wallet no one can restore, and nothing else would catch it.
-                if draft.isCreateMode, !draft.overridePassphrase.isEmpty {
-                    AdvancedOverrideTextField(
-                        title: AppLocalization.string("Confirm Passphrase"),
-                        detail: AppLocalization.string("Type the passphrase again, exactly."),
-                        text: $draft.overridePassphraseConfirmation, isSecure: true)
-                    if let error = draft.passphraseConfirmationError {
-                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.l) {
+            if draft.asksPassphrase { passphrase }
+            if draft.asksPassphrase, draft.asksHmacKey { Divider() }
             if draft.asksHmacKey {
                 AdvancedOverrideTextField(
                     title: AppLocalization.string("HMAC Master Key"),
-                    detail: AppLocalization.string(
-                        "Custom master HMAC key for supported chains. Blank uses the chain default."),
+                    detail: AppLocalization.string("Custom master HMAC key, used exactly as typed. Leave it blank for the chain's default."),
                     text: $draft.overrideHmacKey)
+            }
+        }
+        .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
+    }
+    @ViewBuilder
+    private var passphrase: some View {
+        AdvancedOverrideTextField(
+            title: AppLocalization.string("Passphrase"),
+            detail: AppLocalization.string(
+                "BIP-39 passphrase (“25th word”), used exactly as typed, spaces included. Leave it blank if you have none."),
+            text: $draft.overridePassphrase, isSecure: true)
+        // A new wallet's passphrase is typed twice: a typo in it makes a
+        // wallet no one can restore, and nothing else would catch it.
+        if draft.isCreateMode, !draft.overridePassphrase.isEmpty {
+            AdvancedOverrideTextField(
+                title: AppLocalization.string("Confirm Passphrase"),
+                detail: AppLocalization.string("Type the passphrase again, exactly."),
+                text: $draft.overridePassphraseConfirmation, isSecure: true)
+            if let error = draft.passphraseConfirmationError {
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
             }
         }
     }
@@ -201,8 +175,8 @@ private struct AdvancedOverrideTextField: View {
     /// hides them.
     @State private var isRevealed = false
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            Text(title).font(.subheadline.weight(.semibold))
             HStack(spacing: SpectraLayout.Space.s) {
                 inputField.font(.subheadline.monospaced())
                 if isSecure {
@@ -218,7 +192,7 @@ private struct AdvancedOverrideTextField: View {
             .spectraInsetFill(cornerRadius: SpectraLayout.Radius.control)
             .overlay(
                 RoundedRectangle(cornerRadius: SpectraLayout.Radius.control, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
-            Text(detail).font(.caption2).foregroundStyle(.secondary)
+            Text(detail).font(.footnote).foregroundStyle(.secondary)
         }
     }
     @ViewBuilder
@@ -262,8 +236,8 @@ private struct NewPhraseLengthSection: View {
                 Button {
                     draft.regenerateSeedPhrase()
                 } label: {
-                    Label(AppLocalization.string("Regenerate"), systemImage: "arrow.clockwise").font(.caption.weight(.semibold))
-                }.buttonStyle(.glass).tint(.accentColor)
+                    Label(AppLocalization.string("Regenerate"), systemImage: "arrow.clockwise").font(.footnote.weight(.semibold))
+                }.spectraCardButton()
             }
             // A network that creates one length — TON's 24 — has nothing to
             // choose. Lengths of different formats — Monero's seed and
@@ -293,7 +267,7 @@ private struct NewPhraseLengthSection: View {
                 }
             }
             if let lengthNote {
-                Text(lengthNote).font(.caption).foregroundStyle(.secondary)
+                Text(lengthNote).font(.footnote).foregroundStyle(.secondary)
             }
         }
         .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
@@ -314,24 +288,24 @@ struct SeedPathSlotEditor: View {
                 Spacer()
                 Button(AppLocalization.string("Reset")) {
                     path = defaultPath
-                }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }.font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: SpectraLayout.Space.s) {
-                    Text("m").font(.caption.monospaced().weight(.semibold)).foregroundStyle(.secondary)
+                    Text("m").font(.footnote.monospaced().weight(.semibold)).foregroundStyle(.secondary)
                     ForEach(segments.indices, id: \.self) { index in
                         let segment = segments[index]
                         HStack(spacing: SpectraLayout.Space.xs) {
-                            Text(verbatim: "/").font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(verbatim: "/").font(.footnote.monospaced()).foregroundStyle(.secondary)
                             TextField(
                                 "0",
                                 text: Binding(
                                     get: { String(segment.value) }, set: { updateSegment(at: index, value: $0) }
                                 )
-                            ).keyboardType(.numberPad).font(.caption.monospaced()).foregroundStyle(Color.primary).padding(.horizontal, SpectraLayout.Space.s)
+                            ).keyboardType(.numberPad).font(.footnote.monospaced()).foregroundStyle(Color.primary).padding(.horizontal, SpectraLayout.Space.s)
                                 .padding(.vertical, SpectraLayout.Space.s).spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
                             if segment.isHardened {
-                                Text(verbatim: "'").font(.caption.monospaced().weight(.bold)).foregroundStyle(.secondary)
+                                Text(verbatim: "'").font(.footnote.monospaced().weight(.bold)).foregroundStyle(.secondary)
                             }
                         }
                     }

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import SpectraCore
-import Synchronization
+import os
 import Testing
 @testable import Spectra
 
@@ -165,7 +165,7 @@ struct SendPreviewAdoptionTests: IsolatedAppStateSuite {
 
 /// Set from an observation's change handler, which may run on any thread.
 private final class ChangeFlag: Sendable {
-    private let value = Mutex(false)
+    private let value = OSAllocatedUnfairLock(initialState: false)
     func set() { value.withLock { $0 = true } }
     var isSet: Bool { value.withLock { $0 } }
 }

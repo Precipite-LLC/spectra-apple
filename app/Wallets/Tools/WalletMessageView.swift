@@ -49,7 +49,7 @@ struct WalletMessageView: View {
     private var needsPassword: Bool { wallet.signing.requiresPassword }
 
     var body: some View {
-        Form {
+        SpectraForm {
             if canSign {
                 Picker(AppLocalization.string("Mode"), selection: $mode) {
                     Text(AppLocalization.string("Sign")).tag(Mode.sign)
@@ -60,7 +60,7 @@ struct WalletMessageView: View {
                 Text(readableAddress(address, chain: wallet.chainId)).font(.footnote.monospaced())
                     .textSelection(.enabled)
                 if let scheme {
-                    Text(scheme.title).font(.caption).foregroundStyle(.secondary)
+                    Text(scheme.title).font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
                 Text(AppLocalization.string("Address"))
@@ -124,7 +124,7 @@ struct WalletMessageView: View {
     @ViewBuilder
     private var verifySection: some View {
         Section(AppLocalization.string("Signature")) {
-            TextField(AppLocalization.string("Signature"), text: $signatureInput, axis: .vertical)
+            TextField(AppLocalization.string("Signature"), text: $signatureInput, axis: .vertical).labelsHidden()
                 .font(.footnote.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
             Button(AppLocalization.string("Verify")) {
                 verdict = verifyMessage(

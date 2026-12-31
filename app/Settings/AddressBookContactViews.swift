@@ -31,12 +31,7 @@ struct NewAddressBookContactView: View {
             SpectraBackdrop().ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                    spectraPageHeader(
-                        title: AppLocalization.string("New Contact"),
-                        subtitle: AppLocalization.string("Name a recipient and save an address you send to often."),
-                        systemImage: "person.crop.circle.badge.plus"
-                    )
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     contactCard
                     destinationCard
                 }
@@ -44,7 +39,7 @@ struct NewAddressBookContactView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .safeAreaBar(edge: .bottom) {
+        .pageBottomBar {
             VStack(spacing: SpectraLayout.Space.s) {
                 if let refusal {
                     Label(refusal, systemImage: "exclamationmark.triangle.fill")
@@ -54,12 +49,12 @@ struct NewAddressBookContactView: View {
                 }
                 SpectraBottomActionBar {
                     Button(action: save) {
-                        Label(AppLocalization.string("Save Contact"), systemImage: "checkmark")
+                        Text(AppLocalization.string("Save Contact"))
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 46)
                     }
-                    .buttonStyle(.glassProminent)
+                    .floatingButtonStyle()
                     .disabled(!canSave || isSaving)
                 }
             }
@@ -67,6 +62,7 @@ struct NewAddressBookContactView: View {
         .navigationTitle(AppLocalization.string("New Contact"))
         .inlineNavigationTitle()
         .clearNavigationBar()
+        .hidesTabBar()
         .navigationDestination(isPresented: $isChoosingChain) {
             AllChainsSelectionView(
                 chainSearchText: $chainSearchText,
@@ -102,40 +98,40 @@ struct NewAddressBookContactView: View {
     }
 
     private var contactCard: some View {
-        spectraDetailCard(title: AppLocalization.string("Contact")) {
+        SpectraCardRows {
             TextField(AppLocalization.string("Name"), text: $name)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
-                .padding(SpectraLayout.Space.m)
-                .spectraInputFieldStyle()
-                .foregroundStyle(Color.primary)
-
+                .spectraRowPadding()
             TextField(AppLocalization.string("Note (Optional)"), text: $note)
                 .textInputAutocapitalization(.sentences)
-                .padding(SpectraLayout.Space.m)
-                .spectraInputFieldStyle()
-                .foregroundStyle(Color.primary)
+                .spectraRowPadding()
         }
+        .foregroundStyle(Color.primary)
     }
 
     private var destinationCard: some View {
-        spectraDetailCard(title: AppLocalization.string("Saved Address")) {
-            chainRow
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraCardRows {
+                chainRow
 
-            // The placeholder is the chain's own format hint; the address
-            // wraps rather than scrolling out of sight, and can be pasted or
-            // scanned as on the send page.
-            if let chain {
-                AddressEntryRow(title: addressPrompt, text: $address, chain: chain, isOnCard: true)
-                    .foregroundStyle(Color.primary)
+                // The placeholder is the chain's own format hint; the address
+                // wraps rather than scrolling out of sight, and can be pasted
+                // or scanned as on the send page.
+                if let chain {
+                    AddressEntryRow(title: addressPrompt, text: $address, chain: chain)
+                        .foregroundStyle(Color.primary)
+                        .spectraRowPadding()
+                }
             }
 
             // Only show validation feedback once there is input to judge, and
             // never by colour alone.
             if !trimmedAddress.isEmpty {
                 Label(addressValidationMessage, systemImage: isAddressValid ? "checkmark.circle.fill" : "exclamationmark.circle")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(isAddressValid ? Color.green : Color.spectraWarning)
+                    .padding(.horizontal, SpectraLayout.rowHorizontal)
             }
         }
     }
@@ -149,29 +145,20 @@ struct NewAddressBookContactView: View {
             isChoosingChain = true
         } label: {
             HStack(spacing: SpectraLayout.Space.m) {
+                Text(AppLocalization.string("Chain")).foregroundStyle(Color.primary)
+                Spacer(minLength: SpectraLayout.Space.s)
                 CoinBadge(
                     artworkName: badge.artworkName,
                     fallbackText: chainName,
                     color: badge.color,
-                    size: 34, kind: .chain
+                    size: SpectraLayout.Badge.inline, kind: .chain
                 )
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("Chain"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(chainName)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.primary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
+                Text(chainName).foregroundStyle(.secondary).lineLimit(1)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
-            .padding(SpectraLayout.Space.m)
-            .contentShape(Rectangle())
-            .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
+            .spectraRowPadding()
         }
         .buttonStyle(.plain)
     }
@@ -218,7 +205,7 @@ struct AddressBookContactView: View {
             SpectraBackdrop().ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     contactHero
                     sendButton
                     labelCard
@@ -251,7 +238,7 @@ struct AddressBookContactView: View {
                 artworkName: badge.artworkName,
                 fallbackText: contact.chainName,
                 color: badge.color,
-                size: 56, kind: .chain
+                size: SpectraLayout.Badge.hero, kind: .chain
             )
 
             VStack(spacing: SpectraLayout.Space.xs) {
@@ -267,7 +254,7 @@ struct AddressBookContactView: View {
             // Whole and wrapped here, where there is room for it: the list row
             // shows the same address elided.
             Text(readableAddress(contact.address, chain: contact.chainId))
-                .font(.caption.monospaced())
+                .font(.footnote.monospaced())
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
@@ -276,7 +263,7 @@ struct AddressBookContactView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(SpectraLayout.Space.l)
-        .spectraElevatedFill()
+        .spectraCardFill()
     }
 
     /// A wallet that can pay this contact: one on its network that signs.
@@ -294,34 +281,28 @@ struct AddressBookContactView: View {
                 store.beginSend(walletId: payingWallet.id)
                 store.sendFlow.address = contact.address
             } label: {
-                Label(AppLocalization.format("Send to %@", contact.name), systemImage: "arrow.up")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, SpectraLayout.Space.s)
+                Text(AppLocalization.format("Send to %@", contact.name))
             }
-            .buttonStyle(.glassProminent)
+            .spectraPrimaryButton()
             .disabled(payingWallet == nil)
             if payingWallet == nil {
                 Text(AppLocalization.format("No wallet on %@ can send yet.", contact.chainName))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .padding(.horizontal, SpectraLayout.rowHorizontal)
             }
         }
     }
 
     private var labelCard: some View {
-        spectraDetailCard(title: AppLocalization.string("Label")) {
-            Text(
-                AppLocalization.string(
-                    "You can update the label for this saved address. The chain, address, and note stay fixed.")
-            )
-            .spectraHintText()
-
-            TextField(AppLocalization.string("Name"), text: $editedName)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .padding(SpectraLayout.Space.m)
-                .spectraInputFieldStyle()
-                .foregroundStyle(Color.primary)
+        SpectraCardRows {
+            HStack(spacing: SpectraLayout.Space.m) {
+                Text(AppLocalization.string("Name"))
+                TextField(AppLocalization.string("Name"), text: $editedName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+            }
+            .spectraRowPadding()
         }
     }
 
@@ -332,13 +313,13 @@ struct AddressBookContactView: View {
             spectraHaptic(.light)
             isConfirmingDelete = true
         } label: {
-            Label(AppLocalization.string("Delete Contact"), systemImage: "trash")
+            Text(AppLocalization.string("Delete Contact"))
                 .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, SpectraLayout.Space.m)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.glass)
-        .tint(.red)
+        .buttonStyle(.plain)
+        .foregroundStyle(.red)
         .confirmationDialog(
             AppLocalization.string("Delete Contact"),
             isPresented: $isConfirmingDelete,
@@ -368,13 +349,13 @@ struct SaveContactSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SpectraForm {
                 Section {
                     TextField(AppLocalization.string("Name"), text: $name)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 } footer: {
-                    Text(readableAddress(address, chain: chain)).font(.caption.monospaced())
+                    Text(readableAddress(address, chain: chain)).font(.footnote.monospaced())
                 }
                 if let refusal {
                     Section {

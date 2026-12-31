@@ -39,17 +39,17 @@ struct AddCustomTokenView: View {
     private var fixedDecimals: UInt32? { standard?.fixedDecimals }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 if let editing {
                     // A token keeps the network and protocol it was added under.
                     LabeledContent(AppLocalization.string("Network"), value: editing.chainId.displayName)
                     LabeledContent(AppLocalization.string("Standard"), value: editing.tokenStandard?.name ?? "")
-                    Text(editing.contract).font(.caption.monospaced()).textSelection(.enabled)
+                    Text(editing.contract).font(.footnote.monospaced()).textSelection(.enabled)
                 } else if let held {
                     LabeledContent(AppLocalization.string("Network"), value: held.chain.displayName)
                     LabeledContent(AppLocalization.string("Standard"), value: held.token.standard?.name ?? "")
-                    Text(held.token.contract).font(.caption.monospaced()).textSelection(.enabled)
+                    Text(held.token.contract).font(.footnote.monospaced()).textSelection(.enabled)
                 } else {
                     Picker(AppLocalization.string("Network"), selection: $selectedChain) {
                         Text(AppLocalization.string("Select a chain")).tag(nil as Chain?)

@@ -14,7 +14,7 @@ struct MoneroPaymentProofView: View {
     }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 copyRow(AppLocalization.string("Transaction ID"), proof.txid)
                 copyRow(AppLocalization.string("Transaction Key"), proof.txKey)
@@ -46,8 +46,8 @@ struct MoneroPaymentProofView: View {
     private func copyRow(_ title: String, _ value: String, shown: Text? = nil) -> some View {
         CopyButton(value: value, padded: false) {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                (shown ?? Text(verbatim: breakableAnywhere(value))).font(.caption.monospaced())
+                Text(title).font(.footnote).foregroundStyle(.secondary)
+                (shown ?? Text(verbatim: breakableAnywhere(value))).font(.footnote.monospaced())
                     .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(Text(verbatim: value))

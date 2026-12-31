@@ -37,6 +37,7 @@ lint:
 
 check-ui:
 	python3 -B scripts/check-design-tokens.py
+	python3 -B scripts/symbol-availability.py
 
 # No sysdiagnose: a failing test's own output says what failed, and the
 # collection can wait out a ten-minute timeout on a simulator another tool is

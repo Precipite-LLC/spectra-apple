@@ -31,9 +31,7 @@ struct SendOptionsView: View {
             ) { Text(AppLocalization.string("Fee Rate (sat/vB)")) }
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
         }
-        .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.s)
         .frame(minHeight: 44)
-        .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
     }
 
     /// The daemon's rate for each of wallet2's four priorities; the quote
@@ -46,7 +44,7 @@ struct SendOptionsView: View {
                     Text(priority.title).tag(priority)
                 }
             }
-            .pickerStyle(.segmented)
+            .labelsHidden().pickerStyle(.segmented)
         }
     }
 
@@ -63,11 +61,10 @@ struct SendOptionsView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, SpectraLayout.Space.m).frame(minHeight: 44)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
     }
 
     @ViewBuilder
@@ -78,14 +75,14 @@ struct SendOptionsView: View {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                 AddressEntryRow(
                     title: AppLocalization.string("Destination Address"), text: $payment.address,
-                    chain: coin.chainId, contacts: store.sendAddressBookEntries, isOnCard: true)
+                    chain: coin.chainId, contacts: store.sendAddressBookEntries)
                 HStack(spacing: SpectraLayout.Space.s) {
-                    TextField(AppLocalization.string("Amount"), text: $payment.amount)
-                        .keyboardType(.decimalPad).monospacedDigit()
+                    Text(AppLocalization.string("Amount")).font(.subheadline).foregroundStyle(.secondary)
+                    TextField(AppLocalization.string("Amount"), text: $payment.amount, prompt: Text(verbatim: "0"))
+                        .keyboardType(.decimalPad).monospacedDigit().multilineTextAlignment(.trailing)
                     Text(verbatim: coin.symbol).font(.subheadline).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, SpectraLayout.Space.m).frame(minHeight: 44)
-                .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
+                .frame(minHeight: 44)
                 Button(AppLocalization.string("Remove Recipient"), role: .destructive) {
                     flow.furtherRecipients.removeAll { $0.id == payment.id }
                 }

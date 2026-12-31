@@ -12,9 +12,6 @@ struct WalletSecretStep: View {
     @State private var isShowingDerivationOptions = false
     @State private var isFindingUsedAccounts = false
     @State private var isEditingPrivateKey = false
-    /// A new phrase stays covered until asked for, so it is never on screen
-    /// by surprise; leaving the page covers it again.
-    @State private var isPhraseRevealed = false
     @State private var focusedVerificationSlot: Int?
 
     private var isCreateMode: Bool { draft.isCreateMode }
@@ -25,7 +22,7 @@ struct WalletSecretStep: View {
             if showsBackupVerification {
                 backupVerificationStepSection
             } else {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) { walletSecretStepSection }
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) { walletSecretStepSection }
             }
         }
         .toolbar {
@@ -39,7 +36,6 @@ struct WalletSecretStep: View {
         .pageSheet(isPresented: $isFindingUsedAccounts) {
             UsedAccountsSheet(store: store, draft: draft)
         }
-        .onDisappear { isPhraseRevealed = false }
     }
 
     private func backupVerificationBinding(for index: Int) -> Binding<String> {
@@ -51,28 +47,14 @@ struct WalletSecretStep: View {
         )
     }
     /// The new phrase: what it is for, then its words, covered until the
-    /// user asks to see them. Length, account and path are under Advanced.
+    /// user asks to see them. Setup warns of no scammer; the wallet's page
+    /// does, where a phrase is shown again. Length, account and path are
+    /// under Advanced.
     @ViewBuilder
     private var createWalletSeedPhraseSection: some View {
-        Label(AppLocalization.string("import_flow.createSeedPhraseWarning"), systemImage: "exclamationmark.triangle.fill")
-            .font(.subheadline).foregroundStyle(.spectraWarning)
+        Text(AppLocalization.string("import_flow.createSeedPhraseNote")).font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-        SeedPhraseWordGrid(words: draft.seedPhraseWords)
-            .blur(radius: isPhraseRevealed ? 0 : 10)
-            .accessibilityHidden(!isPhraseRevealed)
-            .overlay {
-                if !isPhraseRevealed {
-                    Button {
-                        spectraHaptic(.light)
-                        isPhraseRevealed = true
-                    } label: {
-                        Label(AppLocalization.string(PlatformCopy.reveal), systemImage: "eye.fill")
-                            .font(.headline).padding(.horizontal, SpectraLayout.Space.l).padding(.vertical, SpectraLayout.Space.s)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityHint(AppLocalization.string("secret.reveal.hint"))
-                }
-            }
+        CoveredSecret { SeedPhraseWordGrid(words: draft.seedPhraseWords) }
             .secretShield()
     }
     @ViewBuilder
@@ -116,11 +98,11 @@ struct WalletSecretStep: View {
     /// below say whether the input fits.
     private var privateKeyMetadataRow: some View {
         HStack(spacing: SpectraLayout.Space.s) {
-            Text(privateKeyFormats).font(.caption2).foregroundStyle(.secondary)
+            Text(privateKeyFormats).font(.caption).foregroundStyle(.secondary)
             Spacer()
             if !draft.privateKeyInput.isEmpty {
                 Button(role: .destructive) { draft.privateKeyInput = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.caption.weight(.semibold))
+                    Image(systemName: "xmark.circle.fill").font(.footnote.weight(.semibold))
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(.secondary)
@@ -189,7 +171,7 @@ struct WalletSecretStep: View {
             } label: {
                 Label(AppLocalization.string("Find Used Accounts"), systemImage: "magnifyingglass")
                     .font(.subheadline.weight(.semibold))
-            }.buttonStyle(.glass)
+            }.spectraCardButton()
         }
     }
     /// A named account the key controls, on a network that has them. The
@@ -205,7 +187,7 @@ struct WalletSecretStep: View {
                     .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
                 Text(AppLocalization.string(
                     "If this key controls a named account, enter it. Adding the wallet checks on the network that the key controls that account."
-                )).font(.caption).foregroundStyle(.secondary)
+                )).font(.footnote).foregroundStyle(.secondary)
             }
             .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
         }
@@ -221,10 +203,10 @@ struct WalletSecretStep: View {
                     ForEach(TonWalletVersion.allCases, id: \.self) { version in
                         Text(version.title).tag(version)
                     }
-                }.pickerStyle(.segmented)
+                }.labelsHidden().pickerStyle(.segmented)
                 Text(AppLocalization.string(
                     "Each version is a different address for the same key. Wallets created before 2024 usually use v4R2."
-                )).font(.caption).foregroundStyle(.secondary)
+                )).font(.footnote).foregroundStyle(.secondary)
                 findUsedAccountsButton
             }
             .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
@@ -241,7 +223,7 @@ struct WalletSecretStep: View {
             if draft.backupVerificationWordIndices.isEmpty {
                 Button(AppLocalization.string("import_flow.backupVerificationButtonTitle")) {
                     draft.prepareBackupVerificationChallenge()
-                }.buttonStyle(.glass)
+                }.spectraCardButton()
             } else {
                 ForEach(Array(draft.backupVerificationWordIndices.enumerated()), id: \.offset) { offset, wordIndex in
                     verificationRow(offset: offset, wordIndex: wordIndex)
@@ -263,7 +245,7 @@ struct WalletSecretStep: View {
         // Judged once left, never while typed.
         let verdict: Bool? = (focusedVerificationSlot == offset || entered.isEmpty) ? nil : entered == expected
         return HStack(spacing: SpectraLayout.Space.s) {
-            Text(label).font(.caption.weight(.bold)).foregroundStyle(.secondary).fixedSize()
+            Text(label).font(.footnote.weight(.bold)).foregroundStyle(.secondary).fixedSize()
             SecretWordField(
                 text: backupVerificationBinding(for: offset), isFocused: focusedVerificationSlot == offset,
                 accessibilityLabel: label, isInvalid: verdict == false,
@@ -391,7 +373,7 @@ struct DerivationAccountCard<Accessory: View>: View {
                                 ForEach(draft.derivationProfiles, id: \.self) { profile in
                                     Text(profile.title).tag(Optional(profile))
                                 }
-                            }.pickerStyle(.menu).tint(.secondary)
+                            }.rowMenuPickerStyle()
                         }
                     }
                     Stepper(value: $draft.derivationAccount, in: 0...99) {
@@ -399,10 +381,10 @@ struct DerivationAccountCard<Accessory: View>: View {
                     }
                 } else {
                     Text(AppLocalization.string("The custom path under Advanced replaces the account."))
-                        .font(.caption).foregroundStyle(.spectraWarning)
+                        .font(.footnote).foregroundStyle(.spectraWarning)
                 }
                 if let path = draft.derivationPath {
-                    Text(path).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(path).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 accessory
             }
@@ -430,7 +412,7 @@ struct JunctionPathCard: View {
                     .padding(SpectraLayout.Space.m).spectraInputFieldStyle()
                 Text(AppLocalization.string(
                     "Hard (//) and soft (/) junctions, as Polkadot wallets write them. Leave it blank for the phrase's root account."
-                )).font(.caption).foregroundStyle(.secondary)
+                )).font(.footnote).foregroundStyle(.secondary)
             }
             .padding(SpectraLayout.Space.l).spectraBubbleFill().spectraCardFill()
         }

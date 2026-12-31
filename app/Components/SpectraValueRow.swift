@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A label and its value: an optional accent symbol, a secondary label and a
-/// primary value. Every detail card, review and summary lists its facts in
-/// these rows.
+/// A label and its value: an optional symbol, a primary label and a
+/// secondary value, as a form draws its own. Every detail card, review and
+/// summary lists its facts in these rows.
 ///
 /// Side by side when both fit on one line, otherwise the value goes under
 /// the label — neither is squeezed, so a value such as
@@ -61,16 +61,16 @@ struct SpectraValueRow: View {
     private var labelView: some View {
         HStack(spacing: SpectraLayout.Space.s) {
             if let systemImage {
-                Image(systemName: systemImage).font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                Image(systemName: systemImage).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     .frame(width: Self.symbolWidth)
             }
-            Text(label).font(.subheadline).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(.primary)
         }
     }
 
     private var valueText: some View {
         BalanceText(text: value, isHidden: isHidden)
-            .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.primary)
+            .monospacedDigit().foregroundStyle(.secondary)
     }
 
     /// The value under the label, lined up with the label's text rather than

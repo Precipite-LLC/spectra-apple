@@ -9,7 +9,7 @@ struct EndpointHolderLabel: View {
 
     var body: some View {
         HStack(spacing: SpectraLayout.Space.xs) {
-            Image(systemName: systemImage).foregroundStyle(.tint)
+            Image(systemName: systemImage).foregroundStyle(.secondary)
             Text(verbatim: name).foregroundStyle(.primary).lineLimit(1)
         }
         .font(.subheadline.weight(.semibold))
@@ -24,7 +24,7 @@ struct EndpointHolderLabel: View {
 
     private var systemImage: String {
         switch holder {
-        case .wallet: "wallet.bifold"
+        case .wallet: SystemSymbol.wallet
         case .contact: "person.crop.circle"
         }
     }

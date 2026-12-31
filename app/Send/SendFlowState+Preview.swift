@@ -90,15 +90,17 @@ extension SendFlowState {
     /// An own address says so and nothing else: whether it is funded or
     /// fresh is no reason to double-check a transfer between the user's
     /// own wallets. A new destination is said here, before the build, in
-    /// the words the build's review uses for it.
+    /// the words the build's review uses for it; one that looks like an
+    /// address the user knows is held against it instead (`lookalike`).
     private func adoptRecipientCheck(_ check: RecipientCheck?, coin: AssetHolding?) {
         guard let check, let coin else { return }
+        recipientCheck = check
         if check.isOwnAddress {
             destinationWarnings = []
             destinationInfoMessage = AppLocalization.string("This address belongs to one of your wallets.")
             return
         }
-        var warnings = check.isNewToWallet ? [HighRiskSendWarning.newAddress.localizedText] : []
+        var warnings = check.isNewToWallet && check.lookalike == nil ? [HighRiskSendWarning.newAddress.localizedText] : []
         if let activity = check.activity {
             let messages = chainRiskProbeMessages(chainName: coin.chainName, symbol: coin.symbol, activity: activity)
             warnings += messages.warning.map { [$0] } ?? []

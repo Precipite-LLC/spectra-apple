@@ -14,7 +14,7 @@ struct PriceAlertsView: View {
         store.portfolio.first(where: { $0.id == selectedHoldingKey })
     }
     var body: some View {
-        Form {
+        SpectraForm {
             Section(AppLocalization.string("Notifications")) {
                 Toggle(
                     AppLocalization.string("Enable Price Alerts"),
@@ -47,7 +47,7 @@ struct PriceAlertsView: View {
                                 store.amounts.formattedFiat(store.amounts.price(of: selectedCoin)))
                         ).spectraHintText().spectraNumericTextLayout()
                     }
-                    if let formMessage { Text(formMessage).font(.caption).foregroundStyle(.secondary) }
+                    if let formMessage { Text(formMessage).font(.footnote).foregroundStyle(.secondary) }
                     Button(AppLocalization.string("Add Alert")) {
                         Task { await addAlert() }
                     }
@@ -67,10 +67,10 @@ struct PriceAlertsView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                                     Text(alert.titleText).font(.headline)
-                                    Text(alertTargetText(alert)).font(.caption).foregroundStyle(.secondary).spectraNumericTextLayout()
+                                    Text(alertTargetText(alert)).font(.footnote).foregroundStyle(.secondary).spectraNumericTextLayout()
                                 }
                                 Spacer()
-                                Text(alert.statusText).font(.caption.bold()).frame(minWidth: 78).padding(.horizontal, SpectraLayout.Space.s).padding(
+                                Text(alert.statusText).font(.footnote.bold()).frame(minWidth: 78).padding(.horizontal, SpectraLayout.Space.s).padding(
                                     .vertical, SpectraLayout.Space.xs).background(statusColor(for: alert).opacity(0.18), in: Capsule()).foregroundStyle(statusColor(for: alert))
                             }
                             HStack {
@@ -82,7 +82,7 @@ struct PriceAlertsView: View {
                                 Button(AppLocalization.string("Remove"), role: .destructive) {
                                     removingAlertId = alert.id
                                 }.buttonStyle(.borderless)
-                            }.font(.caption)
+                            }.font(.footnote)
                         }.padding(.vertical, SpectraLayout.Space.xs)
                     }
                 }

@@ -34,7 +34,7 @@ struct SourceLabel: View {
 
     var body: some View {
         Text((isBuiltIn ? SourceFilter.builtIn : .custom).title)
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xxs)
             .background(SpectraLayout.insetFill, in: Capsule())
     }

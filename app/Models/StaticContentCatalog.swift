@@ -1,13 +1,13 @@
 import Foundation
 import SpectraCore
 import SwiftUI
-import Synchronization
+import os
 
 /// Locale-independent data files at the bundle root: `resources/` ships flat,
 /// so the name is the whole address. Localized text lives in one place only,
 /// the `RuntimeStrings.<locale>.json` tables `AppLocalization` reads.
 enum StaticContentCatalog {
-    private static let cache = Mutex<[String: any Sendable]>([:])
+    private static let cache = OSAllocatedUnfairLock<[String: any Sendable]>(initialState: [:])
     static func loadRequiredResource<T: Decodable & Sendable>(_ name: String, as type: T.Type) -> T {
         guard let value = loadResource(name, as: type) else { fatalError("Missing required resource: \(name).json") }
         return value
@@ -78,7 +78,7 @@ enum AppLocalization {
         let strings: [[String: String]]
     }
     private static let manifest = StaticContentCatalog.loadResource("RuntimeStrings.manifest", as: Manifest.self)
-    private static let cachedTables = Mutex<Tables?>(nil)
+    private static let cachedTables = OSAllocatedUnfairLock<Tables?>(initialState: nil)
     /// Drops the tables when the reader's locale changes, so the next read
     /// rebuilds them. Region and per-app language changes post this; a
     /// system language change relaunches the app.

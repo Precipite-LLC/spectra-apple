@@ -24,6 +24,40 @@ extension EvmRecipientPreflightWarning {
     }
 }
 
+/// A whole percentage of a balance, as the reader writes one.
+func localizedPercent(_ percent: UInt64) -> String {
+    (Double(percent) / 100.0).formatted(.percent.precision(.fractionLength(0)).locale(AppLocalization.locale))
+}
+
+extension KnownAddress {
+    /// What an address made to look like this one is told apart by.
+    var lookalikeTitle: String {
+        switch holder {
+        case .contact(let name): AppLocalization.format("send.lookalike.title.contact", name)
+        case .wallet(let name): AppLocalization.format("send.lookalike.title.wallet", name)
+        case .paidBefore: AppLocalization.string("send.lookalike.title.paid")
+        }
+    }
+
+    /// Whose address this is, over the address itself.
+    var holderText: String {
+        switch holder {
+        case .contact(let name): AppLocalization.format("send.lookalike.known.contact", name)
+        case .wallet(let name): AppLocalization.format("send.lookalike.known.wallet", name)
+        case .paidBefore: AppLocalization.string("send.lookalike.known.paid")
+        }
+    }
+
+    /// The button that sends to this one instead.
+    var useTitle: String {
+        switch holder {
+        case .contact(let name): AppLocalization.format("send.lookalike.use.contact", name)
+        case .wallet(let name): AppLocalization.format("send.lookalike.use.wallet", name)
+        case .paidBefore: AppLocalization.string("send.lookalike.use.paid")
+        }
+    }
+}
+
 extension HighRiskSendWarning {
     /// The reason, worded. Exhaustive for the same reason as
     /// `EvmRecipientPreflightWarning.localizedText`.
@@ -33,14 +67,14 @@ extension HighRiskSendWarning {
             AppLocalization.format("The destination address format does not match %@.", chain.displayName)
         case .newAddress:
             AppLocalization.string("This is a new destination address with no prior history in this wallet.")
+        case .lookalike(_, let known):
+            known.lookalikeTitle + " " + AppLocalization.string("send.lookalike.detail")
         case .ensResolved(let name, let address):
             AppLocalization.format(
                 "ENS name '%@' resolved to %@. Confirm this resolved address before sending.", name, address)
         case .largeSend(let percent, let symbol):
             AppLocalization.format(
-                "This send is %@ of your %@ balance.",
-                (Double(percent) / 100.0).formatted(.percent.precision(.fractionLength(0)).locale(AppLocalization.locale)),
-                symbol)
+                "This send is %@ of your %@ balance.", localizedPercent(percent), symbol)
         case .ensOffEthereum(let chain):
             AppLocalization.format(
                 "ENS names are Ethereum-specific. For %@, verify the resolved EVM address very carefully.", chain.displayName)
@@ -137,7 +171,7 @@ extension ReviewWarning {
         return AppLocalization.format(
             "The network fee of %@ is high for an amount of %@. Check both before signing.",
             amounts.compactNetworkFee(fee, value: feeValue, chain: chain),
-            amounts.formattedFiatIfAvailable(amountValue).map { "\(sent) (~\($0))" } ?? sent)
+            amounts.formattedFiatIfAvailable(amountValue).map { "\(sent) (\($0.hasPrefix("<") ? $0 : "~\($0)"))" } ?? sent)
     }
 }
 
@@ -165,6 +199,15 @@ extension LocalizableMessage {
         let text = args.isEmpty ? AppLocalization.string(template) : AppLocalization.format(template, arguments: args)
         return text.prefix(1).uppercased() + text.dropFirst()
     }
+
+    /// Whether the message quotes a web page: what a service in front of the
+    /// one asked answers with, such as a challenge or a gateway's error. Its
+    /// markup is for the operational log.
+    var quotesWebPage: Bool {
+        ([template] + args).contains {
+            $0.localizedCaseInsensitiveContains("<!doctype html") || $0.localizedCaseInsensitiveContains("<html")
+        }
+    }
 }
 
 /// What the user reads when a call fails. UniFFI words its errors as their
@@ -177,7 +220,8 @@ func userErrorMessage(_ error: Error) -> String {
     if let error = error as? SpectraBridgeError {
         switch error {
         case .InvalidInput(let message), .Failure(let message):
-            return message.localizedText
+            return message.quotesWebPage
+                ? AppLocalization.string("The server refused the request. Try again later.") : message.localizedText
         case .Network:
             return AppLocalization.string("Couldn't reach the network. Check your connection and try again.")
         case .Decode:

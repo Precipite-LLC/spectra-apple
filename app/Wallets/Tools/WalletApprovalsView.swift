@@ -15,15 +15,13 @@ struct WalletApprovalsView: View {
     @State private var revoking: TokenApproval?
 
     var body: some View {
-        List {
+        SpectraList {
             if let approvals {
                 if approvals.approvals.isEmpty {
                     WalletToolEmptySection(message: AppLocalization.string("This wallet has no standing token approvals."))
                 }
                 Section {
-                    ForEach(approvals.approvals, id: \.id) { approval in
-                        row(approval)
-                    }
+                    SpectraListRows(approvals.approvals) { row($0) }
                 } footer: {
                     if !approvals.complete {
                         Text(AppLocalization.string("Not every approval could be read; more may stand."))
@@ -56,24 +54,24 @@ struct WalletApprovalsView: View {
                     .foregroundStyle(approval.unlimited ? Color.spectraWarning : Color.primary)
             }
             if approval.kind == .permit2 {
-                Text(AppLocalization.string("Kept in Permit2")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("Kept in Permit2")).font(.footnote).foregroundStyle(.secondary)
             }
             if let expiresAt = approval.expiresAt {
                 Text(AppLocalization.format(
                     "Expires %@", Date(timeIntervalSince1970: TimeInterval(expiresAt)).appFormatted(time: .shortened)))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            Text(readableAddress(approval.token, chain: wallet.chainId)).font(.caption2.monospaced())
+            Text(readableAddress(approval.token, chain: wallet.chainId)).font(.caption.monospaced())
                 .lineLimit(1).truncationMode(.middle)
             HStack {
-                Text(AppLocalization.string("Spender")).font(.caption).foregroundStyle(.secondary)
-                Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.caption2.monospaced())
+                Text(AppLocalization.string("Spender")).font(.footnote).foregroundStyle(.secondary)
+                Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.caption.monospaced())
                     .lineLimit(1).truncationMode(.middle)
             }
             if !wallet.signing.isWatchOnly {
                 Button(role: .destructive) { revoking = approval } label: {
                     Text(AppLocalization.string("Revoke"))
-                }.font(.caption.weight(.semibold))
+                }.font(.footnote.weight(.semibold))
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }
@@ -150,7 +148,7 @@ private struct RevokeApprovalView: View {
             Section {
                 LabeledContent(AppLocalization.string("Token"), value: approval.symbol.isEmpty ? approval.token : approval.symbol)
                 LabeledContent(AppLocalization.string("Spender")) {
-                    Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.caption.monospaced())
+                    Text(readableAddress(approval.spender, chain: wallet.chainId)).font(.footnote.monospaced())
                         .lineLimit(1).truncationMode(.middle)
                 }
             } footer: {

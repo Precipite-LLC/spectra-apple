@@ -34,7 +34,7 @@ struct ReceiveView: View {
                 SpectraEmptyStateCard(
                     title: AppLocalization.string("No receive wallets"),
                     message: AppLocalization.string("Import a wallet to generate receive addresses."),
-                    systemImage: "wallet.bifold"
+                    systemImage: SystemSymbol.wallet
                 )
             } else {
                 SpectraRowGroup(data: store.receiveEnabledWallets) { wallet in
@@ -160,16 +160,17 @@ private struct ReceiveAddressView: View {
         let qrImage = encoded.flatMap { QRCodeRenderer.makeImage(from: $0) }
         ReceiveScreen {
             if selectedWallet?.signing.isWatchOnly == true { watchOnlyNotice }
+            if store.receiveFlow.needsOtherKeys { otherKeysNotice }
             receiveAddressHero(address: address, qrImage: qrImage, isRequest: request != nil)
-            if tokenAddress != nil { receiveTokensCard }
+            if tokenAddress != nil { receiveTokensCard.disabled(isCovered) }
             // A request is for the network's coin, so not beside the token
             // address.
             if !isReceivingTokens, let chain = selectedCoin?.chainId, selectedCoin?.isNativeCoin == true,
                 paymentRequestsSupported(chain: chain)
             {
-                requestAmountCard(chain: chain)
+                requestAmountCard(chain: chain).disabled(isCovered)
             }
-            receiveActionCard(address: address, canShare: encoded != nil)
+            receiveActionCard(address: isCovered ? nil : address, canShare: encoded != nil && !isCovered)
         }
         // The text first, so a message or a note carries the address — or the
         // whole request — itself; the image goes with it where it can.
@@ -188,9 +189,28 @@ private struct ReceiveAddressView: View {
         }
         .task(id: asked) { await readPaymentRequest(asked) }
         .task(id: store.receiveFlow.walletId) {
+            await store.receiveFlow.readControl { [bridge = store.bridge] in
+                try await bridge.ready().walletNeedsOtherKeys(walletId: $0)
+            }
+        }
+        .task(id: store.receiveFlow.walletId) {
             reserve = nil
             guard let wallet = selectedWallet else { return }
             reserve = (try? await store.bridge.ready().walletAccountReserve(walletId: wallet.id)) ?? nil
+        }
+    }
+
+    private var isCovered: Bool { store.receiveFlow.isAddressCovered }
+
+    /// The wallet's key cannot move this account's funds alone: a phrase
+    /// handed out as bait, or the user's own multisig. Only they know which.
+    private var otherKeysNotice: some View {
+        DangerCard(
+            title: AppLocalization.string("receive.control.title"),
+            detail: AppLocalization.format("receive.control.detail", selectedWallet?.chainId.displayName ?? "")
+        ) {
+            DangerSign(systemImage: "exclamationmark.triangle.fill", text: AppLocalization.string("receive.control.given"))
+            DangerSign(systemImage: "person.2.fill", text: AppLocalization.string("receive.control.multisig"))
         }
     }
 
@@ -205,7 +225,7 @@ private struct ReceiveAddressView: View {
         .foregroundStyle(.spectraWarning)
         .padding(SpectraLayout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.tint(.spectraWarning.opacity(0.08)), in: .rect(cornerRadius: SpectraLayout.Radius.card))
+        .spectraNoticeFill(.spectraWarning)
     }
 
     /// Showing the token address: the same account, in the form a sender of
@@ -213,12 +233,11 @@ private struct ReceiveAddressView: View {
     private var receiveTokensCard: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             Toggle(isOn: $isReceivingTokens.animation()) {
-                Label(AppLocalization.string("Receive CashTokens"), systemImage: "circle.hexagongrid")
-                    .font(.subheadline.weight(.semibold))
+                Text(AppLocalization.string("Receive CashTokens"))
             }
             if isReceivingTokens {
                 Text(AppLocalization.string("receive.cashTokens.hint"))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .padding(SpectraLayout.cardPadding)
@@ -231,26 +250,25 @@ private struct ReceiveAddressView: View {
     private func requestAmountCard(chain: Chain) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             Toggle(isOn: $isRequestingAmount.animation()) {
-                Label(AppLocalization.string("Request an Amount"), systemImage: "qrcode")
-                    .font(.subheadline.weight(.semibold))
+                Text(AppLocalization.string("Request an Amount"))
             }
             if isRequestingAmount {
                 HStack(spacing: SpectraLayout.Space.s) {
-                    TextField(AppLocalization.string("Amount"), text: $requestedAmount)
-                        .keyboardType(.decimalPad).monospacedDigit()
+                    Text(AppLocalization.string("Amount"))
+                    TextField(AppLocalization.string("Amount"), text: $requestedAmount, prompt: Text(verbatim: "0"))
+                        .keyboardType(.decimalPad).monospacedDigit().multilineTextAlignment(.trailing)
                     Text(verbatim: chain.coinSymbol).foregroundStyle(.secondary)
                 }
-                .padding(SpectraLayout.Space.m)
-                .spectraInputFieldStyle()
+                .frame(minHeight: 44)
                 if case let kinds = paymentMemoKinds(chain: chain), !kinds.isEmpty {
                     SendPaymentMemoField(kinds: kinds, kind: $requestMemoKind, text: $requestMemo)
                 }
                 if case .failure(let error) = paymentRequest {
                     Label(userErrorMessage(error), systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption).foregroundStyle(.red)
+                        .font(.footnote).foregroundStyle(.red)
                 } else {
                     Text(AppLocalization.string("receive.request.hint"))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -263,24 +281,15 @@ private struct ReceiveAddressView: View {
         let wallet = selectedWallet
         let coin = selectedCoin
         return VStack(spacing: SpectraLayout.Space.m) {
-            // The network is named here and on the wallet line under the
-            // code; a third mark above this sentence said it again.
-            if let coin {
-                Label(
-                    AppLocalization.format("Receive only %@ assets on this network. Check the sender's network before transferring.", coin.chainName),
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .font(.subheadline)
-                .foregroundStyle(.spectraWarning)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
             if let qrImage {
                 Image(platformImage: qrImage).interpolation(.none).resizable().scaledToFit()
                     .frame(width: 184, height: 184)
                     .padding(SpectraLayout.Space.l)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: SpectraLayout.Radius.inner, style: .continuous))
                     .accessibilityLabel(AppLocalization.string(isRequest ? "QR code of the payment request" : "QR code of the address"))
+                    .blur(radius: isCovered ? 10 : 0)
+                    .accessibilityHidden(isCovered)
+                    .overlay { if isCovered { showAddressButton } }
             } else if let error = store.receiveFlow.error {
                 receiveError(error)
             } else {
@@ -297,14 +306,14 @@ private struct ReceiveAddressView: View {
                         artworkName: badge.artworkName,
                         fallbackText: coin.chainName,
                         color: badge.color,
-                        size: 36, kind: .chain
+                        size: SpectraLayout.Badge.row, kind: .chain
                     )
                 }
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(wallet?.name ?? AppLocalization.string("Wallet"))
                         .font(.headline)
                     Text(coin?.chainName ?? AppLocalization.string("Select a chain"))
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -325,11 +334,31 @@ private struct ReceiveAddressView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(Text(verbatim: address))
+                    .blur(radius: isCovered ? 10 : 0)
+                    .accessibilityHidden(isCovered)
+            }
+            if let coin {
+                Label(
+                    AppLocalization.format("receive.network_only_format", coin.chainName),
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.subheadline.weight(.medium)).foregroundStyle(.spectraWarning).multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(SpectraLayout.Space.l)
-        .spectraElevatedFill()
+        .spectraCardFill()
+    }
+
+    private var showAddressButton: some View {
+        Button {
+            spectraHaptic(.light)
+            store.receiveFlow.isKnownMultisig = true
+        } label: {
+            Text(AppLocalization.string("receive.control.show")).font(.headline).multilineTextAlignment(.center)
+                .padding(SpectraLayout.Space.s)
+        }
+        .spectraCardButton()
     }
 
     /// The address could not be read: why, and the way to ask again. As
@@ -344,28 +373,20 @@ private struct ReceiveAddressView: View {
             } label: {
                 Label(AppLocalization.string("Retry"), systemImage: "arrow.clockwise").font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.glass)
+            .spectraCardButton()
         }
         .frame(maxWidth: .infinity, minHeight: 216)
     }
 
     private func receiveActionCard(address: String?, canShare: Bool) -> some View {
-        GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                CopyButton(value: address ?? "", title: AppLocalization.string("Copy Address"), style: .prominent)
-                    .disabled(address == nil)
-
-                Button {
-                    isShowingShareSheet = true
-                } label: {
-                    Label(AppLocalization.string("Share"), systemImage: "square.and.arrow.up")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 46)
-                }
-                .buttonStyle(.glass)
-                .disabled(!canShare)
+        HStack(spacing: SpectraLayout.Space.s) {
+            SpectraQuickAction(title: AppLocalization.string("Share"), systemImage: "square.and.arrow.up") {
+                isShowingShareSheet = true
             }
+            .disabled(!canShare)
+
+            CopyButton(value: address ?? "", title: AppLocalization.string("Copy Address"), style: .prominent)
+                .disabled(address == nil)
         }
     }
 }
@@ -395,7 +416,7 @@ private struct ReceiveScreen<Content: View>: View {
             SpectraBackdrop().ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) { content }
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) { content }
                     .spectraScreenPadding()
             }
         }

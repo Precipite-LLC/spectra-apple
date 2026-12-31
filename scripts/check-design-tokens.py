@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Swift views that restate a design value SpectraLayout owns.
 
-docs/IOS-UI.md defines the spacing scale, the corner-radius scale, the two
-Liquid Glass tints and the divider opacity; app/Components/SpectraLayout.swift
-spells them in Swift. A screen that writes the number instead of the token drifts silently,
+docs/IOS-UI.md defines the spacing scale, the corner-radius scale and what a
+page and its cards are drawn on; app/Components/SpectraLayout.swift spells them
+in Swift. A screen that writes the number instead of the token drifts silently,
 and no review catches it by eye.
 
 The scale itself is not policed here. Changing a step is a design decision:
@@ -16,8 +16,7 @@ import re
 from source_scan import app_swift, report, run
 
 TOKENS = pathlib.Path('app/Components/SpectraLayout.swift')
-# Decorative artwork with a fixed palette of its own ends the line, or a glass
-# call's first line, with this.
+# Decorative artwork with a fixed palette of its own ends the line with this.
 ARTWORK = 'design-tokens: artwork'
 
 
@@ -32,43 +31,13 @@ def lines_matching(pattern, unless=None):
     return hits
 
 
-def calls(text, name):
-    """(start, end) of each `name(…)` call whose parentheses balance."""
-    start = text.find(name + '(')
-    while start >= 0:
-        i, depth = start + len(name), 0
-        while i < len(text):
-            depth += (text[i] == '(') - (text[i] == ')')
-            i += 1
-            if not depth:
-                yield start, i
-                break
-        else:
-            i = start + 1
-        start = text.find(name + '(', i)
-
-
-NESTED_SHAPE = re.compile(r'Radius\.(inner|control)|in: \.(circle|capsule)|\b(Circle|Capsule)\(')
-
-
-def glass_in_card(path, text):
-    # The call is read whole, since its shape often sits on a later line than
-    # `glassEffect(`.
-    for start, end in calls(text, 'glassEffect'):
-        call = text[start:end]
-        if ARTWORK in text[start:].split('\n', 1)[0] or not NESTED_SHAPE.search(call):
-            continue
-        line = 1 + text.count('\n', 0, start)
-        yield f"{path}:{line}: {re.sub(r'\s+', ' ', call)}"
-
-
 # A divider and the modifiers chained to it, which may run onto later lines.
 DIVIDER = re.compile(r'Divider\(\)((?:\s*\.\w+\((?:[^()]|\([^()]*\))*\))*)')
 
 
 def divider_opacity(path, text):
     for match in DIVIDER.finditer(text):
-        if re.search(r'\.opacity\(\s*[0-9.]', match.group(1)):
+        if '.opacity(' in match.group(1):
             line = 1 + text.count('\n', 0, match.start())
             yield f"{path}:{line}: {re.sub(r'\s+', ' ', match.group(0))}"
 
@@ -95,21 +64,14 @@ RULES = [
     ('Literal orange outside SpectraLayout:',
      'use .tint / Color.accentColor for the theme colour, .spectraWarning for warnings and pending states',
      lines_matching(r'\borange\b', unless=re.escape(ARTWORK) + r'|^ *//')),
-    # A raw neutral glass tint. Accent-tinted glass (.orange/.red notices)
-    # carries its own colour and is deliberately not a token.
-    ('Raw white glass tint outside SpectraLayout:',
-     'use SpectraLayout.GlassTint.elevated / .content, or spectraElevatedFill / spectraCardFill',
-     lines_matching(re.escape('tint(.white.opacity('))),
-    # Glass inside a card. Glass stops at the card, and every card has the
-    # card radius; a glass shape on a smaller step, a circle or a capsule is a
-    # surface nested inside one — an input, a chip, a tile, an icon backplate —
-    # which is glass on glass.
-    ('Glass surface inside a card:',
-     'use spectraInsetFill / SpectraLayout.insetFill for a surface inside a card',
-     glass_in_card),
+    # Glass drawn by hand. Glass is the system's, for the bars and the buttons
+    # in them; a page's content is solid cards.
+    ('Glass drawn outside a bar:',
+     'use spectraCardFill for a card, spectraInsetFill for a surface inside one, spectraNoticeFill for a notice',
+     lines_matching(r'\.glassEffect\(', unless=re.escape(ARTWORK) + r'|^ *//')),
     # A divider at an opacity of its own. Every divider weighs the same.
-    ('Literal divider opacity outside SpectraLayout:',
-     'use SpectraLayout.dividerOpacity',
+    ('Divider with an opacity of its own:',
+     'draw a plain Divider()',
      divider_opacity),
 ]
 

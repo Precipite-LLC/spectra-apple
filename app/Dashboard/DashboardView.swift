@@ -7,6 +7,7 @@ struct DashboardView: View {
     @State private var isNavigatingToPinnedAssets = false
     @State private var selectedWalletId: String?
     @State private var selectedAssetGroupId: String?
+    @State private var isShowingNotices = false
     private var selectedWallet: WalletState? {
         guard let selectedWalletId else { return nil }
         return store.wallet(for: selectedWalletId)
@@ -17,29 +18,31 @@ struct DashboardView: View {
                 SpectraBackdrop().ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: SpectraLayout.sectionSpacing) {
-                        // Before the first wallet a total, Send and Receive
-                        // have nothing to act on, so the page is one card that
-                        // leads to adding one.
-                        if store.wallets.isEmpty {
-                            DashboardWelcomeCard(store: store)
-                        } else {
-                            portfolioHeader
-                            actionButtons
-                            assetsOrWalletsCard
+                        if !store.wallets.isEmpty {
+                            DashboardPortfolioHeader(store: store)
+                            DashboardActionButtons(store: store)
+                            assetsOrWalletsCard.padding(.top, SpectraLayout.Space.s)
                         }
                     }.spectraScreenPadding()
                 }.pageRefreshable {
                     await store.performUserInitiatedRefresh()
                 }.scrollBounceBehavior(.always)
+                // Before the first wallet a total, Send and Receive have
+                // nothing to act on.
+                if store.wallets.isEmpty { DashboardWelcome(store: store) }
             }
+            // The page's figure is its heading; the title names it in the
+            // back menu of the pages it opens.
             .navigationTitle(AppLocalization.string("Spectra")).inlineNavigationTitle()
+            .hidesNavigationTitle()
             .clearNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .barLeading) {
-                    NavigationLink {
-                        AppNoticesView(store: store)
-                    } label: {
-                        noticeToolbarLabel
+                if !activeNotices.isEmpty {
+                    ToolbarItem(placement: .barLeading) {
+                        Button { isShowingNotices = true } label: { Image(systemName: SystemSymbol.badgedBell) }
+                            .accessibilityLabel(AppLocalization.format(
+                                "%lld active notices", count: activeNotices.count, activeNotices.count))
+                            .badge(activeNotices.count)
                     }
                 }
                 // Tor is off by default and lives in Settings; the toolbar
@@ -61,6 +64,8 @@ struct DashboardView: View {
                         Image(systemName: "plus")
                     }.accessibilityLabel(AppLocalization.string("Add Wallet"))
                 }
+            }.navigationDestination(isPresented: $isShowingNotices) {
+                AppNoticesView(store: store)
             }.navigationDestination(isPresented: $store.isShowingAddWalletEntry) {
                 AddWalletEntryView(store: store)
             }.navigationDestination(item: $selectedWalletId) { walletId in
@@ -76,62 +81,33 @@ struct DashboardView: View {
             }.navigationDestination(item: $selectedAssetGroupId) { id in AssetGroupDetailView(store: store, assetGroupId: id) }
                 .navigationDestination(isPresented: store.sendFlowBinding(on: .home)) {
                     SendView(store: store)
-                }.navigationDestination(
-                    isPresented: Bindable(store.receiveFlow).isPresented
-                ) {
+                }.navigationDestination(isPresented: store.receiveFlowBinding()) {
                     ReceiveView(store: store)
                 }.navigationDestination(isPresented: $isNavigatingToPinnedAssets) {
                     PinnedAssetsView(store: store)
                 }
         }
     }
-    private var portfolioHeader: some View {
-        DashboardPortfolioHeader(store: store)
-    }
-    private var noticeToolbarLabel: some View {
-        let notices = activeNotices
-        let count = notices.count
-        let isEmpty = notices.isEmpty
-        return ZStack(alignment: .topTrailing) {
-            Image(systemName: isEmpty ? "tray" : "exclamationmark.bubble").font(.system(size: 18, weight: .semibold)).frame(
-                width: 24, height: 24)
-            if !isEmpty {
-                // Red only when something failed; warnings take the warning colour.
-                let tint = notices.contains { $0.severity == .error } ? Color.red : Color.spectraWarning
-                Text(verbatim: count > 9 ? "9+" : "\(count)").font(.caption2.weight(.bold)).foregroundStyle(.white)
-                    .padding(.horizontal, SpectraLayout.Space.xs).padding(.vertical, SpectraLayout.Space.xxs)
-                    .background(Capsule().fill(tint)).offset(x: 6, y: -5)
-            }
-        }.frame(width: 32, height: 28, alignment: .center).foregroundStyle(Color.primary).accessibilityLabel(
-            isEmpty
-                ? AppLocalization.string("No active notices")
-                : AppLocalization.format("%lld active notices", count: count, count)
-        )
-    }
-    private var actionButtons: some View {
-        DashboardActionButtons(store: store)
-    }
-    /// The card's header is its page switch: a title per page, each with its
-    /// count, and the selected page's own action at the end. A segmented
-    /// control above the card said the same thing a second time, a row away
-    /// from the list it switched, and its action lived in the toolbar, which
-    /// changed shape whenever the page did.
-    @ViewBuilder
+    /// The list under the balance, headed by its page switch: a title per
+    /// page, each with its count, and the assets page's own action at the end.
     private var assetsOrWalletsCard: some View {
-        switch dashboardPage {
-        case .assets:
-            let rows = shownAssetRows
-            SpectraRowGroup(data: rows, header: { pageSwitch(assetCount: rows.count) }, footer: { assetsFooter(shown: rows) }) { row in
-                Button { selectedAssetGroupId = row.id } label: {
-                    DashboardAssetRowView(presentation: row).equatable().spectraRowPadding()
-                }.buttonStyle(.plain)
-            }
-        case .wallets:
-            SpectraRowGroup(data: store.wallets, header: { pageSwitch(assetCount: shownAssetRows.count) }, footer: { EmptyView() }) { wallet in
-                Button { selectedWalletId = wallet.id } label: {
-                    WalletCardView(presentation: .init(wallet: wallet, store: store))
-                        .equatable().spectraRowPadding()
-                }.buttonStyle(.plain)
+        let assets = shownAssetRows
+        return VStack(alignment: .leading, spacing: 0) {
+            pageSwitch(assetCount: assets.count)
+            switch dashboardPage {
+            case .assets:
+                SpectraRowGroup(data: assets, footer: { assetsFooter(shown: assets) }) { row in
+                    Button { selectedAssetGroupId = row.id } label: {
+                        DashboardAssetRowView(presentation: row).equatable().spectraRowPadding()
+                    }.buttonStyle(.plain)
+                }
+            case .wallets:
+                SpectraRowGroup(data: store.wallets) { wallet in
+                    Button { selectedWalletId = wallet.id } label: {
+                        WalletCardView(presentation: .init(wallet: wallet, store: store))
+                            .equatable().spectraRowPadding()
+                    }.buttonStyle(.plain)
+                }
             }
         }
     }
@@ -140,9 +116,9 @@ struct DashboardView: View {
             dashboardPageTab(.assets, title: AppLocalization.string("Assets"), count: assetCount)
             dashboardPageTab(.wallets, title: AppLocalization.string("Wallets"), count: store.wallets.count)
             Spacer(minLength: 0)
-            if dashboardPage == .assets { pinAssetsButton }
+            if dashboardPage == .assets, assetCount > 0 { pinAssetsButton }
         }
-        .padding(.horizontal, SpectraLayout.rowHorizontal)
+        .padding(.horizontal, SpectraLayout.Space.xs)
         .sensoryFeedback(.selection, trigger: dashboardPage)
     }
     private func dashboardPageTab(_ page: DashboardPage, title: String, count: Int) -> some View {
@@ -150,16 +126,13 @@ struct DashboardView: View {
         return Button {
             dashboardPage = page
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.xs) {
-                Text(title).font(.headline)
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                Text("\(count)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            Text(title).font(.title3.weight(.bold))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(Text(verbatim: "\(count)"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
     /// What sits under the asset rows: placeholders while the only wallets
@@ -173,7 +146,7 @@ struct DashboardView: View {
             VStack(spacing: SpectraLayout.Space.m) {
                 ForEach(0..<3, id: \.self) { _ in
                     HStack(spacing: SpectraLayout.Space.m) {
-                        Circle().fill(SpectraLayout.insetFill).frame(width: 36, height: 36)
+                        Circle().fill(SpectraLayout.insetFill).frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                             SpectraShimmer(height: 14).frame(maxWidth: 140)
                             SpectraShimmer(height: 10).frame(maxWidth: 90)
@@ -191,15 +164,15 @@ struct DashboardView: View {
                 title: AppLocalization.string("No balances yet"), message: AppLocalization.string(PlatformCopy.readBalancesAgain), systemImage: "chart.pie")
                 .padding(.horizontal, SpectraLayout.rowHorizontal).padding(.vertical, SpectraLayout.Space.m)
         } else if reading {
-            Divider().opacity(SpectraLayout.dividerOpacity)
+            Divider()
             HStack(spacing: SpectraLayout.Space.s) {
                 SpectraLoadingGlyph(size: 18)
-                Text(AppLocalization.string("Reading balances…")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("Reading balances…")).font(.footnote).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }.spectraRowPadding()
         }
         if smallCount > 0 {
-            Divider().opacity(SpectraLayout.dividerOpacity)
+            Divider()
             Button {
                 spectraHaptic(.light)
                 store.preferences.hideSmallBalances.toggle()
@@ -235,7 +208,7 @@ struct DashboardView: View {
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.trailing, -SpectraLayout.Space.m)
+        .padding(.trailing, -SpectraLayout.Space.s)
         .accessibilityLabel(AppLocalization.string("Pin Assets"))
     }
 }
@@ -280,7 +253,7 @@ struct DashboardAssetRowView: View, Equatable {
         HStack(spacing: SpectraLayout.Space.m) {
             CoinBadge(
                 artworkName: presentation.assetGroup.artworkName, fallbackText: presentation.assetGroup.symbol,
-                color: presentation.assetGroup.color, size: 36
+                color: presentation.assetGroup.color, size: SpectraLayout.Badge.row
             )
             // Side by side while it fits; at accessibility sizes the figures
             // go under the name rather than squeeze it to a few letters.
@@ -288,11 +261,11 @@ struct DashboardAssetRowView: View, Equatable {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     nameLine
                     BalanceText(text: presentation.amountText, isHidden: presentation.hidesBalance)
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                     BalanceText(text: presentation.totalValueText, isHidden: presentation.hidesBalance)
                         .font(.headline).foregroundStyle(Color.primary)
                     if let priceText = presentation.priceText {
-                        Text(priceText).font(.caption).foregroundStyle(.secondary)
+                        Text(priceText).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -300,14 +273,16 @@ struct DashboardAssetRowView: View, Equatable {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     nameLine
                     BalanceText(text: presentation.amountText, isHidden: presentation.hidesBalance)
-                        .font(.caption).foregroundStyle(.secondary).spectraNumericTextLayout()
+                        .font(.subheadline).foregroundStyle(.secondary).spectraNumericTextLayout()
                 }
-                Spacer(minLength: SpectraLayout.Space.s)
+                // The name takes what the figures leave: a spacer would claim
+                // half of it and wrap a name that fits.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
                     BalanceText(text: presentation.totalValueText, isHidden: presentation.hidesBalance)
                         .font(.headline).foregroundStyle(Color.primary).spectraNumericTextLayout()
                     if let priceText = presentation.priceText {
-                        Text(priceText).font(.caption).foregroundStyle(.secondary).spectraNumericTextLayout()
+                        Text(priceText).font(.subheadline).foregroundStyle(.secondary).spectraNumericTextLayout()
                     }
                 }
             }
@@ -318,7 +293,7 @@ struct DashboardAssetRowView: View, Equatable {
     private var nameLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.xs) {
             if presentation.assetGroup.isPinned {
-                Image(systemName: "pin.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Image(systemName: "pin.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     .accessibilityLabel(AppLocalization.string("Pinned"))
             }
             Text(presentation.assetGroup.name).font(.headline).foregroundStyle(Color.primary)
@@ -335,11 +310,12 @@ private struct DashboardPortfolioHeader: View {
     @Bindable var store: AppState
     var body: some View {
         let hidden = store.preferences.hideBalances
-        let reading = (store.portfolioQuotedTotal?.unreadWalletCount ?? 0) > 0
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            HStack(spacing: SpectraLayout.Space.xs) {
-                Text(AppLocalization.string("Portfolio")).font(.subheadline).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
+        let total = store.portfolioQuotedTotal
+        SpectraBalanceHeader(
+            value: store.amounts.formattedQuotedTotal(total), isHidden: hidden, isReading: total?.isUnread == true
+        ) {
+            HStack(spacing: 0) {
+                Text(AppLocalization.string("Portfolio")).font(.headline).foregroundStyle(.secondary)
                 Button {
                     spectraHaptic(.light)
                     store.preferences.hideBalances.toggle()
@@ -347,98 +323,70 @@ private struct DashboardPortfolioHeader: View {
                     Image(systemName: hidden ? "eye.slash" : "eye").font(.subheadline.weight(.semibold))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
                 .accessibilityLabel(AppLocalization.string(hidden ? "Show Balances" : "Hide Balances"))
-                NavigationLink {
-                    PortfolioWalletSelectionView(store: store)
-                } label: {
-                    Image(systemName: "slider.horizontal.3").font(.subheadline.weight(.semibold))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
-                .accessibilityLabel(AppLocalization.string("Portfolio Wallets"))
-                .accessibilityHint(AppLocalization.string("Choose which wallets count in the total."))
-            }
-            .padding(.vertical, -SpectraLayout.Space.m)
-            if store.portfolioQuotedTotal?.isUnread == true {
-                SpectraShimmer(height: 34).frame(maxWidth: 200)
-                    .accessibilityLabel(AppLocalization.string("Reading balances…"))
-            } else {
-                BalanceText(text: store.amounts.formattedQuotedTotal(store.portfolioQuotedTotal), isHidden: hidden)
-                    .font(.title.weight(.bold)).foregroundStyle(Color.primary)
-                    .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
-            }
-            if reading {
-                HStack(spacing: SpectraLayout.Space.xs) {
-                    SpectraLoadingGlyph(size: 14)
-                    Text(AppLocalization.string("Reading balances…")).font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                // Which wallets count matters once there are two.
+                if store.wallets.count > 1 {
+                    NavigationLink {
+                        PortfolioWalletSelectionView(store: store)
+                    } label: {
+                        Image(systemName: "slider.horizontal.3").font(.subheadline.weight(.semibold))
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(AppLocalization.string("Portfolio Wallets"))
+                    .accessibilityHint(AppLocalization.string("Choose which wallets count in the total."))
                 }
             }
-            // A total that leaves wallets or unpriced assets out says so,
-            // under the figure rather than in it.
-            let counted = store.wallets.filter(\.includeInPortfolioTotal).count
-            if counted < store.wallets.count {
-                Text(AppLocalization.format("portfolio.counted_format", count: store.wallets.count, counted, store.wallets.count))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if let total = store.portfolioQuotedTotal, !total.isUnread {
-                if total.unpricedCount > 0 {
-                    Text(AppLocalization.format(
-                        "portfolio.unpriced_format", count: Int(total.unpricedCount), Int(total.unpricedCount)))
-                        .font(.caption).foregroundStyle(.secondary)
+            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .padding(.vertical, -SpectraLayout.Space.s)
+        } notes: {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
+                // A total that leaves wallets or unpriced assets out says so.
+                let counted = store.wallets.filter(\.includeInPortfolioTotal).count
+                if counted < store.wallets.count {
+                    Text(AppLocalization.format("portfolio.counted_format", count: store.wallets.count, counted, store.wallets.count))
                 }
-                if total.testNetworkCount > 0 {
-                    Text(AppLocalization.string("Test network assets are not counted."))
-                        .font(.caption).foregroundStyle(.secondary)
+                if let total, !total.isUnread {
+                    if total.unpricedCount > 0 {
+                        Text(AppLocalization.format(
+                            "portfolio.unpriced_format", count: Int(total.unpricedCount), Int(total.unpricedCount)))
+                    }
+                    if total.testNetworkCount > 0 {
+                        Text(AppLocalization.string("Test network assets are not counted."))
+                    }
                 }
             }
+            .font(.footnote).foregroundStyle(.secondary)
         }
-        .padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
-        .spectraElevatedFill()
     }
 }
 
-private struct DashboardWelcomeCard: View {
+/// Home before the first wallet: the way to add one, and nothing else.
+private struct DashboardWelcome: View {
     @Bindable var store: AppState
     var body: some View {
-        VStack(spacing: SpectraLayout.Space.l) {
-            SpectraLogo(size: 72)
-            VStack(spacing: SpectraLayout.Space.xs) {
-                Text(AppLocalization.string("Welcome to Spectra")).font(.title2.weight(.bold))
-                Text(AppLocalization.string("Create a new wallet or bring one you already have. Your keys stay on this device."))
-                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
+        VStack(spacing: SpectraLayout.Space.xl) {
+            SpectraLogo(size: 96)
+            Text(AppLocalization.string("Welcome to Spectra")).font(.title.weight(.bold))
             Button {
                 spectraHaptic(.medium)
                 store.isShowingAddWalletEntry = true
             } label: {
-                Text(AppLocalization.string("Add Wallet")).font(.body.weight(.semibold)).frame(maxWidth: .infinity)
-            }.buttonStyle(.glassProminent).controlSize(.large)
+                Text(AppLocalization.string("Add Wallet")).font(.body.weight(.semibold)).frame(maxWidth: 240)
+            }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
         }
-        .padding(.horizontal, SpectraLayout.cardPadding).padding(.vertical, SpectraLayout.Space.xl)
-        .frame(maxWidth: .infinity)
-        .spectraElevatedFill()
+        .padding(SpectraLayout.Space.xl)
     }
 }
 
 private struct DashboardActionButtons: View {
     @Bindable var store: AppState
     var body: some View {
-        let canSend = store.canBeginSend
-        let canReceive = store.canBeginReceive
-        return GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Button { spectraHaptic(.medium); store.beginSend() } label: {
-                    Label(AppLocalization.string("Send"), systemImage: "arrow.up.right")
-                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.m)
-                }.buttonStyle(.glass)
-                    .disabled(!canSend)
-                Button { spectraHaptic(.medium); store.beginReceive() } label: {
-                    Label(AppLocalization.string("Receive"), systemImage: "arrow.down.left")
-                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, SpectraLayout.Space.m)
-                }.buttonStyle(.glassProminent)
-                    .disabled(!canReceive)
-            }
+        HStack(spacing: SpectraLayout.Space.s) {
+            SpectraQuickAction(title: AppLocalization.string("Send"), systemImage: "arrow.up.right") { store.beginSend() }
+                .disabled(!store.canBeginSend)
+            SpectraQuickAction(title: AppLocalization.string("Receive"), systemImage: "arrow.down.left") { store.beginReceive() }
+                .disabled(!store.canBeginReceive)
         }
         // With no wallet that can send, only a stored send opens the
         // composer, so they are read here too, and again once it closes: one

@@ -14,7 +14,7 @@ struct WalletStakingRewardsView: View {
     @State private var isClaiming = false
 
     var body: some View {
-        List {
+        SpectraList {
             if let rewards {
                 Section {
                     LabeledContent(

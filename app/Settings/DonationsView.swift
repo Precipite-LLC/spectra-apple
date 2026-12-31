@@ -4,29 +4,20 @@ import SwiftUI
 struct DonationsView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                heroCard
+            LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 addressesCard
             }.spectraScreenPadding()
         }.background(SpectraBackdrop().ignoresSafeArea())
             .navigationTitle(AppLocalization.string("donations.navigationTitle")).inlineNavigationTitle()
             .clearNavigationBar()
     }
-    private var heroCard: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            Image(systemName: "heart.fill").font(.largeTitle.weight(.bold)).foregroundStyle(.tint)
-            Text(AppLocalization.string("donations.navigationTitle")).font(.title.weight(.bold)).foregroundStyle(Color.primary)
-            Text(AppLocalization.string("donations.heroSubtitle")).font(.subheadline).foregroundStyle(.secondary)
-        }.padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-            .spectraElevatedFill()
-    }
     /// One card, a row per address. The whole row copies — what the footer
     /// says a tap does — and says so for a moment.
     private var addressesCard: some View {
         SpectraRowGroup(
-            title: AppLocalization.string("Addresses"), data: CoreReferenceTables.donationDestinations.map(DonationRow.init),
+            data: CoreReferenceTables.donationDestinations.map(DonationRow.init),
             footer: {
-                Text(AppLocalization.string(PlatformCopy.copyAddress)).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string(PlatformCopy.copyAddress)).font(.footnote).foregroundStyle(.secondary)
                     .padding(.horizontal, SpectraLayout.rowHorizontal).padding(.bottom, SpectraLayout.Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -41,9 +32,9 @@ struct DonationsView: View {
     private func donationRow(chain: Chain, title: String, address: String) -> some View {
         let badge = AssetHolding.nativeChainBadge(for: chain) ?? (artworkName: nil, color: Color.mint)
         return CopyButton(value: address) {
-            CoinBadge(artworkName: badge.artworkName, fallbackText: title, color: badge.color, size: 36, kind: .chain)
+            CoinBadge(artworkName: badge.artworkName, fallbackText: title, color: badge.color, size: SpectraLayout.Badge.row, kind: .chain)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.primary)
+                Text(title).font(.headline).foregroundStyle(Color.primary)
                 Text(address).font(.footnote.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                     .truncationMode(.middle)
             }

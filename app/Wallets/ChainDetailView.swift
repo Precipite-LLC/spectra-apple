@@ -8,7 +8,7 @@ struct ChainDetailView: View {
     var body: some View {
         if let entry = chain.entry {
             ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: SpectraLayout.Space.m) {
+                LazyVStack(spacing: SpectraLayout.sectionSpacing) {
                     heroCard(entry)
                     identityCard(entry)
                 }
@@ -23,7 +23,7 @@ struct ChainDetailView: View {
     private func heroCard(_ entry: ChainEntry) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             HStack(spacing: SpectraLayout.Space.m) {
-                CoinBadge(artworkName: entry.artworkName, fallbackText: entry.coinSymbol, color: entry.color.color, size: 52, kind: .chain)
+                CoinBadge(artworkName: entry.artworkName, fallbackText: entry.coinSymbol, color: entry.color.color, size: SpectraLayout.Badge.hero, kind: .chain)
                 Text(entry.name).font(.title3.weight(.semibold))
                 Spacer(minLength: 0)
             }
@@ -32,23 +32,23 @@ struct ChainDetailView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: SpectraLayout.Space.xs) {
                     ForEach(entry.tags, id: \.self) { tag in
-                        Text(tag.title).font(.caption.weight(.semibold)).foregroundStyle(entry.color.color)
+                        Text(tag.title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                             .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs)
-                            .background(entry.color.color.opacity(0.14), in: Capsule())
+                            .background(SpectraLayout.insetFill, in: Capsule())
                     }
                 }
             }
         }
         .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)
-        .spectraElevatedFill()
+        .spectraCardFill()
     }
 
     private func identityCard(_ entry: ChainEntry) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             SpectraValueRow(systemImage: "link.circle.fill", label: AppLocalization.string("Family"), value: entry.family)
-            Divider().opacity(SpectraLayout.dividerOpacity)
+            Divider()
             SpectraValueRow(systemImage: "checkmark.shield.fill", label: AppLocalization.string("Consensus"), value: entry.consensus)
-            Divider().opacity(SpectraLayout.dividerOpacity)
+            Divider()
             SpectraValueRow(systemImage: "cylinder.split.1x2.fill", label: AppLocalization.string("State Model"), value: entry.stateModel)
         }
         .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)

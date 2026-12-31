@@ -14,16 +14,16 @@ struct MoneroSyncView: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             Text(AppLocalization.string("Local Monero Wallet")).font(.headline)
             Text(AppLocalization.string("Scanning and signing happen on this device. Keys stay on this device."))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
             if let status = moneroSync.status {
                 progress(status)
                 if !status.spendsKnown {
                     Text(AppLocalization.string("A view key shows what the wallet receives, not what it spends: its balance does not drop when it pays from another device."))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 if moneroSync.isRunning {
                     Button(AppLocalization.string("Cancel")) { moneroSync.cancel() }
-                        .buttonStyle(.glass)
+                        .spectraCardButton()
                 } else {
                     if store.wallet(for: walletId)?.signing.requiresPassword ?? true {
                         SecureField(AppLocalization.string("Wallet Password"), text: $moneroSync.password)
@@ -31,15 +31,15 @@ struct MoneroSyncView: View {
                             .spectraInputFieldStyle()
                     }
                     Button(AppLocalization.string("Sync Local Wallet")) { moneroSync.begin() }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.borderedProminent)
                 }
             } else if moneroSync.error == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }
             if let error = moneroSync.error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
                 if moneroSync.status == nil {
-                    Button(AppLocalization.string("Retry")) { statusAttempt += 1 }.buttonStyle(.glass)
+                    Button(AppLocalization.string("Retry")) { statusAttempt += 1 }.spectraCardButton()
                 }
             }
         }
@@ -81,7 +81,7 @@ struct MoneroSyncView: View {
                 "monero.scan.blocks_format",
                 status.scannedHeight.formatted(.number.locale(AppLocalization.locale)),
                 status.targetHeight.formatted(.number.locale(AppLocalization.locale))))
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -95,7 +95,7 @@ struct WalletBlockScanView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 if let height = wallet.restoreHeight {
                     HStack {
                         Text(AppLocalization.string("Restore Height")).font(.subheadline)

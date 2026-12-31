@@ -19,7 +19,7 @@ struct WalletShieldedFundsView: View {
     private var canSpend: Bool { !wallet.signing.isWatchOnly }
 
     var body: some View {
-        List {
+        SpectraList {
             if let status {
                 scanSection(status)
                 if status.ready {
@@ -61,7 +61,7 @@ struct WalletShieldedFundsView: View {
                 if status.unreadTransactions > 0 {
                     Text(AppLocalization.format("Reading %@ transactions found by the scan.",
                                                 String(status.unreadTransactions)))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(AppLocalization.string("Cancel")) { scan.cancel() }
             } else {
@@ -77,7 +77,7 @@ struct WalletShieldedFundsView: View {
                     .disabled(!status.ready && wallet.signing.requiresPassword && scan.password.isEmpty)
             }
             if let failure = scan.error {
-                Text(failure).font(.caption).foregroundStyle(.red)
+                Text(failure).font(.footnote).foregroundStyle(.red)
             }
         } footer: {
             Text(AppLocalization.string(
@@ -116,7 +116,7 @@ struct WalletShieldedFundsView: View {
         Section {
             QRCodeImage(address: address).frame(maxWidth: 220).frame(maxWidth: .infinity)
             CopyButton(value: address, padded: false) {
-                Text(readableAddress(address, chain: wallet.chainId)).font(.caption.monospaced())
+                Text(readableAddress(address, chain: wallet.chainId)).font(.footnote.monospaced())
             }
         } header: {
             Text(AppLocalization.string("Shielded Address"))
@@ -309,7 +309,7 @@ struct PrivatePaymentSummary: View {
     var body: some View {
         Section {
             LabeledContent(AppLocalization.string("To")) {
-                Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.caption.monospaced())
+                Text(readableAddress(artifact.recipient, chain: artifact.chainId)).font(.footnote.monospaced())
                     .lineLimit(2).truncationMode(.middle)
             }
             LabeledContent(

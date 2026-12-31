@@ -12,7 +12,7 @@ struct ResetWalletWarningView: View {
     @State private var isResetting = false
     @State private var errorMessage: String?
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 Text(
                     AppLocalization.string(
@@ -29,7 +29,7 @@ struct ResetWalletWarningView: View {
                     Toggle(isOn: binding(for: scope)) {
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                             Text(scope.title)
-                            Text(scope.detail).font(.caption).foregroundStyle(.secondary)
+                            Text(scope.detail).font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -44,7 +44,7 @@ struct ResetWalletWarningView: View {
                 Button(AppLocalization.string("Reset Selected Data"), role: .destructive) { isConfirming = true }
                     .disabled(selectedScopes.isEmpty || isResetting)
                 if let errorMessage {
-                    Text(errorMessage).font(.caption).foregroundStyle(.red)
+                    Text(errorMessage).font(.footnote).foregroundStyle(.red)
                 }
             }
         }

@@ -35,7 +35,7 @@ struct WalletMultisigView: View {
     }
 
     var body: some View {
-        List {
+        SpectraList {
             if let account, let sessions {
                 MultisigPolicySections(store: store, account: account)
                 if !account.signerSets.isEmpty {
@@ -71,7 +71,7 @@ struct WalletMultisigView: View {
                 Section {
                     TextField(AppLocalization.string("Transaction from a signer"), text: $pasted, axis: .vertical)
                         .lineLimit(3...6)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().font(.caption.monospaced())
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().font(.footnote.monospaced())
                     Button(AppLocalization.string("Read Transaction")) { Task { await read() } }
                         .disabled(isWorking || pasted.isEmpty)
                 } header: {
@@ -123,12 +123,12 @@ struct WalletMultisigView: View {
 
     private func row(_ session: MultisigSession) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-            Text(verbatim: session.transactionId).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+            Text(verbatim: session.transactionId).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
             if session.change != nil { Text(AppLocalization.string("Change Signers")).font(.callout) }
             Text(session.submittedTxid != nil
                  ? AppLocalization.string("Submitted")
                  : AppLocalization.format("%lld of %lld signed", Int64(session.signedWeight), Int64(session.threshold)))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -207,7 +207,7 @@ private struct MultisigPolicySections: View {
                     MultisigSignerRow(store: store, signer: signer)
                 }
                 if !permission.covers.isEmpty {
-                    Text(verbatim: permission.covers.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: permission.covers.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
                 Text(AppLocalization.format("%@: %lld to sign", permission.name, Int64(permission.threshold)))
@@ -233,14 +233,14 @@ private struct MultisigSignerRow: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
             HStack {
                 if signer.signed { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-                Text(verbatim: signer.signer).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: signer.signer).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
                 if signer.weight != 1 {
                     Spacer()
-                    Text(AppLocalization.format("Weight %lld", Int64(signer.weight))).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.format("Weight %lld", Int64(signer.weight))).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if let name = signer.walletId.flatMap({ id in store.wallets.first { $0.id == id }?.name }) {
-                Text(AppLocalization.format("On this device: %@", name)).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.format("On this device: %@", name)).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
@@ -261,7 +261,7 @@ private struct MultisigProblemRow: View {
             }
             if let createdAt = session.createdAt {
                 Text(Date(timeIntervalSince1970: TimeInterval(createdAt)).appFormatted(time: .shortened))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             // Borderless, so that the row itself is not the button.
             Button(AppLocalization.string("Discard"), role: .destructive) { isConfirmingDiscard = true }
@@ -326,19 +326,19 @@ private struct MultisigPaysSection: View {
                         Text(AppLocalization.format(
                             "Allowed until %@",
                             Date(timeIntervalSince1970: TimeInterval(expiresAt)).appFormatted(time: .shortened)))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text(readableAddress(output.address, chain: session.chain)).font(.caption2.monospaced())
+                    Text(readableAddress(output.address, chain: session.chain)).font(.caption.monospaced())
                         .lineLimit(1).truncationMode(.middle)
                     if let asset = output.asset {
-                        Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        Text(verbatim: asset).font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
                     if let memo = output.memo {
-                        Text(verbatim: memo).font(.caption.monospaced())
+                        Text(verbatim: memo).font(.footnote.monospaced())
                     }
                     // A token call's data is what the row already says.
                     if output.asset == nil, let data = output.data {
-                        Text(verbatim: data).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                        Text(verbatim: data).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(2)
                     }
                     ForEach(Array(output.warnings.enumerated()), id: \.offset) { _, warning in
                         Label(warning.localizedText, systemImage: "exclamationmark.triangle").font(.callout)
@@ -385,7 +385,7 @@ struct SafeExecutionView: View {
         ) { _ in
             Section {
                 LabeledContent(AppLocalization.string("Safe")) {
-                    Text(readableAddress(safe, chain: session.chain)).font(.caption.monospaced())
+                    Text(readableAddress(safe, chain: session.chain)).font(.footnote.monospaced())
                 }
             } footer: {
                 Text(AppLocalization.format(
@@ -468,7 +468,7 @@ private struct MultisigSessionView: View {
     }
 
     var body: some View {
-        Form {
+        SpectraForm {
             if session.problem != nil {
                 Section {
                     MultisigProblemRow(session: session, isWorking: isWorking) { await discard() }
@@ -500,7 +500,7 @@ private struct MultisigSessionView: View {
 
     @ViewBuilder private var reviewed: some View {
         Section(AppLocalization.string("Transaction")) {
-            Text(verbatim: session.transactionId).font(.caption.monospaced()).textSelection(.enabled)
+            Text(verbatim: session.transactionId).font(.footnote.monospaced()).textSelection(.enabled)
             if let sequence = session.sequence {
                 LabeledContent(AppLocalization.string("Sequence"), value: sequence)
             }
@@ -520,10 +520,10 @@ private struct MultisigSessionView: View {
                         LabeledContent(session.amount(input.amount, input.symbol, raw: input.value)) {
                             Text(AppLocalization.format("%lld of %lld signed", Int64(input.signatures), Int64(session.threshold)))
                         }
-                        Text(readableAddress(input.address, chain: session.chain)).font(.caption2.monospaced())
+                        Text(readableAddress(input.address, chain: session.chain)).font(.caption.monospaced())
                             .lineLimit(1).truncationMode(.middle)
                         if let asset = input.asset {
-                            Text(verbatim: asset).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                            Text(verbatim: asset).font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -566,7 +566,7 @@ private struct MultisigSessionView: View {
         }
         Section {
             if let txid = session.submittedTxid {
-                LabeledContent(AppLocalization.string("Submitted"), value: txid).font(.caption.monospaced())
+                LabeledContent(AppLocalization.string("Submitted"), value: txid).font(.footnote.monospaced())
             } else {
                 if session.takesSignatures {
                     if signers.count > 1 {

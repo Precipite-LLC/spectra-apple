@@ -12,7 +12,7 @@ struct SeedPhraseEntryView: View {
     @State private var focusedSlot: Int?
     @State private var isConfirmingClear = false
     @State private var fields = SecretWordFieldGroup()
-    @ScaledMetric(relativeTo: .callout) private var suggestionBarHeight: CGFloat = 34
+    @ScaledMetric(relativeTo: .callout) private var topRowHeight: CGFloat = 34
 
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: SpectraLayout.Space.xs), count: 3)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -28,8 +28,7 @@ struct SeedPhraseEntryView: View {
         let invalidWords = Set(verdict.invalidWords).subtracting(typing.isEmpty ? [] : [typing])
         let status = Self.status(of: verdict, settledInvalid: invalidWords)
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            header(verdict)
-            suggestionBar(typing: typing)
+            topRow(verdict, typing: typing)
             LazyVGrid(columns: columns, spacing: SpectraLayout.Space.xs) {
                 ForEach(entry.slots.indices, id: \.self) { index in
                     let isInvalid = invalidWords.contains(entry.slot(at: index))
@@ -47,7 +46,9 @@ struct SeedPhraseEntryView: View {
                 }
             }
             HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
-                Label(status.text, systemImage: status.symbol).font(.footnote).foregroundStyle(status.color)
+                if let status {
+                    Label(status.text, systemImage: status.symbol).font(.footnote).foregroundStyle(status.color)
+                }
                 Spacer(minLength: SpectraLayout.Space.s)
                 if entry.wordCountOverride == nil, entry.nextSlotCount != nil {
                     Button(AppLocalization.string("More words"), systemImage: "plus") { entry.addSlots() }
@@ -66,12 +67,28 @@ struct SeedPhraseEntryView: View {
         }
     }
 
+    /// Over the grid: how far the entry is, with Paste and Clear, and in
+    /// their place, while a word is being typed, where it may be going. One
+    /// row of one height, so the grid never moves under the cursor.
+    @ViewBuilder
+    private func topRow(_ verdict: SeedPhraseVerdict, typing: String) -> some View {
+        let suggestions = typing.isEmpty ? [] : entry.suggestions(for: typing)
+        Group {
+            if let focusedSlot, !suggestions.isEmpty, suggestions != [typing] {
+                suggestionBar(suggestions, slot: focusedSlot)
+            } else {
+                header(verdict)
+            }
+        }
+        .frame(height: topRowHeight)
+    }
+
     private func header(_ verdict: SeedPhraseVerdict) -> some View {
         let filled = verdict.words.count
         let isComplete = verdict.isValid
         return HStack(spacing: SpectraLayout.Space.s) {
             Text("\(filled) / \(verdict.wordCount)")
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(.footnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isComplete ? Color.green : Color.secondary)
                 .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs)
                 .background(Capsule(style: .continuous).fill(isComplete ? Color.green.opacity(0.14) : SpectraLayout.insetFill))
@@ -99,34 +116,24 @@ struct SeedPhraseEntryView: View {
 
     /// Where the word being typed may be going, from core's wordlist. A tap
     /// finishes the word and moves to the next slot.
-    ///
-    /// Its height is held for as long as a slot is being typed in, whatever
-    /// the suggestions: a bar that came and went with each keystroke moved
-    /// the whole grid under the cursor.
-    @ViewBuilder
-    private func suggestionBar(typing: String) -> some View {
-        if let slot = focusedSlot {
-            let suggestions = typing.isEmpty ? [] : entry.suggestions(for: typing)
-            let shown = suggestions == [typing] ? [] : suggestions
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: SpectraLayout.Space.xs) {
-                    ForEach(shown, id: \.self) { word in
-                        Button {
-                            entry.update(at: slot, with: word)
-                            advance(from: slot)
-                        } label: {
-                            Text(verbatim: word).font(.callout.monospaced().weight(.medium))
-                                .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.xs)
-                                .spectraInsetFill(cornerRadius: SpectraLayout.Radius.inner)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(AppLocalization.format("Word %lld", slot + 1))
+    private func suggestionBar(_ suggestions: [String], slot: Int) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: SpectraLayout.Space.xs) {
+                ForEach(suggestions, id: \.self) { word in
+                    Button {
+                        entry.update(at: slot, with: word)
+                        advance(from: slot)
+                    } label: {
+                        Text(verbatim: word).font(.callout.monospaced().weight(.medium))
+                            .padding(.horizontal, SpectraLayout.Space.m).padding(.vertical, SpectraLayout.Space.xs)
+                            .spectraInsetFill(cornerRadius: SpectraLayout.Radius.inner)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(AppLocalization.format("Word %lld", slot + 1))
                 }
             }
-            .scrollClipDisabled()
-            .frame(height: suggestionBarHeight)
         }
+        .scrollClipDisabled()
     }
 
     private func advance(from index: Int) {
@@ -164,14 +171,13 @@ struct SeedPhraseEntryView: View {
     }
 
     /// The line under the grid: what core read the entry as, or what is
-    /// wrong with it. Never colour alone: each state has its symbol.
+    /// wrong with it; nothing before the first word. Never colour alone:
+    /// each state has its symbol.
     private static func status(
         of verdict: SeedPhraseVerdict, settledInvalid: Set<String>
-    ) -> (text: String, color: Color, symbol: String) {
+    ) -> (text: String, color: Color, symbol: String)? {
+        guard !verdict.words.isEmpty else { return nil }
         let languageName = verdict.language.map { AppLocalization.string($0.name) }
-        if verdict.words.isEmpty {
-            return (AppLocalization.string("import_flow.seed_phrase_detect_hint"), .secondary, "text.cursor")
-        }
         if !settledInvalid.isEmpty {
             let words = verdict.invalidWords.filter(settledInvalid.contains).joined(separator: ", ")
             guard let languageName else {
@@ -197,13 +203,13 @@ struct SeedPhraseWordCell<Content: View>: View {
     var isHighlighted = false
     var isInvalid = false
     @ViewBuilder let content: Content
-    @ScaledMetric(relativeTo: .caption2) private var indexWidth: CGFloat = 16
+    @ScaledMetric(relativeTo: .caption) private var indexWidth: CGFloat = 18
 
     var body: some View {
         let accentColor: Color = isInvalid ? Color.red.opacity(0.85) : Color.accentColor.opacity(0.7)
         HStack(spacing: SpectraLayout.Space.xs) {
-            Text("\(index + 1)").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
-                .frame(width: indexWidth, alignment: .trailing).monospacedDigit()
+            Text("\(index + 1)").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                .monospacedDigit().lineLimit(1).fixedSize().frame(width: indexWidth, alignment: .trailing)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, minHeight: 36)

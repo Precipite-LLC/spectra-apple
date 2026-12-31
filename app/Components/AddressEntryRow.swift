@@ -15,11 +15,11 @@ import SwiftUI
 /// be used here — no camera, nothing to pick on `chain` — is dimmed rather
 /// than gone, so the row keeps its shape. Paste is the system
 /// control, which reads the clipboard without iOS asking leave to paste and
-/// draws itself filled in the accent whatever style it is given; Scan and
-/// Contacts are glass beside it, as a secondary action sits beside a primary
-/// one. On a card the field is boxed and the buttons sit under the box; in a
-/// `Form` row the row is the box. The buttons are styled, so a list row does
-/// not fire them all at once.
+/// draws itself filled whatever style it is given: in the accent while the
+/// field waits for an address, and in grey once it holds one, when the page's
+/// own button is what comes next. The card or `Form` row around it is the
+/// field's box. The buttons are styled, so a list row does not fire them all
+/// at once.
 struct AddressEntryRow: View {
     let title: String
     @Binding var text: String
@@ -36,22 +36,13 @@ struct AddressEntryRow: View {
     /// that throws `CancellationError` read a code for a form since changed,
     /// and the field stays as it is.
     var readScan: (@MainActor (String) async throws -> String)? = nil
-    /// Draws the field's own box, for a card; a `Form` row needs none.
-    var isOnCard = false
     @State private var isFocused = false
     @State private var isScanning = false
     @State private var scanProblem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            if isOnCard {
-                field
-                    .padding(SpectraLayout.Space.m)
-                    .frame(minHeight: 44)
-                    .spectraInputFieldStyle()
-            } else {
-                field
-            }
+            field.frame(minHeight: 44)
             // One line while the buttons fit beside each other, a column at
             // the largest text sizes.
             ViewThatFits(in: .horizontal) {
@@ -59,7 +50,8 @@ struct AddressEntryRow: View {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.s) { buttons }
             }
             .labelStyle(.titleAndIcon)
-            .buttonStyle(.glass)
+            .spectraCardButton()
+            // Paste draws itself, and takes its shape from here.
             .buttonBorderShape(.capsule)
         }
         .pageSheet(isPresented: $isScanning) {
@@ -112,6 +104,7 @@ struct AddressEntryRow: View {
             text = value.trimmingCharacters(in: .whitespacesAndNewlines)
             isFocused = false
         }
+        .tint(text.isEmpty ? Color.accentColor : Color(.systemGray))
         Button {
             if QRCodeScannerView.isAvailable {
                 isFocused = false

@@ -48,9 +48,9 @@ extension WalletAction {
 
     var systemImage: String {
         switch self {
-        case .send: "arrow.up"
+        case .send: "arrow.up.right"
         case .multisig: "signature"
-        case .receive: "arrow.down"
+        case .receive: "arrow.down.left"
         case .history: "clock.arrow.circlepath"
         case .openInExplorer: "safari"
         case .addKeys: "key"
@@ -59,18 +59,18 @@ extension WalletAction {
         case .scanBlocks: "square.stack.3d.down.right"
         case .importKeyImages: "arrow.left.arrow.right"
         case .signOffline: "wifi.slash"
-        case .proofs: "checkmark.seal.text.page"
+        case .proofs: SystemSymbol.paymentProof
         case .coins: "list.bullet.rectangle"
         case .heldTokens: "circle.hexagongrid"
         case .tokenApprovals: "checkmark.shield"
         case .nfts: "square.on.square"
         case .brc20Transfers: "text.badge.checkmark"
         case .dapps: "globe"
-        case .deploySafe: "person.3"
+        case .deploySafe: "person.2"
         case .shieldedFunds: "eye.slash"
         case .mwebFunds: "eye.slash.circle"
         case .networkAccount: "gauge.with.dots.needle.33percent"
-        case .accessKeys: "key.2.on.ring"
+        case .accessKeys: SystemSymbol.accessKeys
         case .tokenStorage: "archivebox"
         case .coinObjects: "circle.grid.3x3"
         case .getTestCoins: "drop"
@@ -102,29 +102,19 @@ struct WalletEverydayActionBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        GlassEffectContainer(spacing: SpectraLayout.Space.s) {
-            (dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: SpectraLayout.Space.s))
-                : AnyLayout(HStackLayout(spacing: SpectraLayout.Space.s))) {
-                ForEach(offers, id: \.action) { offer in
-                    Button {
-                        spectraHaptic(.medium)
-                        perform(offer.action)
-                    } label: {
-                        Label(offer.action.title, systemImage: offer.action.systemImage)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.glass)
+        (dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: SpectraLayout.Space.s))
+            : AnyLayout(HStackLayout(spacing: SpectraLayout.Space.s))) {
+            ForEach(offers, id: \.action) { offer in
+                SpectraQuickAction(title: offer.action.title, systemImage: offer.action.systemImage) { perform(offer.action) }
                     .accessibilityHint(AppLocalization.string(offer.note))
-                }
             }
         }
     }
 }
 
-/// What the wallet's network adds, one row each with what it does.
+/// What the wallet's network adds, one row each, named; what it does is the
+/// first thing its page says, and VoiceOver's hint.
 struct WalletNetworkActionsCard: View {
     let offers: [WalletActionOffer]
     let perform: (WalletAction) -> Void
@@ -132,28 +122,23 @@ struct WalletNetworkActionsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(offers.enumerated()), id: \.element.action) { index, offer in
-                if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if index > 0 { Divider().padding(.leading, SpectraLayout.iconDividerInset) }
                 Button {
                     spectraHaptic(.light)
                     perform(offer.action)
                 } label: {
                     HStack(spacing: SpectraLayout.Space.m) {
-                        Image(systemName: offer.action.systemImage).font(.headline).foregroundStyle(.tint)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                            Text(offer.action.title).font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.primary)
-                            Text(AppLocalization.string(offer.note)).font(.caption).foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
-                        }
+                        SpectraRowIcon(systemName: offer.action.systemImage)
+                        Text(offer.action.title).foregroundStyle(Color.primary)
                         Spacer(minLength: SpectraLayout.Space.s)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                             .foregroundStyle(.tertiary)
-                    }.padding(.vertical, SpectraLayout.Space.s).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                    }.spectraRowPadding()
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(AppLocalization.string(offer.note))
             }
         }
-        .padding(.horizontal, SpectraLayout.Space.l).padding(.vertical, SpectraLayout.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .spectraCardFill()
     }
@@ -187,7 +172,7 @@ struct WalletNetworkNotesCard: View {
                     }
                 }
                 ForEach(summary.limits, id: \.self) { limit in
-                    Label(limit.explanation, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                    Label(limit.explanation, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)

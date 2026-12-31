@@ -22,15 +22,13 @@ struct StakingTransactionView: View {
     private var needsReadPassword: Bool { staking.rules.positionsRequireAuthorization && needsPassword }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
             reviewCard
-            statusCard
+            if progress.status != .awaitingSignature { statusCard }
             if canBroadcast { destinations }
             if artifact.review.staking != nil, progress.next == .sign {
-                Text(AppLocalization.string("staking.review_before_signing")).font(.caption)
-                    .foregroundStyle(.secondary)
                 Button(AppLocalization.string("Sign Transaction")) { confirmsSigning = true }
-                    .buttonStyle(.glassProminent)
+                    .spectraPrimaryButton()
                     .disabled(
                         staking.isBusy || artifact.review.networkFee == nil
                             || (needsPassword && staking.password.isEmpty)
@@ -38,43 +36,49 @@ struct StakingTransactionView: View {
                     .accessibilityIdentifier("staking.sign")
             } else if canBroadcast {
                 Button(AppLocalization.string(progress.next.title)) { confirmsBroadcast = true }
-                    .buttonStyle(.glassProminent).disabled(staking.isBusy || staking.session.selectedEndpoints.isEmpty)
+                    .spectraPrimaryButton().disabled(staking.isBusy || staking.session.selectedEndpoints.isEmpty)
                     .accessibilityIdentifier("staking.broadcast")
             }
             if progress.canRecheck {
                 Button(AppLocalization.string("staking.check_status")) { staking.begin(.recheck) }
-                    .buttonStyle(.glass).disabled(staking.isBusy || (needsReadPassword && staking.password.isEmpty))
+                    .spectraCardButton().disabled(staking.isBusy || (needsReadPassword && staking.password.isEmpty))
             }
             if progress.canRepair {
-                Text(AppLocalization.string("staking.repair_explanation")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("staking.repair_explanation")).font(.footnote).foregroundStyle(.secondary)
                 Button(AppLocalization.string("staking.repair")) { staking.begin(.repair) }
-                    .buttonStyle(.glass).disabled(staking.isBusy || (needsReadPassword && staking.password.isEmpty))
+                    .spectraCardButton().disabled(staking.isBusy || (needsReadPassword && staking.password.isEmpty))
                     .accessibilityIdentifier("staking.repair")
             }
             if let link = progress.transaction?.explorerLink {
-                Link(AppLocalization.string("View in block explorer"), destination: link.url).buttonStyle(
-                    .glass)
+                Link(AppLocalization.string("View in block explorer"), destination: link.url)
+                    .spectraCardButton()
             }
             if staking.isBusy { ProgressView() }
             if let error = staking.stepError {
                 StakingErrorText(message: error)
             }
             Button(AppLocalization.string("staking.close_review")) { staking.startStake() }
-                .buttonStyle(.glass).disabled(staking.isBusy)
+                .spectraCardButton().disabled(staking.isBusy)
             DiscardSendButton(progress: progress, isBusy: staking.isBusy) { staking.begin(.discard) }
         }
     }
 
     private var reviewCard: some View {
+        VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+            SpectraSectionHeader(title: AppLocalization.string("staking.review"))
+            reviewRows
+        }
+    }
+
+    private var reviewRows: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            Text(AppLocalization.string("staking.review")).font(.headline)
             if let intent = artifact.staking {
                 SpectraValueRow(label: AppLocalization.string("staking.action"), value: intent.action.localizedTitle)
                 SpectraValueRow(
                     label: AppLocalization.string("Amount"),
                     value: AmountPresentation.exactAmount(artifact.amount, symbol: artifact.symbol))
                 if intent.amount == nil {
-                    Text(AppLocalization.string("staking.full_position_action")).font(.caption)
+                    Text(AppLocalization.string("staking.full_position_action")).font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 if let validator = intent.validatorId {
@@ -82,7 +86,7 @@ struct StakingTransactionView: View {
                     if let name = staking.validatorName(validator) {
                         SpectraValueRow(
                             label: AppLocalization.string(vote ? "staking.vote_delegate" : "staking.validator"), value: name)
-                        Text(verbatim: validator).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Text(verbatim: validator).font(.footnote.monospaced()).foregroundStyle(.secondary)
                     } else {
                         SpectraValueRow(
                             label: AppLocalization.string(
@@ -103,7 +107,7 @@ struct StakingTransactionView: View {
                 label: AppLocalization.string("Wallet"),
                 value: store.wallet(for: artifact.walletId)?.name ?? artifact.walletId)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
-                Text(AppLocalization.string("From")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("From")).font(.footnote).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
                     Text(readableAddress(artifact.sender, chain: artifact.chainId)).font(.subheadline.monospaced())
                         .fixedSize(horizontal: false, vertical: true)
@@ -117,7 +121,7 @@ struct StakingTransactionView: View {
             }
             if let review = artifact.review.staking {
                 if review.fundingAlreadyCompleted {
-                    Text(AppLocalization.string("staking.funding_completed")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("staking.funding_completed")).font(.footnote).foregroundStyle(.secondary)
                 }
                 // With its display-currency value and its bound, as a send's
                 // fee is shown.
@@ -132,7 +136,7 @@ struct StakingTransactionView: View {
                     }
                 }
                 if review.feeIsDeductedFromAmount {
-                    Text(AppLocalization.string("staking.fee_deducted")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("staking.fee_deducted")).font(.footnote).foregroundStyle(.secondary)
                 }
                 if let deposit = review.refundableDeposit {
                     SpectraValueRow(
@@ -141,18 +145,16 @@ struct StakingTransactionView: View {
                             AmountPresentation.exactAmount(deposit, symbol: artifact.chainId.coinSymbol))
                 }
                 if review.rewardPayoutIsDelayed {
-                    Text(AppLocalization.string("staking.delayed_reward_payout")).font(.caption)
+                    Text(AppLocalization.string("staking.delayed_reward_payout")).font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 if let terms = review.bitcoinStake { bitcoinStakeRows(terms) }
             } else {
-                Text(AppLocalization.string("staking.review_unavailable")).font(.caption).foregroundStyle(
+                Text(AppLocalization.string("staking.review_unavailable")).font(.footnote).foregroundStyle(
                     .red)
             }
             ReviewWarnings(artifact: artifact)
-            Text(AppLocalization.string("staking.saved_review")).font(.caption).foregroundStyle(
-                .secondary)
-        }.textSelection(.enabled).padding(SpectraLayout.cardPadding).spectraElevatedFill()
+        }.textSelection(.enabled).padding(SpectraLayout.cardPadding).spectraCardFill()
     }
 
     /// A Bitcoin stake's terms: how long it locks, what unbonding costs, the
@@ -195,13 +197,13 @@ struct StakingTransactionView: View {
             style: .identifier)
         // Core's "0" says Babylon Genesis already holds the stake.
         if terms.registrationFee == "0" {
-            Text(AppLocalization.string("staking.already_registered")).font(.caption)
+            Text(AppLocalization.string("staking.already_registered")).font(.footnote)
                 .foregroundStyle(.secondary)
         } else {
             SpectraValueRow(
                 label: AppLocalization.string("staking.registration_fee"),
                 value: AmountPresentation.exactAmount(terms.registrationFee, symbol: registration.coinSymbol))
-            Text(AppLocalization.string("staking.registration_explanation")).font(.caption)
+            Text(AppLocalization.string("staking.registration_explanation")).font(.footnote)
                 .foregroundStyle(.secondary)
         }
     }
@@ -217,14 +219,14 @@ struct StakingTransactionView: View {
                     .foregroundStyle(.secondary)
             }
             if !artifact.attempts.isEmpty {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 SubmissionResults(progress: progress)
             }
             // The results name the hash until the chain settles it; a staking
             // page has no receipt to name it after.
             if progress.status.isSettled,
                let hash = progress.transaction?.transactionHash ?? artifact.transactionHash {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 TransactionHashRow(hash: hash)
             }
         }

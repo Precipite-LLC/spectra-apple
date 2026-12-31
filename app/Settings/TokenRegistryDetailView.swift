@@ -26,7 +26,7 @@ struct TokenRegistryDetailView: View {
                         }
                         spectraDetailCard(title: AppLocalization.string("Price Sources")) {
                             providerRow("CoinGecko", id: token.coingeckoId)
-                            Divider().opacity(SpectraLayout.dividerOpacity)
+                            Divider()
                             providerRow("CoinPaprika", id: token.coinpaprikaId)
                         }
                         networksCard(token)
@@ -37,7 +37,7 @@ struct TokenRegistryDetailView: View {
                                 Label(AppLocalization.string("Remove Token"), systemImage: "trash")
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.glass).tint(.red).controlSize(.large)
+                            .spectraCardButton(tint: .red).controlSize(.large)
                         }
                     }
                     .spectraScreenPadding()
@@ -75,13 +75,13 @@ struct TokenRegistryDetailView: View {
     private func heroCard(_ token: KnownToken) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             HStack(spacing: SpectraLayout.Space.m) {
-                CoinBadge(artworkName: token.artworkName, fallbackText: token.fallbackMark, color: token.badgeTint, size: 52)
+                CoinBadge(artworkName: token.artworkName, fallbackText: token.fallbackMark, color: token.badgeTint, size: SpectraLayout.Badge.hero)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(token.name).font(.title3.weight(.semibold))
                     Text(token.symbol).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                SourceLabel(isBuiltIn: token.isBuiltIn)
+                if !token.isBuiltIn { SourceLabel(isBuiltIn: false) }
             }
             if !token.description.isEmpty {
                 Text(token.description).font(.subheadline).foregroundStyle(.secondary)
@@ -92,39 +92,34 @@ struct TokenRegistryDetailView: View {
                     HStack(spacing: SpectraLayout.Space.xs) {
                         ForEach(token.tags, id: \.self) { tag in
                             Text(tag.title)
-                                .font(.caption.weight(.semibold)).foregroundStyle(token.badgeTint)
+                                .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                                 .padding(.horizontal, SpectraLayout.Space.s).padding(.vertical, SpectraLayout.Space.xs)
-                                .background(token.badgeTint.opacity(0.14), in: Capsule())
+                                .background(SpectraLayout.insetFill, in: Capsule())
                         }
                     }
                 }
             }
         }
         .padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
-        .spectraElevatedFill()
+        .spectraCardFill()
     }
 
     /// How the coin's supply is bounded, where the catalog states a model.
     private func circulationCard(_ token: KnownToken) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
-            HStack(spacing: SpectraLayout.Space.s) {
-                Image(systemName: "chart.bar.fill")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.tint).frame(width: 22)
-                Text(AppLocalization.string("Circulation Model"))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-            }
-            Text(token.supply).font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true).padding(.leading, SpectraLayout.Space.xl)
+            SpectraSectionHeader(title: AppLocalization.string("Circulation Model"))
+            Text(token.supply).font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
+                .spectraCardFill()
         }
-        .padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
-        .spectraCardFill()
     }
 
     private func networksCard(_ token: KnownToken) -> some View {
         spectraDetailCard(title: AppLocalization.string("Networks")) {
             ForEach(Array(token.deployments.enumerated()), id: \.element.deploymentId) { index, entry in
                 TokenRegistryNetworkRow(entry: entry)
-                if index < token.deployments.count - 1 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if index < token.deployments.count - 1 { Divider() }
             }
         }
     }

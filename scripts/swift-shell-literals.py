@@ -19,31 +19,10 @@ Tests and generated bindings are out of scope; comments are not code.
 import re
 import tomllib
 
-from source_scan import CORE, app_swift, report, run
+from source_scan import CORE, app_swift, code_lines, report, run
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 FIXED = re.compile(r'%\.\d+f(?!%%)')
-
-
-def code_lines(text):
-    """(line number, code) for each line, comments blanked."""
-    text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
-    for number, line in enumerate(text.split('\n'), 1):
-        # Drop a trailing line comment, but not `//` inside a string literal.
-        out, in_string, i = [], False, 0
-        while i < len(line):
-            c = line[i]
-            if c == '\\' and in_string:
-                out.append(line[i:i + 2])
-                i += 2
-                continue
-            if c == '"':
-                in_string = not in_string
-            if not in_string and line.startswith('//', i):
-                break
-            out.append(c)
-            i += 1
-        yield number, ''.join(out)
 
 
 def scan():

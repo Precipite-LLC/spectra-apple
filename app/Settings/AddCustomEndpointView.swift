@@ -23,7 +23,7 @@ struct AddCustomEndpointView: View {
     private var types: [String] { options.map(\.id) }
     private var capabilityOptions: [EndpointCapability] { options.first { $0.id == api }?.capabilities ?? [] }
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 Picker(AppLocalization.string("Network"), selection: $chain) {
                     ForEach(networks, id: \.self) { network in
@@ -47,7 +47,7 @@ struct AddCustomEndpointView: View {
                         VStack(alignment: .leading) {
                             Text(AppLocalization.string("endpointCapability.\(id)"))
                             Text(AppLocalization.string("endpointCapabilityDescription.\(id)"))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                 }

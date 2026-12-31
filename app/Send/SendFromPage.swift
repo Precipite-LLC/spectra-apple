@@ -4,25 +4,22 @@ import SwiftUI
 @MainActor
 struct SendFromPage: View {
     @Bindable var store: AppState
-    private static let assetBadgeSize: CGFloat = 40
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: SendComposerPresentation { SendComposerPresentation(store: store) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-            FlowPageHeading(title: AppLocalization.string("Choose an asset to send"))
-            // Both cards headed alike: a title over its rows.
-            SpectraRowSection(title: AppLocalization.string("Sending wallet")) {
-                walletRow.spectraRowPadding()
+        VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
+            VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
+                SpectraSectionHeader(title: AppLocalization.string("Sending wallet"))
+                walletRow.spectraRowPadding().spectraCardFill()
             }
 
             if !presentation.availableSendCoins.isEmpty {
                 // One card, a row per asset, the choice marked with a
                 // trailing checkmark — as every selectable list is.
                 SpectraRowGroup(
-                    title: AppLocalization.string("Available assets"), data: presentation.availableSendCoins,
-                    dividerInset: SpectraLayout.rowHorizontal + Self.assetBadgeSize + SpectraLayout.Space.m
+                    title: AppLocalization.string("Available assets"), data: presentation.availableSendCoins
                 ) { coin in
                     assetRow(coin: coin, isSelected: coin.id == store.sendFlow.holdingKey)
                 }
@@ -38,13 +35,13 @@ struct SendFromPage: View {
                     artworkName: badge.artworkName,
                     fallbackText: selectedWallet.familyName,
                     color: badge.color,
-                    size: 36, kind: .chain
+                    size: SpectraLayout.Badge.row, kind: .chain
                 )
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(selectedWallet.name).font(.headline).lineLimit(1)
                     // The network, not the family: a Sepolia wallet read
                     // "Ethereum" and looked like a mainnet one.
-                    Text(selectedWallet.chainName).font(.caption).foregroundStyle(.secondary)
+                    Text(selectedWallet.chainName).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
@@ -66,6 +63,8 @@ struct SendFromPage: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.tint)
                 }
+                // Before macOS 26 a menu takes all the width it is offered.
+                .fixedSize()
                 .onChange(of: store.sendFlow.walletId) { _, _ in store.syncSendAssetSelection() }
             }
         }
@@ -79,13 +78,13 @@ struct SendFromPage: View {
             spectraHaptic(.light)
         } label: {
             HStack(spacing: SpectraLayout.Space.m) {
-                CoinBadge(artworkName: coin.artworkName, fallbackText: coin.symbol, color: coin.color, size: Self.assetBadgeSize)
+                CoinBadge(artworkName: coin.artworkName, fallbackText: coin.symbol, color: coin.color, size: SpectraLayout.Badge.row)
                 (dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: SpectraLayout.Space.s))
                     : AnyLayout(HStackLayout(spacing: SpectraLayout.Space.m))) {
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                         Text(coin.symbol).font(.headline)
-                        Text(coin.name).font(.caption).foregroundStyle(.secondary)
+                        Text(coin.name).font(.footnote).foregroundStyle(.secondary)
                     }
                     if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: SpectraLayout.Space.s) }
                     BalanceText(

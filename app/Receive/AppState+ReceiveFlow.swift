@@ -3,15 +3,23 @@ import SpectraCore
 import SwiftUI
 extension AppState {
     /// Open on `walletId`'s address, or on the only wallet's when one can
-    /// receive; otherwise on the list of wallets, none selected.
-    func beginReceive(walletId: String? = nil) {
+    /// receive; otherwise on the list of wallets, none selected. `page` is
+    /// the page that pushes it, and that Back returns to.
+    func beginReceive(walletId: String? = nil, over page: String? = nil) {
         let wallets = receiveEnabledWallets
         guard !wallets.isEmpty else { return }
         let chosen = wallets.first { $0.id == walletId } ?? (wallets.count == 1 ? wallets[0] : nil)
         receiveFlow.walletId = chosen?.id ?? ""
         receiveFlow.opensOnAddress = chosen != nil
         syncReceiveAssetSelection()
+        receiveFlow.presentingPage = page
         receiveFlow.isPresented = true
+    }
+    /// Whether Receive is pushed over `page`.
+    func receiveFlowBinding(over page: String? = nil) -> Binding<Bool> {
+        Binding(
+            get: { self.receiveFlow.isPresented && self.receiveFlow.presentingPage == page },
+            set: { self.receiveFlow.isPresented = $0 })
     }
     func syncReceiveAssetSelection() {
         receiveFlow.holdingKey = selectedReceiveCoin(for: receiveFlow.walletId)?.id ?? ""

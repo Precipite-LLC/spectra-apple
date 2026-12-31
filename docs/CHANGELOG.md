@@ -1,5 +1,332 @@
 # Changelog
 
+## Beta 307: Draw pages as solid cards; warn of scams and lookalikes; ask for the terms of use; run from iOS 17 and macOS 14
+
+- **A Mac shows a send's Live Activity in its menu bar, from the system that
+  starts them** (`PlatformNotifications+SendLiveActivity.swift`; before: an iPhone
+  alone)
+  - The Live Activity extension is built for the Mac too, in the App Sandbox, and
+    embedded in its app.
+  - A click on it opens the lock-screen card, whose text and glyph are larger
+    there than on an iPhone (`SendTransactionCardSize`): a Mac draws the card at
+    about four fifths of its size.
+  - An earlier Mac shows no activity.
+- **The lock-screen card and the expanded Dynamic Island show a whole send**
+  (`SendLiveActivityWidget.swift`; before: the system cut the last lines of both
+  and the first of the card)
+  - The wallet and its network share a line, and so do the destination and the
+    hash.
+  - A long amount stays whole and a long wallet name is shortened for it.
+  - Text stops growing with the reader's setting where the system would cut it.
+  - A send that waits shows an arrow (before: an empty ring where the system does
+    not animate a spinner).
+  - The hash in the island has a grey number sign (before: a green check, also
+    while the send was unconfirmed).
+- **A secret that spends a wallet's funds is shown under the warning that no one
+  from Spectra will ever ask for it, and whoever does is almost certainly a
+  scammer** (`SpendingSecret.swift`, `DangerCard.swift`)
+  - It stands above a seed phrase, a passphrase or HMAC key and a private or spend
+    key, on the wallet's page and on the page of a store that cannot be read.
+  - A phrase, passphrase or key is covered until Tap to Reveal is tapped, and
+    a screen reader does not read it before that (before: a new wallet's phrase
+    alone).
+  - A key that only watches is shown as before.
+- **The app opens with a welcome that asks for the terms of use to be accepted**
+  (`TermsAcceptanceView.swift`, `ContentView.swift`; before: it asked for nothing)
+  - The page stands in place of the tabs: one statement to tick, whose link opens
+    the terms on the website in the app's language, and Continue, off until then.
+  - A user who has a wallet and does not accept can open the pages that show each
+    wallet's phrase or key, with its derivation path, and nothing else the wallet
+    offers.
+- **A recipient made to look like an address the user knows is shown beside it**
+  (`LookalikeWarning.swift`; before: only that the address was new)
+  - Both addresses stand in groups of four with the groups that differ marked, and
+    a button pays the known one.
+  - Build Transaction waits until the user ticks that they compared them.
+  - The built transaction's review shows the same card, for each recipient of a
+    send to several.
+- **What was said of a recipient goes as soon as the recipient changes**
+  (`SendFlowState.swift`; before: it stayed until the next quote was asked for).
+- **A page asks whether someone told the user to send, before the build**
+  (`SendPressurePage.swift`)
+  - It comes before a first payment to an address of a quarter or more of the
+    holding, and before any first payment while an iPhone's screen is shared or
+    recorded.
+- **Receive covers the address of an account that other keys control**
+  (`ReceiveView.swift`; Tron, XRP Ledger and Stellar)
+  - The code and the address are blurred, and Copy, Share and the payment request
+    are off, until the user says it is their own multisig, on each visit.
+  - The address shows until the network has answered, and one that cannot be read
+    covers nothing.
+- **Setup says to write a new phrase down in plain grey**
+  (`WalletSecretStep.swift`; before: in orange, beside a warning sign).
+- **The passphrase and the HMAC key are options like the others under Advanced
+  Options** (`WalletDerivationOptionsView.swift`; before: an orange box named
+  Power-User Overrides, with a warning sign, inside the path's card).
+- **Setup's last page says only what the wallet will not do**
+  (`WalletSetupSummaryCard.swift`; before: all it does, and the endpoints its
+  first refresh asks)
+  - The switch to use only the user's own endpoints is on the network's page under
+    Endpoints alone (before: here too).
+  - Add Endpoint shows only where the network lacks one (before: always).
+- **A seed word's suggestions take the place of the count, Paste and Clear while
+  it is typed** (`SeedPhraseEntryView.swift`; before: a row of their own).
+- **Three Chinese sentences name the right thing in each place**
+  (`resources/strings/`, synced from spectra-core)
+  - A confirmed or failed send reads as sent from the wallet, and a large send as
+    a share of the coin's balance (before: the wallet and the coin, and the
+    share and the coin, stood in each other's place).
+- **The app's name and category are what Xcode's General tab sets**
+  (`Spectra.xcodeproj`, `app/Info.plist`; before: the tab showed no category,
+  though `Info.plist` had one, and what was set there never reached the app)
+  - The build merges the app target's settings into `Info.plist`
+    (`GENERATE_INFOPLIST_FILE`).
+  - The app has a display name, Spectra, and English as its development region
+    (before: neither).
+  - `Info.plist` no longer holds the category or the seven keys the build
+    writes itself, such as the identifier and the version.
+- **The Live Activity extension has a display name, Spectra, set the same way**
+  (`extensions/SpectraLiveActivityExtension/Info.plist`; before: none): its
+  `Info.plist` holds its extension point alone.
+- **The app icon is drawn by the system as glass, on the iPhone and the Mac**
+  (`app/AppIcon.icon`; before: flat PNGs in `AppIcon.appiconset`, which is
+  removed)
+  - The tile is dark grey (before: black), and the bars keep their shapes and
+    colours.
+  - The logo inside the app, on the welcome, the launch and empty home screens and
+    About, is drawn to match it (`SpectraLogo.swift`; before: flat bars on black).
+  - `export-swift-icons.sh` copies the document from spectra-core and no longer
+    needs ImageMagick, and `make lint` checks the copy.
+- **The app ships a privacy manifest** (`app/PrivacyInfo.xcprivacy`; before:
+  none, and App Store Connect asks for one)
+  - It gives a reason for `UserDefaults`, for file metadata and `statfs`, which
+    core's databases call, and for the system's uptime clock, which core's Tor
+    client reads for randomness.
+  - It says the app does no tracking, and does not say what data the app
+    collects.
+- **The app runs from iOS 17 and macOS 14** (`Spectra.xcodeproj`; before: iOS 26
+  and macOS 26)
+  - The app target takes the minimums Xcode recommends, which are these two; the
+    project's own settings name them.
+  - Before iOS 26 and macOS 26 the buttons that float over a page and the bar at
+    its foot are flat, in the page's colours, and a card's corner is 10 points on
+    an iPhone and 6 on a Mac (`PlatformChrome.swift`, `SpectraLayout.swift`).
+  - Before macOS 26 a form's footer is small and grey and starts with the rows'
+    text, as macOS 26 draws it (`Section` in `SpectraForm.swift`; the system's own
+    there is in the rows' type, at the right edge).
+  - On macOS 14 the sidebar is a split view, whose page starts over each time it
+    is chosen (`MainTabView.swift`), and no page hides the window's title.
+  - A symbol newer than iOS 17 and macOS 14 has an older one in its place there
+    (`SystemSymbol`), and `make check-ui` refuses one that has none
+    (`scripts/symbol-availability.py`).
+- **A history row gives the day and the time under its month**
+  (`CoreModels.swift`; before: the year too, which the month's header says).
+- **Every page is solid cards on the system's grouped background, as a `Form`
+  is** (`SpectraLayout.swift`, `SpectraRowGroup.swift`, `SpectraForm.swift`;
+  before: tinted glass cards over slowly drifting coloured clouds)
+  - Cards have one fill and one radius, that of the platform's own `Form`
+    sections: 26 points on an iPhone and 12 on a Mac (before: 20, in two tints of
+    glass). Most have their title over them (before: inside).
+  - Pages are inset 20 points (before: 16), and a row is at least 52 points high.
+  - Cards stand 16 points apart (before: 12) on every page that is not a form.
+  - A field is a row of its card (before: a filled box inside it), except a
+    private key, a path, a passphrase and a few others on the wallet pages, which
+    keep the box.
+  - A fact's label is in the text's colour and its value in grey (before: the
+    other way round, the value semibold).
+  - `make check-ui` refuses glass a view draws for itself and a divider with an
+    opacity.
+- **The accent is a deeper orange and marks only what can be done**
+  (`AccentColor`, `Warning`; before: the system's orange, which was also the
+  colour of warnings, icons and switches)
+  - Icons that head a row are grey and a switch is green when on.
+  - A warning is amber, a colour of its own.
+  - A page's main action is filled, and most others in it are flat grey capsules
+    (before: glass).
+  - Paste is in the accent only while the address field is empty, and grey after.
+- **Home, a wallet and an asset open with their balance on the page itself**
+  (`SpectraBalanceHeader.swift`; before: in a card, smaller)
+  - Send and Receive are equal buttons under it.
+  - Home's bar has no title (before: Spectra), and a wallet's page is titled with
+    the wallet's name (before: Wallet Details).
+- **Send and Receive open over the wallet's or asset's page they were opened from,
+  and Back returns there** (`AppState+SendFlow.swift`,
+  `AppState+ReceiveFlow.swift`; before: over Home).
+- **Home shows a button only where it has something to do**
+  (`DashboardView.swift`; before: always)
+  - The notices button shows with a notice, Portfolio Wallets from the second
+    wallet and Pin Assets with an asset.
+  - The counts of assets and wallets are left to VoiceOver (before: drawn beside
+    the two titles).
+- **An asset held on one network has no Chain Breakdown**
+  (`AssetGroupDetailView.swift`; before: one of a single row).
+- **A wallet's address is copied by a tap on it** (`WalletDetailView.swift`;
+  before: by a button beside it).
+- **Manage Wallet no longer shows the wallet's ID**
+  (`WalletAdvancedDetailsView.swift`).
+- **A Mac names a picker or a field once** (`PlatformChrome.swift` and the pages
+  that have one; before: twice where the row or its section names it too, as in
+  "Weight to pay Weight to pay")
+  - The addresses of a Tor proxy and of a dapp have their example as a placeholder
+    (before: as a label at the other end of the row).
+- **A Mac's list pages are cards, as its settings pages are** (`SpectraList` in
+  `SpectraForm.swift`; before: bare rows on white)
+  - The text under a section is shown whole (before: its first line, in bold, and
+    the rest cut).
+  - A long section builds a row when it comes into view (`SpectraListRows.swift`),
+    where a form would build them all before it shows any.
+  - A pinned asset moves by dragging its row beside another, on the side a line
+    marks (`SpectraMovableRows`).
+  - A right click on a pinned asset can unpin it (`rowSwipeActions`; before: a
+    swipe there, which a mouse cannot do).
+- **The tab bar keeps its size while a page scrolls** (`MainTabView.swift`;
+  before: it shrank on the way down).
+- **Notes, times and second lines are larger** (footnote, caption and subheadline;
+  before: caption and caption2).
+- **Pages say a thing once** (before: a heading that repeated the page's title,
+  and sentences that explained the row under them)
+  - Gone are the headings of the send pages, setup's sentences on creating and
+    importing a wallet and the formats under each way to add one, and the
+    introductions of the address book, Donate and where to buy crypto.
+  - Receive names the network its address is for in one line under it.
+  - The two notes over a built transaction that said to review it are gone; the
+    one before the build, to check the full address and amount, stays.
+- **A built transaction shows no status before a node has been asked to take it**
+  (`SendStagesView.swift`; before: one from the start).
+- **A transaction's page has no timeline** (`TransactionDetailView.swift`; before:
+  one that repeated its status)
+  - Its time, and why it failed, stand under its amount, and its block and
+    confirmations among its details.
+- **A stake's validator is chosen on the page of validators alone**
+  (`WalletStakingView.swift`; before: there, or typed on the form)
+  - The page's search also takes an identifier the list lacks.
+  - Review (before: Build Transaction) is on once the action has the validator
+    and the amount it needs.
+  - A watched wallet has no form (before: one it could not use).
+- **A stake shows only the amounts that are not zero**
+  (`StakingPositionsView.swift`; before: every amount)
+  - A wallet that stakes nothing has no block of positions, except where reading
+    them takes the wallet's key (before: always one).
+  - Pulling the page down reads them again, unless that takes the wallet's key
+    (before: a button alone).
+  - The field for a pool the wallet's own reads lack is folded under "Position not
+    listed?" (before: over the positions).
+- **The settings tab is a `Form`** (`SettingsView.swift`; before: glass cards)
+  - Appearance is chosen in place (before: on a page of its own, which is gone),
+    beside Display Currency (before: under Wallets & Data).
+- **Endpoints are a page per network** (`EndpointCatalogSettingsView.swift`,
+  `NetworkEndpointsView`; before: every network's endpoints on one page)
+  - An endpoint's address can no longer be selected.
+- **Only an endpoint or a token the user added is labelled with its source**
+  (`EndpointCatalogSettingsView.swift`, `TokenRegistryDetailView.swift`; before: a
+  built-in one too).
+- **Explorers list each network with its explorer's name**
+  (`ExplorerSettingsView.swift`; before: with the explorer's two addresses too).
+- **About is the version, the terms and what servers see of a wallet**
+  (`AboutView.swift`; before: a turning rainbow, a statement of ethos and a
+  story).
+- **A figure shown as less than another has no second sign before it**
+  (`AmountPresentation.swift`; before: "≈ <0.000001").
+- **The notice of a failed wallet import has a symbol**
+  (`AppState+Dashboard.swift`; before: an empty space, since the one it named does
+  not exist)
+  - `make check-ui` refuses the name of a symbol that does not exist
+    (`scripts/symbol-availability.py`).
+- **A server that answers with a web page is reported in a sentence**
+  (`DisplayFormatting.swift`; before: with the page's markup).
+
+- Measured:
+  - 2026-12-27, development machine, Debug builds for the iOS simulator and the
+    Mac: both built `Info.plist` files gained the display name and the
+    development region, and the iOS one `LSRequiresIPhoneOS`; the extension's
+    gained the display name; the rest is as before. The manifest is in both apps
+    and names every kind of such API their binaries import; the extension's
+    binary imports none.
+  - 2026-12-27, iOS simulator, a made-up send, waiting, confirmed and failed, the
+    failed one with a long amount, wallet name and reason at the largest text
+    size: nothing cut on the lock screen or in the expanded island, in English.
+  - 2026-12-28, iOS simulator, the app in Simplified Chinese: nothing cut on the
+    lock screen in the same three states, or in the island waiting and failed.
+  - 2026-12-28, development machine, a made-up send: the menu bar showed the arrow
+    and the amount, then the check, and nothing once it ended. A click opened the
+    whole card, with the text at the Mac's text styles.
+  - 2026-12-28, development machine, the card at its present sizes drawn off
+    screen by its own code: 123 points high, and 140 with the longest content,
+    nothing cut. Opened from the menu bar, waiting and confirmed, it showed the
+    same at about four fifths of that height.
+  - 2026-12-29, iOS simulator, the home screen in the light and dark appearance,
+    and the Mac app's icon as the system gives it: both show the glass. The clear
+    and tinted appearances were seen in Icon Composer's own renderings alone.
+  - 2026-12-29, iOS simulator, the welcome: a tap on the words or the circle ticks
+    the statement, and one on the link opens the browser without ticking it.
+  - 2026-12-28, development machine: the extension alone builds in Release for the
+    Mac, signed with the hardened runtime and the App Sandbox, and for the iOS
+    simulator. The app was not built in Release, which needs a Release core
+    package.
+  - 2026-12-29, iOS simulator and development machine, a throwaway build that takes
+    every path an older system takes, marked as built with an older SDK so that
+    the system draws its older controls: home, history, send, adding a wallet and
+    settings read as they do today, and the 37 page tests pass on the Mac. The app
+    has not run on a system before iOS 26 or macOS 26 itself.
+  - 2026-12-29, development machine, the Mac app's pages drawn off screen: the
+    corners of the settings sections and of the home page's cards both fit 12
+    points, and 6 in the older look.
+  - 2026-12-30, development machine, pages drawn off screen: a form of the app's
+    sections and one of the system's own give the same picture, and in the older
+    look a form's footer has the place, size and colour it has today.
+  - 2026-12-31, development machine, all 23 list pages drawn off screen, light and
+    dark, in today's look and the older one: every one is cards, the rows of the 12
+    with long sections are drawn as a form draws its own, and on the three pages
+    tried the text under a section stays whole as the window narrows and widens.
+    Six made-up drags of a pinned asset each gave core the expected order.
+  - 2026-12-31, development machine, today's look: 800 log entries opened in 0.3 s,
+    against 1.4 s with a form's own rows.
+  - 2026-12-31, iOS simulator, rows of the notices page, the wallets of a user who
+    declines the terms and a memo field, drawn by the old code and the new: the
+    same picture.
+- Tests: 21 new, and 6 for the source scans
+  - Secrets 4: two secrets under one warning, a viewing key taken for one that
+    spends, and a page that shows a secret drawn empty.
+  - Scams 7: a group marked that does not differ, a lookalike built for without
+    being compared, a tick that outlives its recipient, a small or known payment
+    asked about, and an address other keys control shown or shared before the user
+    says it is theirs.
+  - Terms of use 3: the tabs shown before they are accepted or the welcome after,
+    a statement without its link, and a user who declines kept from their phrase.
+  - Presentation 4: a second sign before a figure cut to "<", Receive opened over
+    a page that did not ask for it, a server's web page shown as an error, and a
+    history row that repeats its month's year.
+  - Lists 3: a long section that builds rows out of view and, on a Mac, a pin that
+    lands elsewhere than where it was dropped and a right click that offers no
+    Unpin.
+  - Source scans 6: a comment or a link read as code, a symbol the oldest systems
+    cannot draw or one that does not exist let through, and another dotted name
+    taken for a symbol.
+- Docs: `AGENTS.md` (Platform constraints: the oldest systems; Swift conventions:
+  where the names, version and category are set, and what the privacy manifest
+  holds; Verification: the symbol check; Icons: the app icon);
+  `docs/ARCHITECTURE.md` (One app for iOS and macOS); `docs/IOS-UI.md` (Product
+  decision; Design baseline, its Scams and its Welcome and terms of use new; Send
+  Live Activity and Older systems, new; macOS; Spacing; Corner radii; Examples in
+  the app; Additional constraints); `docs/SWIFT-BINDINGS.md` (the default
+  minimums); `README.md` (its introduction, list of docs and what `make check-ui`
+  runs); `scripts/README.md` (Icons; what `check-design-tokens.py` refuses;
+  `symbol-availability.py`).
+- Total: 157 .swift files changed (12 new, 1 removed), +4,560 −3,212 lines
+  (+3,991 −2,643 without re-indenting); `scripts/symbol-availability.py`
+  (new), `export-swift-icons.sh` and four other .py scripts, and `Makefile`;
+  config files: `project.pbxproj`, `app/Info.plist`, `app/PrivacyInfo.xcprivacy`
+  (new), the extension's `Info.plist` and
+  `SpectraLiveActivityExtension.macOS.entitlements` (new); resource files:
+  `resources/strings/` (3 changed), `app/AppIcon.icon` (new) and
+  `AppIcon.appiconset` (removed); `AccentColor` changed and `Warning` new in
+  `Assets.xcassets`; dependencies unchanged; `make lint` and `make check-ui`
+  passing; `make test-ios` 162 → 180, last run before a Mac's list pages became
+  cards, with the 36 tests that draw what changed since passing after;
+  `make test-mac` 157 → 183 (the Live Activity tests run on a Mac too), last run
+  before the cards of Send, Receive, the address book and some wallet tools stood
+  16 points apart.
+
 ## Beta 306: Sign Monero sends on an offline device; give a Bitcoin Cash address for CashTokens; stake Cosmos coins
 
 - **A Bitcoin Cash, Sui, Aptos or Asset Hub multisig account's page offers the

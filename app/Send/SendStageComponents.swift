@@ -87,11 +87,11 @@ struct BroadcastNodePicker: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             Text(AppLocalization.string("Select submission nodes")).font(.headline)
             Text(AppLocalization.string("Signed and saved. Choose which nodes receive this transaction."))
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
             VStack(spacing: 0) {
                 ForEach(Array(session.endpoints.enumerated()), id: \.element) { index, endpoint in
-                    if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                    if index > 0 { Divider() }
                     Toggle(isOn: Binding(
                         get: { session.selectedEndpoints.contains(endpoint) },
                         set: { selected in
@@ -100,7 +100,7 @@ struct BroadcastNodePicker: View {
                         }
                     )) {
                         Text(verbatim: endpoint)
-                            .font(.caption.monospaced())
+                            .font(.footnote.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
@@ -110,11 +110,11 @@ struct BroadcastNodePicker: View {
             }
             if session.selectedEndpoints.isEmpty {
                 Label(AppLocalization.string("Select at least one node to submit this transaction."), systemImage: "info.circle")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.spectraWarning)
             }
             Text(AppLocalization.string("Only selected nodes receive this submission from Spectra. Those nodes may propagate the transaction to other nodes."))
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
         }
     }
@@ -129,29 +129,29 @@ struct SubmissionResults: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
             Text(AppLocalization.string("Submission results")).font(.headline)
             ForEach(Array(progress.artifact.attempts.enumerated()), id: \.offset) { index, attempt in
-                if index > 0 { Divider().opacity(SpectraLayout.dividerOpacity) }
+                if index > 0 { Divider() }
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
                     Text(verbatim: attempt.endpoint)
-                        .font(.caption.monospaced())
+                        .font(.footnote.monospaced())
                         .textSelection(.enabled)
                     Label(attempt.outcome.title, systemImage: attempt.outcome.systemImage)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(attempt.outcome.color)
                     DisclosureGroup(AppLocalization.string("Submission details")) {
                         Text(verbatim: attempt.detail)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                         if let hash = attempt.transactionHash {
                             TransactionHashRow(hash: hash)
                         }
                     }
-                    .font(.caption)
+                    .font(.footnote)
                     .disclosureGroupStyle(.spectra)
                 }
             }
             if !progress.status.isSettled,
                let hash = progress.transaction?.transactionHash ?? progress.artifact.transactionHash {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 TransactionHashRow(hash: hash)
             }
         }
@@ -166,11 +166,11 @@ struct TransactionHashRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
             Text(AppLocalization.string("Transaction Hash"))
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: SpectraLayout.Space.s) {
                 Text(groupedAddress(hash))
-                    .font(.caption.monospaced())
+                    .font(.footnote.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityLabel(Text(verbatim: hash))

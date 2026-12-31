@@ -47,7 +47,7 @@ struct MultisigSignersView: View {
     }
 
     var body: some View {
-        Form {
+        SpectraForm {
             MultisigSignerSetSections(
                 store: store, wallet: wallet, rules: rules, title: current.permission ?? AppLocalization.string("Signers"),
                 signers: $signers, threshold: $threshold, highThreshold: $highThreshold)
@@ -159,7 +159,7 @@ struct MultisigSignerSetSections: View {
     private func row(_ signer: MultisigSignerWeight, at index: Int) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(readableAddress(signer.signer, chain: wallet.chainId)).font(.caption.monospaced())
+                Text(readableAddress(signer.signer, chain: wallet.chainId)).font(.footnote.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button(AppLocalization.string("Remove"), systemImage: "minus.circle.fill", role: .destructive) {
@@ -169,7 +169,7 @@ struct MultisigSignerSetSections: View {
                 .buttonStyle(.borderless)
             }
             if let name = store.wallets.first(where: { $0.chainId == wallet.chainId && $0.address == signer.signer })?.name {
-                Text(AppLocalization.format("On this device: %@", name)).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.format("On this device: %@", name)).font(.footnote).foregroundStyle(.secondary)
             }
             if isWeighted {
                 weightRow(
@@ -184,7 +184,7 @@ struct MultisigSignerSetSections: View {
         HStack(spacing: SpectraLayout.Space.xs) {
             Text(AppLocalization.string(title)).layoutPriority(1).accessibilityHidden(true)
             TextField(AppLocalization.string(title), value: value, format: .number.grouping(.never), prompt: Text(verbatim: ""))
-                .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(minWidth: 44)
+                .labelsHidden().keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(minWidth: 44)
             if let total {
                 Text(AppLocalization.format("of %lld", Int64(clamping: total))).foregroundStyle(.secondary).fixedSize()
             }
@@ -268,11 +268,11 @@ struct MultisigChangeSections: View {
                         .foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-            .font(.caption)
-            Text(readableAddress(signer.signer, chain: session.chain)).font(.caption.monospaced())
+            .font(.footnote)
+            Text(readableAddress(signer.signer, chain: session.chain)).font(.footnote.monospaced())
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             if let name = signer.walletId.flatMap({ id in store.wallets.first { $0.id == id }?.name }) {
-                Text(AppLocalization.format("On this device: %@", name)).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.format("On this device: %@", name)).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

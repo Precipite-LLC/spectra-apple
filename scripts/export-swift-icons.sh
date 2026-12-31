@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Syncs spectra-core's icon sources into app/Assets.xcassets/:
+# Syncs spectra-core's icon sources into app/:
 #
-#   <spectra-core>/icons/appicon/ → AppIcon.appiconset/ (SVG → 1024×1024 PNG, and the
-#                              light icon again in the Mac's shape and sizes)
-#   <spectra-core>/icons/crypto/  → crypto/             (SVG imageset, no namespace)
-#   <spectra-core>/icons/chain/   → chain/              (SVG imageset, namespace `chain/`)
+#   <spectra-core>/icons/appicon/AppIcon.icon → AppIcon.icon (copied whole)
+#   <spectra-core>/icons/crypto/ → Assets.xcassets/crypto/ (SVG imageset, no namespace)
+#   <spectra-core>/icons/chain/  → Assets.xcassets/chain/  (SVG imageset, namespace `chain/`)
 #
 # All are core's, in the spectra-core checkout SPECTRA names (absolute or relative
 # to this repository's root), where the crypto and chain libraries are
@@ -20,17 +19,11 @@
 #   - Removes .imageset folders that no longer have a matching source SVG.
 #
 # Rules (appicon):
-#   - Renders each SVG to a 1024×1024 PNG using ImageMagick, without PNG time
-#     chunks, so one source always renders to the same bytes.
-#   - Writes a PNG only when its rendering differs from the catalog's.
-#   - Renders SpectraLogo-Light.svg as SpectraLogo-Mac-<pixels>.png for macOS:
-#     a Mac icon is not masked by the system, so the artwork is cut to the
-#     Mac's rounded rectangle inside its margin.
-#   - Never touches Contents.json.
+#   - Copies the Icon Composer document as it is: Xcode draws every size and
+#     appearance from its layers, on an iPhone and on a Mac.
 #
-# --check writes nothing: it fails, naming each icon, when the crypto or chain
-# group is not an exact copy of core's library (`make lint` runs it). The app icon is
-# left out: it is a rendering, and another ImageMagick may draw other bytes.
+# --check writes nothing: it fails, naming each icon, when the app icon or the
+# crypto or chain group is not an exact copy of core's (`make lint` runs it).
 set -euo pipefail
 
 CHECK=0
@@ -48,36 +41,21 @@ if [[ -z "${SPECTRA:-}" ]]; then
   exit 2
 fi
 SPECTRA_ROOT="$(cd "$REPO_ROOT" && cd "$SPECTRA" && pwd)"
-APPICON_SRC="$SPECTRA_ROOT/icons/appicon"
+APPICON_SRC="$SPECTRA_ROOT/icons/appicon/AppIcon.icon"
 CRYPTO_SRC="$SPECTRA_ROOT/icons/crypto"
 CHAIN_SRC="$SPECTRA_ROOT/icons/chain"
-for src in "$APPICON_SRC" "$CRYPTO_SRC" "$CHAIN_SRC"; do
+for src in "$APPICON_SRC/Assets" "$CRYPTO_SRC" "$CHAIN_SRC"; do
   if ! compgen -G "$src/*.svg" >/dev/null; then
     echo "error: no icons in $src: SPECTRA must name a spectra-core checkout" >&2
     exit 2
   fi
 done
 
-APPICON_DEST="$REPO_ROOT/app/Assets.xcassets/AppIcon.appiconset"
+APPICON_DEST="$REPO_ROOT/app/AppIcon.icon"
 CRYPTO_DEST="$REPO_ROOT/app/Assets.xcassets/crypto"
 CHAIN_DEST="$REPO_ROOT/app/Assets.xcassets/chain"
 
-RENDER_DIR="$(mktemp -d)"
-trap 'rm -rf "$RENDER_DIR"' EXIT
-
 # ── helpers ────────────────────────────────────────────────────────────────────
-
-MAGICK_BIN=""
-require_convert() {
-  if command -v magick &>/dev/null; then
-    MAGICK_BIN="magick"
-  elif command -v convert &>/dev/null; then
-    MAGICK_BIN="convert"
-  else
-    echo "error: ImageMagick not found. Install with: brew install imagemagick" >&2
-    exit 1
-  fi
-}
 
 # A group folder's Contents.json. A namespaced group's images are named
 # `<group>/<name>`, so its file names may repeat another group's.
@@ -209,92 +187,43 @@ check_svg_group() {
   echo "  [$label] matches core's library."
 }
 
-# PNG output options: 8 bits per channel and no time chunks, which would make
-# every rendering of one source differ.
-PNG_OPTS=(-depth 8 -define png:exclude-chunks=date,time)
+# Copy core's app icon document over the app's.
+sync_appicon() {
+  if diff -rq "$APPICON_SRC" "$APPICON_DEST" >/dev/null 2>&1; then
+    echo "  [appicon] unchanged."
+    return
+  fi
+  rm -rf "${APPICON_DEST:?}"
+  cp -R "$APPICON_SRC" "$APPICON_DEST"
+  echo "  [appicon] copied AppIcon.icon."
+}
 
-# Move a rendering into the catalog unless the catalog's PNG has the same
-# bytes; succeeds only when it wrote.
-place_png() {
-  local rendered="$1" png_path="$2"
-  if cmp -s "$rendered" "$png_path"; then
+check_appicon() {
+  if ! diff -rq "$APPICON_SRC" "$APPICON_DEST"; then
+    echo "error: the app icon differs from core's: run SPECTRA=<spectra-core checkout> scripts/export-swift-icons.sh" >&2
     return 1
   fi
-  mv "$rendered" "$png_path"
-}
-
-# Render the SVGs in icons/appicon/ as 1024×1024 PNGs in AppIcon.appiconset/.
-sync_appicon() {
-  local src="$1" dest="$2"
-  require_convert
-  local converted=0 unchanged=0
-
-  for svg_path in "$src"/*.svg; do
-    [[ -e "$svg_path" ]] || continue
-    local filename name rendered
-    filename="$(basename "$svg_path")"
-    name="${filename%.svg}"
-    rendered="$RENDER_DIR/${name}.png"
-
-    # ImageMagick's built-in SVG renderer flattens curves by user units, not
-    # by output size, so sources need a 1024-unit viewBox to render smoothly.
-    $MAGICK_BIN -density 144 -background none "$svg_path" -resize 1024x1024 "${PNG_OPTS[@]}" "$rendered"
-    if place_png "$rendered" "$dest/${name}.png"; then
-      echo "  [appicon] converted $name → ${name}.png"
-      ((converted += 1))
-    else
-      ((unchanged += 1))
-    fi
-  done
-
-  echo "  [appicon] done: $converted converted, $unchanged unchanged."
-}
-
-# The pixel sizes a Mac icon ships in: 16 to 512 points, at 1x and 2x.
-MAC_ICON_PIXELS=(16 32 64 128 256 512 1024)
-
-# Render the light icon in the Mac icon grid: on a 1024 canvas the artwork is
-# an 824×824 rounded rectangle with a 100-pixel margin all round.
-sync_macicon() {
-  local svg_path="$1/SpectraLogo-Light.svg" dest="$2"
-  require_convert
-  local converted=0 unchanged=0
-
-  for pixels in "${MAC_ICON_PIXELS[@]}"; do
-    local name="SpectraLogo-Mac-${pixels}"
-    local rendered="$RENDER_DIR/${name}.png"
-    $MAGICK_BIN -density 144 -background none "$svg_path" -resize 824x824 \
-      \( -size 824x824 xc:none -fill white -draw "roundrectangle 0,0 823,823 185,185" \) \
-      -alpha set -compose DstIn -composite \
-      -compose Over -background none -gravity center -extent 1024x1024 \
-      -resize "${pixels}x${pixels}" "${PNG_OPTS[@]}" "$rendered"
-    if place_png "$rendered" "$dest/${name}.png"; then
-      echo "  [appicon] converted SpectraLogo-Light → ${name}.png"
-      ((converted += 1))
-    else
-      ((unchanged += 1))
-    fi
-  done
-
-  echo "  [appicon] mac done: $converted converted, $unchanged unchanged."
+  echo "  [appicon] matches core's."
 }
 
 # ── main ───────────────────────────────────────────────────────────────────────
 
 if ((CHECK)); then
+  echo "checking appicon..."
+  appicon=0
+  check_appicon || appicon=$?
   echo "checking crypto..."
   crypto=0
   check_svg_group "$CRYPTO_SRC" "$CRYPTO_DEST" "crypto" || crypto=$?
   echo "checking chain..."
   chain=0
   check_svg_group "$CHAIN_SRC" "$CHAIN_DEST" "chain" || chain=$?
-  ((crypto == 0 && chain == 0))
+  ((appicon == 0 && crypto == 0 && chain == 0))
   exit
 fi
 
 echo "syncing appicon..."
-sync_appicon "$APPICON_SRC" "$APPICON_DEST"
-sync_macicon "$APPICON_SRC" "$APPICON_DEST"
+sync_appicon
 
 echo "syncing crypto..."
 sync_svg_group "$CRYPTO_SRC" "$CRYPTO_DEST" "crypto" 0

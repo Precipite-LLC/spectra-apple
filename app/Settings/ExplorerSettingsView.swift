@@ -8,28 +8,37 @@ struct ExplorerSettingsView: View {
     private let explorers = SpectraCore.explorers()
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section {
                 ForEach(explorers, id: \.chainId) { explorer in
-                    VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(explorer.chainId.displayName)
-                                .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: SpectraLayout.Space.s)
-                            Text(explorer.name).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Text(explorer.txUrl).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            .textSelection(.enabled).lineLimit(3)
-                        if let addressUrl = explorer.addressUrl {
-                            Text(addressUrl).font(.caption.monospaced()).foregroundStyle(.secondary)
-                                .textSelection(.enabled).lineLimit(3)
-                        }
+                    HStack(spacing: SpectraLayout.Space.m) {
+                        NetworkRowLabel(chain: explorer.chainId)
+                        Text(explorer.name).font(.subheadline).foregroundStyle(.secondary)
+                            .lineLimit(1).fixedSize()
                     }
+                    .accessibilityElement(children: .combine)
                 }
             } footer: {
                 Text(AppLocalization.string("explorers.footer"))
             }
         }
         .navigationTitle(AppLocalization.string("Explorers"))
+    }
+}
+
+/// A network at the head of a settings row: its mark and its name, which
+/// takes the room the rest of the row leaves.
+struct NetworkRowLabel: View {
+    let chain: Chain
+
+    var body: some View {
+        HStack(spacing: SpectraLayout.Space.m) {
+            CoinBadge(
+                artworkName: chain.entry?.artworkName, fallbackText: chain.displayName,
+                color: chain.settingsIconTint, size: SpectraLayout.Badge.inline, kind: .chain)
+                .accessibilityHidden(true)
+            Text(chain.displayName).foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }

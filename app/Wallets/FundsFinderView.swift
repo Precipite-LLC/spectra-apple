@@ -42,7 +42,7 @@ struct FundsFinderView: View {
         ZStack {
             SpectraBackdrop().ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(spacing: SpectraLayout.Space.m) {
+                VStack(spacing: SpectraLayout.sectionSpacing) {
                     if !hasStarted {
                         inputSection
                     } else {
@@ -108,7 +108,7 @@ struct FundsFinderView: View {
     // MARK: - Input section
 
     private var inputSection: some View {
-        VStack(spacing: SpectraLayout.Space.m) {
+        VStack(spacing: SpectraLayout.sectionSpacing) {
             headerCard
             seedPhraseCard
             passphraseCard
@@ -140,7 +140,7 @@ struct FundsFinderView: View {
             Image(systemName: "magnifyingglass.circle.fill")
                 .font(.system(size: 32, weight: .semibold))
                 .foregroundStyle(.tint)
-                .frame(width: 36, height: 36)
+                .frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                 Text(AppLocalization.string("Scan All Derivation Paths"))
                     .font(.headline)
@@ -171,7 +171,7 @@ struct FundsFinderView: View {
             HStack {
                 Text(AppLocalization.string("BIP-39 Passphrase")).font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(AppLocalization.string("Optional")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("Optional")).font(.footnote).foregroundStyle(.secondary)
             }
             HStack {
                 Group {
@@ -199,7 +199,7 @@ struct FundsFinderView: View {
             .padding(SpectraLayout.Space.m)
             .spectraInputFieldStyle(cornerRadius: SpectraLayout.Radius.inner)
             Text(AppLocalization.string("A passphrase creates a different wallet. Leave blank unless you set one up."))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(SpectraLayout.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -213,15 +213,15 @@ struct FundsFinderView: View {
                     .foregroundStyle(.green)
                     .font(.subheadline)
                 Text(AppLocalization.string("fundsFinder.privacy"))
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
             }
             if let destinations {
-                Divider().opacity(SpectraLayout.dividerOpacity)
+                Divider()
                 destinationsDisclosure(destinations)
             } else if let preparationError {
-                Text(preparationError).font(.caption).foregroundStyle(.red)
+                Text(preparationError).font(.footnote).foregroundStyle(.red)
             }
         }
         .padding(SpectraLayout.Space.m)
@@ -235,15 +235,15 @@ struct FundsFinderView: View {
             VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
                 // Over the list, which is too long to read to its end.
                 Text(AppLocalization.string("Nothing is sent until you scan."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text(AppLocalization.format(
                     "Spectra will send %lld addresses to:", count: destinations.addressCount, destinations.addressCount))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
                 ForEach(destinations.byChain, id: \.chain) { network in
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                        Text(network.chain.displayName).font(.caption.weight(.semibold))
+                        Text(network.chain.displayName).font(.footnote.weight(.semibold))
                         ForEach(network.endpoints, id: \.self) { endpoint in
-                            Text(endpoint).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(endpoint).font(.footnote.monospaced()).foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                         }
                     }
@@ -272,7 +272,7 @@ struct FundsFinderView: View {
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 46)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.borderedProminent)
         .disabled(!canStart)
     }
 
@@ -294,7 +294,7 @@ struct FundsFinderView: View {
                 Spacer()
                 if run.total > 0 {
                     Text(AppLocalization.format("%lld / %lld", run.checked, run.total))
-                        .font(.caption.monospacedDigit())
+                        .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -304,16 +304,16 @@ struct FundsFinderView: View {
             }
             if run.isRunning {
                 Text(AppLocalization.string("Checking addresses across all derivation paths…"))
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             } else if hits.isEmpty, run.unreadChains.isEmpty {
                 Text(AppLocalization.format("Checked %lld paths — no funds found", count: run.checked, run.checked))
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             } else if !hits.isEmpty {
                 Text(AppLocalization.format("Found %lld paths with funds across %lld checked",
                     count: hits.count, hits.count, run.checked))
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
@@ -332,7 +332,7 @@ struct FundsFinderView: View {
                 // Every found account at once, each its own wallet — the
                 // scan's usual end is more than one.
                 if hits.count > 1, !run.isRunning {
-                    Divider().opacity(SpectraLayout.dividerOpacity)
+                    Divider()
                     Button {
                         isImportingAll = true
                     } label: {
@@ -368,7 +368,7 @@ struct FundsFinderView: View {
     private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: SpectraLayout.Space.s) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.spectraWarning)
-            Text(message).font(.caption).foregroundStyle(.secondary)
+            Text(message).font(.footnote).foregroundStyle(.secondary)
         }
         .padding(SpectraLayout.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,7 +390,7 @@ private struct FundsFinderHitRow: View {
                         .font(.subheadline.weight(.semibold))
                     if let profile = hit.candidate.profileTitle {
                         Text(profile)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -400,19 +400,19 @@ private struct FundsFinderHitRow: View {
                     .foregroundStyle(.tint)
             }
             Text(hit.candidate.derivationPath)
-                .font(.caption.monospaced())
+                .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             HStack(spacing: SpectraLayout.Space.xs) {
                 Text(readableAddress(hit.candidate.address, chain: hit.candidate.chainId))
-                    .font(.caption.monospaced())
+                    .font(.footnote.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: SpectraLayout.Space.xs)
                 CopyButton(value: hit.candidate.address)
             }
             Button(AppLocalization.string("Import This Account"), action: importAccount)
-                .font(.caption.weight(.semibold)).buttonStyle(.glass)
+                .font(.footnote.weight(.semibold)).spectraCardButton()
         }
         .spectraRowPadding()
     }
@@ -443,15 +443,15 @@ private struct ImportAllFoundSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SpectraForm {
                 Section {
                     ForEach(hits) { hit in
                         HStack(spacing: SpectraLayout.Space.s) {
                             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                                 Text(hit.candidate.chainName).font(.subheadline.weight(.semibold))
-                                Text(hit.candidate.derivationPath).font(.caption.monospaced()).foregroundStyle(.secondary)
+                                Text(hit.candidate.derivationPath).font(.footnote.monospaced()).foregroundStyle(.secondary)
                                 if case .some(.some(let refusal)) = results[hit.id] {
-                                    Label(refusal, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
+                                    Label(refusal, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red)
                                 }
                             }
                             Spacer(minLength: SpectraLayout.Space.s)

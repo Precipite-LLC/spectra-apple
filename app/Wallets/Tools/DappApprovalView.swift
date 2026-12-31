@@ -38,7 +38,7 @@ struct DappApprovalView: View {
     private var coin: String { wallet.chainId.coinSymbol }
 
     var body: some View {
-        Form {
+        SpectraForm {
             switch pending.approval.request {
             case .connect:
                 // The question heads the sheet rather than its bar, which
@@ -159,7 +159,7 @@ struct DappApprovalView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                             Text(verbatim: choice.name)
-                            Text(verbatim: choice.address).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(verbatim: choice.address).font(.footnote.monospaced()).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.middle)
                         }
                         Spacer()
@@ -254,7 +254,7 @@ struct DappApprovalView: View {
                 }
                 if output.isScript {
                     Label(AppLocalization.string("Smart Contract"), systemImage: "doc.text.magnifyingglass")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -297,7 +297,7 @@ struct DappApprovalView: View {
                             Text(AppLocalization.string("Runestone"))
                         } else if let data = output.data {
                             Text(AppLocalization.string("Data"))
-                            Text(verbatim: breakableAnywhere(data)).font(.caption.monospaced())
+                            Text(verbatim: breakableAnywhere(data)).font(.footnote.monospaced())
                                 .foregroundStyle(.secondary)
                         } else {
                             Text(AppLocalization.string("Script Without an Address"))
@@ -377,7 +377,7 @@ struct DappAddressText: View {
     let chain: Chain
 
     var body: some View {
-        Text(readableAddress(address, chain: chain)).font(.caption.monospaced())
+        Text(readableAddress(address, chain: chain)).font(.footnote.monospaced())
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Text(verbatim: address))
     }

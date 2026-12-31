@@ -4,7 +4,7 @@ import SwiftUI
 struct PortfolioWalletSelectionView: View {
     let store: AppState
     var body: some View {
-        List {
+        SpectraList {
             Section {
                 ForEach(store.wallets) { wallet in
                     Toggle(isOn: binding(for: wallet.id)) {
@@ -37,7 +37,7 @@ struct PortfolioWalletToggleRowView: View, Equatable {
     var body: some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
             Text(walletName)
-            Text(chainTitleText).font(.caption).foregroundStyle(.secondary)
+            Text(chainTitleText).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }

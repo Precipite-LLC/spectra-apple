@@ -5,6 +5,16 @@ import Testing
 @testable import Spectra
 
 struct PresentationCatalogTests {
+    /// Some servers refuse a request with a whole web page, and core quotes
+    /// what a server answered.
+    @Test func aServersWebPageIsReportedInASentence() {
+        let page = SpectraBridgeError.Failure(
+            reason: LocalizableMessage(template: "HTTP 403: %@", args: ["<!DOCTYPE html><html><body>Blocked</body></html>"]))
+        #expect(userErrorMessage(page) == AppLocalization.string("The server refused the request. Try again later."))
+        let sentence = SpectraBridgeError.Failure(reason: LocalizableMessage(template: "HTTP 403: %@", args: ["Forbidden"]))
+        #expect(userErrorMessage(sentence).contains("Forbidden"))
+    }
+
     /// With test networks hidden, a search shows only the networks it finds
     /// that are not test networks, unless it finds nothing else: a test
     /// network asked for by name is the answer, not "No Results".
@@ -57,5 +67,18 @@ struct PresentationCatalogTests {
         #expect(subtitle(asset: "solana", chainId: Chain.solana) == wallet("solana"))
         #expect(subtitle(asset: "USD Coin", chainId: Chain.solana) == wallet(onChain("USD Coin", "Solana")))
         #expect(subtitle(asset: "Bitcoin", chainId: Chain.bitcoinTestnet4) == wallet(onChain("Bitcoin", Chain.bitcoinTestnet4.displayName)))
+    }
+
+    /// A month's header names the year, so a row under it gives the day and the
+    /// time: with the year, the line wraps on a narrow phone.
+    @Test func aHistoryRowLeavesTheYearToItsHeader() throws {
+        let date = try #require(DateComponents(calendar: .current, year: 2026, month: 12, day: 27, hour: 9, minute: 43).date)
+        var record = TransactionRecord(
+            id: "tx", kind: .receive, status: .confirmed, walletName: "Main Wallet",
+            assetDisplayName: "Bitcoin", symbol: "BTC", chainId: Chain.bitcoin, amount: "0.1", address: "address")
+        record.createdAtUnix = date.timeIntervalSince1970
+        let underAMonth = record.timestampText(showsDate: true)
+        #expect(underAMonth.contains("27") && !underAMonth.contains("2026"))
+        #expect(!record.timestampText(showsDate: false).contains("27"))
     }
 }

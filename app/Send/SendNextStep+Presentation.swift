@@ -13,16 +13,6 @@ extension SendNextStep {
         case .done: "Done"
         }
     }
-
-    var systemImage: String {
-        switch self {
-        case .sign: "signature"
-        case .signOffline: "doc.badge.plus"
-        case .broadcast: "antenna.radiowaves.left.and.right"
-        case .rebroadcast: "arrow.clockwise"
-        case .done: "checkmark"
-        }
-    }
 }
 
 /// What a signing confirmation states, for a send and a staking action

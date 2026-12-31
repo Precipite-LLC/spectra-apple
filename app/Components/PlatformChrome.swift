@@ -14,13 +14,36 @@ extension View {
         #endif
     }
 
-    /// No background behind the bar, so content scrolls beneath it.
+    /// No background behind the bar, so content scrolls beneath it. Before
+    /// iOS 26 and macOS 26 nothing blurs that content, so the bar keeps the
+    /// background the system gives it once a page scrolls.
+    @ViewBuilder
     func clearNavigationBar() -> some View {
-        #if os(macOS)
-            toolbarBackground(.hidden, for: .windowToolbar)
-        #else
-            toolbarBackground(.hidden, for: .navigationBar)
-        #endif
+        if #available(iOS 26, macOS 26, *) {
+            #if os(macOS)
+                toolbarBackground(.hidden, for: .windowToolbar)
+            #else
+                toolbarBackground(.hidden, for: .navigationBar)
+            #endif
+        } else {
+            self
+        }
+    }
+
+    /// The bar shows no title, for a page whose heading is its content; the
+    /// title still names the page in the back menu. A window of macOS 14 has
+    /// no way to hide its own.
+    @ViewBuilder
+    func hidesNavigationTitle() -> some View {
+        if #available(iOS 18, macOS 15, *) {
+            toolbar(removing: .title)
+        } else {
+            #if os(macOS)
+                self
+            #else
+                toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+            #endif
+        }
     }
 
     /// A flow takes the tab bar away for as long as it is on screen. A Mac's
@@ -31,6 +54,44 @@ extension View {
         #else
             toolbar(.hidden, for: .tabBar)
         #endif
+    }
+}
+
+// From iOS 26 and macOS 26 the system draws what floats over a page as glass.
+// Before them, the same bars and buttons are flat, in the page's own colours.
+extension View {
+    /// A bar over the foot of a page that scrolls under it, for a
+    /// `SpectraBottomActionBar` and what is said beside it.
+    @ViewBuilder
+    func pageBottomBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            safeAreaBar(edge: .bottom, content: content)
+        } else {
+            safeAreaInset(edge: .bottom) {
+                content().frame(maxWidth: .infinity).background(SpectraLayout.page)
+            }
+        }
+    }
+
+    /// A button that floats over a page: the accent's for what the page is
+    /// there for, neutral with `prominent` false.
+    @ViewBuilder
+    func floatingButtonStyle(prominent: Bool = true) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
+        } else {
+            buttonStyle(FlatFloatingButtonStyle(prominent: prominent))
+        }
+    }
+
+    /// Floating buttons side by side, drawn as one glass.
+    @ViewBuilder
+    func floatingButtonGroup(spacing: CGFloat) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            GlassEffectContainer(spacing: spacing) { self }
+        } else {
+            self
+        }
     }
 }
 
@@ -119,6 +180,42 @@ extension View {
             self
         #endif
     }
+
+    /// Starts a list whose first section has no header right under what is
+    /// above it, such as a search field, where an iPhone's list would keep a
+    /// header's room. A Mac's form keeps none.
+    func headerlessListTop() -> some View {
+        #if os(macOS)
+            self
+        #else
+            contentMargins(.top, SpectraLayout.screenTop, for: .scrollContent)
+        #endif
+    }
+
+    /// What can be done with a row, swiped from its end. A mouse cannot swipe,
+    /// so a Mac has the same in the row's menu, wherever in the row the click
+    /// lands.
+    func rowSwipeActions<Actions: View>(@ViewBuilder content: () -> Actions) -> some View {
+        #if os(macOS)
+            padding(.vertical, SpectraLayout.formRowInset).contentShape(Rectangle())
+                .swipeActions(content: content).contextMenu(menuItems: content)
+                .padding(.vertical, -SpectraLayout.formRowInset)
+        #else
+            swipeActions(content: content)
+        #endif
+    }
+
+    /// A menu picker at the end of a row whose text already names it. A Mac
+    /// would write the picker's own label beside that text, and before
+    /// macOS 26 spread the menu over the rest of the row and draw a tinted
+    /// one's choice in white, which a light page does not show.
+    func rowMenuPickerStyle() -> some View {
+        #if os(macOS)
+            labelsHidden().pickerStyle(.menu).fixedSize()
+        #else
+            labelsHidden().pickerStyle(.menu).tint(.secondary)
+        #endif
+    }
 }
 
 #if os(macOS)
@@ -201,5 +298,60 @@ enum PlatformCopy {
         #else
             "Tap an address to copy it."
         #endif
+    }
+}
+
+/// A floating button before there is glass to draw it in: a flat capsule, the
+/// accent's or a card's colour. One style draws both, so that two side by side
+/// are the same size.
+private struct FlatFloatingButtonStyle: ButtonStyle {
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var controlSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? (prominent ? Color.white : .primary) : .secondary)
+            .padding(.horizontal, controlSize == .large ? SpectraLayout.Space.l : SpectraLayout.Space.m)
+            .padding(.vertical, Self.verticalPadding)
+            .frame(minHeight: controlSize == .large ? 50 : nil)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+
+    /// As tall as the glass button of each platform.
+    private static var verticalPadding: CGFloat {
+        #if os(macOS)
+            SpectraLayout.Space.xs
+        #else
+            SpectraLayout.Space.s
+        #endif
+    }
+
+    private var fill: AnyShapeStyle {
+        guard prominent else { return AnyShapeStyle(SpectraLayout.card) }
+        return isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary.opacity(0.2))
+    }
+}
+
+/// The symbols newer than iOS 17 and macOS 14, each with what stands in for
+/// it: an image whose name the system does not know draws nothing.
+enum SystemSymbol {
+    static let wallet = since18("wallet.bifold", before: "wallet.pass")
+    static let accessKeys = since18("key.2.on.ring", before: "key")
+    static let paymentProof = since18("checkmark.seal.text.page", before: "text.badge.checkmark")
+    static let reconnect = since18("arrow.trianglehead.2.clockwise", before: "arrow.triangle.2.circlepath")
+
+    /// The bell of a button that carries a `badge`. Before iOS 26 and macOS 26
+    /// a bar does not draw one, so the bell has the dot itself.
+    static let badgedBell: String = {
+        if #available(iOS 26, macOS 26, *) { return "bell" }
+        return "bell.badge"
+    }()
+
+    private static func since18(_ name: String, before older: String) -> String {
+        if #available(iOS 18, macOS 15, *) { return name }
+        return older
     }
 }

@@ -154,6 +154,9 @@ final class AppState {
     /// answer showed the empty-wallet welcome, then gave way to the wallets
     /// or to the page for unreadable data.
     var storeStatus: StoreStatus = .opening
+    /// Core has no acceptance of the terms of use as they stand, so the app
+    /// asks for one in place of its tabs.
+    private(set) var asksForTerms = false
     /// Set when core could not be given the keychain-backed secret store.
     /// Observed: nothing that touches a seed or a private key works without
     /// it, so the failure has to reach the user rather than only the log.
@@ -235,6 +238,7 @@ final class AppState {
             reactToSettingsChange(from: before)
         }
         if settingCommandsInFlight == 0 { appSettings = state.settings }
+        if asksForTerms != state.asksForTerms { asksForTerms = state.asksForTerms }
         addressBook.adopt(state.addressBook)
         tokenPreferences.adopt(state.knownTokens)
         priceAlerts.adopt(state.priceAlerts)

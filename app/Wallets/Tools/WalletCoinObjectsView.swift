@@ -14,10 +14,10 @@ struct WalletCoinObjectsView: View {
     @State private var merging: SuiCoinType?
 
     var body: some View {
-        List {
+        SpectraList {
             if let types {
                 Section {
-                    ForEach(types, id: \.coinType) { row($0) }
+                    SpectraListRows(types) { row($0) }
                 } footer: {
                     Text(AppLocalization.string("Every coin received on Sui is a separate object, and a send names each one it spends. Merging a coin's objects into one makes later sends cheaper."))
                 }
@@ -45,11 +45,11 @@ struct WalletCoinObjectsView: View {
             }
             BalanceText(
                 text: AmountPresentation.localizedDecimal(type.balance), isHidden: store.preferences.hideBalances
-            ).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            Text(verbatim: type.coinType).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            ).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+            Text(verbatim: type.coinType).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             if type.mergeable && !wallet.signing.isWatchOnly {
-                Button(AppLocalization.string("Merge")) { merging = type }.font(.caption.weight(.semibold))
+                Button(AppLocalization.string("Merge")) { merging = type }.font(.footnote.weight(.semibold))
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }

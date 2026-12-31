@@ -21,24 +21,24 @@ private struct HistoryTransactionRowView: View, Equatable {
         HStack(spacing: SpectraLayout.Space.m) {
             CoinBadge(
                 artworkName: row.transaction.artworkName, fallbackText: row.transaction.symbol,
-                color: row.transaction.badgeColor, size: 36)
+                color: row.transaction.badgeColor, size: SpectraLayout.Badge.row)
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     titleLine
                     amount
-                    Text(row.subtitleText).font(.caption).foregroundStyle(.secondary)
-                    Text(row.timeText).font(.caption2).foregroundStyle(.secondary)
+                    Text(row.subtitleText).font(.footnote).foregroundStyle(.secondary)
+                    Text(row.timeText).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             } else {
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     titleLine
-                    Text(row.subtitleText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(row.subtitleText).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: SpectraLayout.Space.s)
                 VStack(alignment: .trailing, spacing: SpectraLayout.Space.xxs) {
                     amount.spectraNumericTextLayout()
-                    Text(row.timeText).font(.caption2).foregroundStyle(.secondary)
+                    Text(row.timeText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -166,10 +166,9 @@ struct HistoryListView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     if let error = historyError {
-                        VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
-                            Label(AppLocalization.string("Unable to load history"), systemImage: "exclamationmark.triangle")
-                                .font(.headline)
+                        HStack(spacing: SpectraLayout.Space.m) {
                             Text(error).font(.subheadline).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Button(AppLocalization.string("Retry")) {
                                 isRetrying = true
                                 Task {
@@ -178,7 +177,7 @@ struct HistoryListView: View {
                                     await store.performUserInitiatedRefresh()
                                     isRetrying = false
                                 }
-                            }.buttonStyle(.glass).disabled(isRetrying)
+                            }.spectraCardButton().disabled(isRetrying)
                         }.padding(SpectraLayout.cardPadding).frame(maxWidth: .infinity, alignment: .leading).spectraCardFill()
                     }
                     if !hasLoadedPage && historyError == nil {
@@ -217,7 +216,7 @@ struct HistoryListView: View {
             if let actionNotice {
                 Text(actionNotice.text).font(.subheadline.weight(.semibold))
                     .padding(.horizontal, SpectraLayout.Space.l).padding(.vertical, SpectraLayout.Space.m)
-                    .spectraElevatedFill()
+                    .spectraCardFill()
                     .padding(.horizontal, SpectraLayout.screenHorizontal).padding(.bottom, SpectraLayout.Space.l)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -263,7 +262,7 @@ struct HistoryListView: View {
         VStack(spacing: SpectraLayout.Space.m) {
             ForEach(0..<4, id: \.self) { _ in
                 HStack(spacing: SpectraLayout.Space.m) {
-                    Circle().fill(SpectraLayout.insetFill).frame(width: 36, height: 36)
+                    Circle().fill(SpectraLayout.insetFill).frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                         SpectraShimmer(height: 14).frame(maxWidth: 150)
                         SpectraShimmer(height: 10).frame(maxWidth: 90)
@@ -417,7 +416,7 @@ struct HistoryListView: View {
                 Text(AppLocalization.string(store.historyPaging.isLoadingMore ? "Loading" : "Load more"))
             }.frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.glass)
+        .spectraCardButton()
         .disabled(store.historyPaging.isLoadingMore || isLoadingPage)
     }
     @ViewBuilder

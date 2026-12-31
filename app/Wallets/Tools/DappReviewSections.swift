@@ -23,9 +23,9 @@ struct DappListingSections: View {
                         Text(AppLocalization.format("Inscription #%@", String(inscription.number)))
                             .font(.subheadline.weight(.semibold))
                         if !inscription.contentType.isEmpty {
-                            Text(verbatim: inscription.contentType).font(.caption).foregroundStyle(.secondary)
+                            Text(verbatim: inscription.contentType).font(.footnote).foregroundStyle(.secondary)
                         }
-                        Text(verbatim: breakableAnywhere(inscription.id)).font(.caption2.monospaced())
+                        Text(verbatim: breakableAnywhere(inscription.id)).font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -38,18 +38,18 @@ struct DappListingSections: View {
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                         Text(verbatim: "\(AmountPresentation.localizedDecimal(rune.amount)) \(rune.symbol)")
                             .font(.subheadline.weight(.semibold))
-                        Text(verbatim: rune.name).font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: rune.name).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 LabeledContent(AppLocalization.string("Bitcoin It Holds"), value: coins(coin.value))
                 LabeledContent(AppLocalization.string("Buyer Pays"), value: coins(coin.pays))
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("Paid To")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("Paid To")).font(.footnote).foregroundStyle(.secondary)
                     DappAddressText(address: coin.paysAddress, chain: chain)
                 }
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(AppLocalization.string("Coin")).font(.caption).foregroundStyle(.secondary)
-                    Text(verbatim: breakableAnywhere(coin.outpoint)).font(.caption2.monospaced())
+                    Text(AppLocalization.string("Coin")).font(.footnote).foregroundStyle(.secondary)
+                    Text(verbatim: breakableAnywhere(coin.outpoint)).font(.caption.monospaced())
                 }
             }
         }
@@ -119,7 +119,7 @@ struct DappStakeTermsSection: View {
         }
         Section(AppLocalization.string("Finality Provider")) {
             ForEach(finalityProviders, id: \.self) {
-                Text(verbatim: breakableAnywhere($0)).font(.caption.monospaced())
+                Text(verbatim: breakableAnywhere($0)).font(.footnote.monospaced())
             }
         }
     }
@@ -242,11 +242,11 @@ struct DappGovernanceSections: View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
             identifier(AppLocalization.string("DRep"), id)
             if own {
-                Text(AppLocalization.string("This wallet's DRep key")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("This wallet's DRep key")).font(.footnote).foregroundStyle(.secondary)
             } else {
                 Label(AppLocalization.string("Not this wallet's: it counts only with that DRep's own signature."),
                       systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
             }
         }
     }
@@ -265,7 +265,7 @@ struct DappGovernanceSections: View {
                 AppLocalization.string("Deposit"),
                 value: AmountPresentation.exactAmount(proposal.deposit, symbol: chain.coinSymbol))
             VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                Text(AppLocalization.string("Returns To")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("Returns To")).font(.footnote).foregroundStyle(.secondary)
                 DappAddressText(address: proposal.returnAddress, chain: chain)
             }
             if !proposal.returnsHere {
@@ -285,12 +285,12 @@ struct DappGovernanceSections: View {
         case let .parameterChange(previous, parameters, guardrails):
             ForEach(parameters, id: \.name) { parameter in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(verbatim: parameter.name).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: parameter.name).font(.footnote).foregroundStyle(.secondary)
                     Text(verbatim: parameter.value).font(.callout.monospaced())
                 }
             }
             Text(AppLocalization.string("Amounts are in lovelace, a millionth of an ADA."))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
             origin(previous: previous, guardrails: guardrails)
         case let .hardFork(previous, _, _), let .noConfidence(previous):
             origin(previous: previous, guardrails: nil)
@@ -327,16 +327,16 @@ struct DappGovernanceSections: View {
     /// Where the page says more, as it wrote it: read, never opened from here.
     private func anchor(_ anchor: DappAnchor, title: String) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.footnote).foregroundStyle(.secondary)
             Text(verbatim: breakableAnywhere(anchor.url)).font(.callout)
-            Text(verbatim: breakableAnywhere(anchor.hash)).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: breakableAnywhere(anchor.hash)).font(.caption.monospaced()).foregroundStyle(.secondary)
         }
     }
 
     private func identifier(_ title: String, _ id: String) -> some View {
         VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(verbatim: breakableAnywhere(id)).font(.caption.monospaced())
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: breakableAnywhere(id)).font(.footnote.monospaced())
         }
     }
 }

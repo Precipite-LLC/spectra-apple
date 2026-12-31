@@ -2,8 +2,8 @@
 
 Spectra is a prelaunch, multi-chain self-custodial crypto wallet focused on
 custody, payments, recovery and staking. This repository is its iOS and macOS
-app, built with SwiftUI and Liquid Glass. What the wallet is for, and what it
-deliberately is not, is in
+app, built with SwiftUI. What the wallet is for, and what it deliberately is
+not, is in
 [spectra-core's README](https://github.com/Precipite-LLC/spectra-core#product-direction).
 
 ## Development
@@ -18,7 +18,7 @@ its results and forwards user intent. The Android app is
   [spectra-core's](https://github.com/Precipite-LLC/spectra-core/blob/main/AGENTS.md),
   Rule 0 first. Read first.
 - [Architecture](docs/ARCHITECTURE.md): how the app's Swift is put together.
-- [iOS UI](docs/IOS-UI.md): layout, typography and Liquid Glass rules, and
+- [iOS UI](docs/IOS-UI.md): layout, card and typography rules, and
   what the Mac does differently.
 - [Swift bindings](docs/SWIFT-BINDINGS.md): the core package the app links,
   and how to build it.
@@ -72,7 +72,7 @@ says which a change needs:
 | Target | What it runs |
 |---|---|
 | `make lint SPECTRA=<spectra-core>` | the source scans, which read that core checkout |
-| `make check-ui` | the design-token check |
+| `make check-ui` | the design-token and symbol checks |
 | `make test-ios` | `xcodebuild test` on an iPhone simulator |
 | `make test-mac` | `xcodebuild test` on macOS, the app signed for its Keychain |
 

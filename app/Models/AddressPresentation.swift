@@ -1,14 +1,20 @@
 import SpectraCore
 import SwiftUI
 
-/// An address or a hash in groups of four, a `0x` prefix riding on the
-/// first, with the first and last groups primary and the rest secondary.
-func groupedAddress(_ address: String) -> AttributedString {
+/// An address or a hash cut into groups of four, a `0x` prefix riding on the
+/// first.
+func addressGroups(_ address: String) -> [String] {
     let hasHexPrefix = address.hasPrefix("0x")
     let body = Array(hasHexPrefix ? address.dropFirst(2) : Substring(address))
     var groups = stride(from: 0, to: body.count, by: 4).map { String(body[$0..<min($0 + 4, body.count)]) }
+    if hasHexPrefix, !groups.isEmpty { groups[0] = "0x" + groups[0] }
+    return groups
+}
+
+/// An address or a hash in groups of four (`addressGroups`), with the first and last groups primary and the rest secondary.
+func groupedAddress(_ address: String) -> AttributedString {
+    let groups = addressGroups(address)
     guard !groups.isEmpty else { return AttributedString(address) }
-    if hasHexPrefix { groups[0] = "0x" + groups[0] }
     var text = AttributedString()
     for (index, group) in groups.enumerated() {
         if index > 0 { text += AttributedString(" ") }

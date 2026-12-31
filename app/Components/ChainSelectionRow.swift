@@ -26,7 +26,7 @@ struct ChainSelectionRow: View {
             HStack(spacing: SpectraLayout.Space.m) {
                 CoinBadge(
                     artworkName: descriptor.artworkName, fallbackText: descriptor.symbol,
-                    color: descriptor.color, size: 36, kind: .chain
+                    color: descriptor.color, size: SpectraLayout.Badge.row, kind: .chain
                 )
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     Text(descriptor.title)
@@ -34,13 +34,13 @@ struct ChainSelectionRow: View {
                         .foregroundStyle(Color.primary)
                         .lineLimit(1)
                     Text(descriptor.tagLine)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: SpectraLayout.Space.s)
                 Text(descriptor.symbol)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, SpectraLayout.Space.s)
                     .padding(.vertical, SpectraLayout.Space.xs)

@@ -57,7 +57,7 @@ struct MoneroProofsView: View {
     private var signsWithSpendKey: Bool { shownMode == .make && kind != .payment }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Picker(AppLocalization.string("Proof"), selection: $kind) {
                 Text(AppLocalization.string("Payment Proof")).tag(Kind.payment)
                 Text(AppLocalization.string("Spend Proof")).tag(Kind.spend)
@@ -78,7 +78,7 @@ struct MoneroProofsView: View {
             }
             if shownMode == .check {
                 Section(AppLocalization.string("Proof")) {
-                    TextField(AppLocalization.string("Proof"), text: $proofInput, axis: .vertical)
+                    TextField(AppLocalization.string("Proof"), text: $proofInput, axis: .vertical).labelsHidden()
                         .font(.footnote.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
             } else if signsWithSpendKey, needsPassword {
@@ -132,7 +132,7 @@ struct MoneroProofsView: View {
                     Picker(AppLocalization.string("Proof"), selection: $wholeWallet) {
                         Text(AppLocalization.string("All Funds")).tag(true)
                         Text(AppLocalization.string("One Account")).tag(false)
-                    }.pickerStyle(.segmented)
+                    }.labelsHidden().pickerStyle(.segmented)
                     if !wholeWallet {
                         TextField(AppLocalization.string("Account"), text: $accountInput)
                             .keyboardType(.numberPad).font(.body.monospacedDigit())

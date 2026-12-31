@@ -48,6 +48,12 @@ struct AmountPresentation {
     /// A price alert's target, as core converted it.
     func alertTarget(_ alert: PriceAlertRule) -> Double? { valuation?.alertTargets[alert.id] }
 
+    /// `figure` marked as an estimate. One that already says "less than" is
+    /// marked by that.
+    static func approximate(_ figure: String) -> String {
+        figure.hasPrefix("<") ? figure : "≈ " + figure
+    }
+
     // MARK: - Asset amounts
 
     /// An exact decimal with the display locale's decimal separator. No
@@ -120,7 +126,7 @@ struct AmountPresentation {
             native = formattedNetworkFee(fee, chain: chain)
         }
         guard let fiat = formattedFiatIfAvailable(value) else { return native }
-        return "\(native) (~\(fiat))"
+        return "\(native) (\(fiat.hasPrefix("<") ? fiat : "~\(fiat)"))"
     }
     /// A reviewed fee as every review shows it, marked as core says it
     /// relates to what the network charges: an estimate, exactly what it
@@ -128,9 +134,9 @@ struct AmountPresentation {
     func reviewedNetworkFee(_ fee: NetworkFee, chain: Chain) -> String {
         let text = compactNetworkFee(fee.amount, value: fee.value, chain: chain)
         switch fee.bound {
-        case .estimate: return "≈ " + text
+        case .estimate: return Self.approximate(text)
         case .exact: return text
-        case .atMost: return "≤ " + text
+        case .atMost: return text.hasPrefix("<") ? text : "≤ " + text
         }
     }
     /// A gas price as a fee row shows it: four significant digits, enough to

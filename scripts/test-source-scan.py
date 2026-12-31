@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Regression checks for what the source scans share."""
+"""Regression checks for what the source scans share, and for the symbol scan."""
 
 import contextlib
+import importlib
 import io
 from pathlib import Path
 import tempfile
 import unittest
 
-from source_scan import (CORE, app_swift, calls_only, camel, frontend_test, production_text,
-                         report, strip_comments, test_modules)
+from source_scan import (CORE, app_swift, calls_only, camel, code_lines, frontend_test,
+                         production_text, report, strip_comments, test_modules)
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 
@@ -111,6 +112,11 @@ class CallTextTests(unittest.TestCase):
         for kept in ('a()', 'f()', 'g()'):
             self.assertIn(kept, stripped)
 
+    def test_code_lines_keep_their_numbers_and_their_literals(self):
+        text = '/* a\n b */ let url = "https://a" // "gone"\nlet c = "\\"//"\n'
+        self.assertEqual(list(code_lines(text)), [
+            (1, ''), (2, ' let url = "https://a" '), (3, 'let c = "\\"//"'), (4, '')])
+
     def test_declarations_and_imports_are_not_calls(self):
         rust = calls_only('use crate::wallet::load;\npub use x::y;\npub fn load() {}\n'
                           'fn main() { load(); }\n', 'fn')
@@ -122,6 +128,46 @@ class CallTextTests(unittest.TestCase):
         swift = calls_only('func refresh() { reload() }\n', 'func')
         self.assertNotIn('refresh', swift)
         self.assertIn('reload()', swift)
+
+
+class SymbolTests(unittest.TestCase):
+    LISTED = {'symbols': {'bell': '2019', 'key': '2020', 'wallet': '2024', 'keys': '2024.3'},
+              'year_to_release': {'2019': {'iOS': '13.0', 'macOS': '11.0'}, '2020': {'iOS': '14.0', 'macOS': '11.0'},
+                                  '2023': {'iOS': '17.0', 'macOS': '14.0'}, '2024': {'iOS': '18.0', 'macOS': '15.0'},
+                                  '2024.3': {'iOS': '18.4', 'macOS': '15.4'}}}
+
+    def setUp(self):
+        self.symbols = importlib.import_module('symbol-availability').Symbols(self.LISTED)
+
+    def problems(self, text):
+        return [problem for _, problem in self.symbols.problems(text, (2023,))]
+
+    def test_the_floor_is_what_both_systems_have(self):
+        self.assertEqual(self.symbols.newest(iOS=(17, 0), macOS=(14, 0)), (2023,))
+        self.assertEqual(self.symbols.newest(iOS=(18, 4), macOS=(14, 0)), (2023,))
+        self.assertEqual(self.symbols.newest(iOS=(18, 1)), (2024,))
+
+    def test_a_symbol_is_held_to_the_oldest_system(self):
+        self.assertEqual(self.problems('Image(systemName: "bell") // "wallet"\nlet title = "Wallet"\n'), [])
+        self.assertEqual(self.problems('case .own: "wallet"\n'), ['"wallet" needs iOS 18.0 or macOS 15.0'])
+
+    def test_a_newer_symbol_and_its_stand_in_are_held_to_theirs(self):
+        self.assertEqual(self.problems('since18("wallet", before: "bell")\n'), [])
+        self.assertEqual(self.problems('since18("keys", before: "key")\n'), ['"keys" is newer than iOS 18'])
+        self.assertEqual(self.problems('since18("wallet", before: "bel")\n'), ['"bel" is not a symbol'])
+        self.assertEqual(self.problems('since18("wallet", before: "keys")\n'), ['"keys" needs iOS 18.4 or macOS 15.4'])
+
+    def test_a_name_no_symbol_has_is_refused(self):
+        for line in ('Label("Keys", systemImage: "kye")', 'Image(systemName: isOn ? "bell" : "kye")',
+                     'case .own: "key.badge.kye"', 'link("Keys", "key.badge.kye", .keys)', 'since18("kye", before: "key")'):
+            with self.subTest(line=line):
+                self.assertEqual([problem.split()[1:] for problem in self.problems(line)], [['is', 'not', 'a', 'symbol']])
+
+    def test_another_kind_of_dotted_name_is_no_symbol(self):
+        for line in ('AppLocalization.string("key.title")', '.accessibilityIdentifier("key.row")', '.id("key.row")',
+                     'static let id = "key.row"', 'let queue = "app.key"', 'Image(systemName: "\\(count).circle")'):
+            with self.subTest(line=line):
+                self.assertEqual(self.problems(line), [])
 
 
 class ReportTests(unittest.TestCase):

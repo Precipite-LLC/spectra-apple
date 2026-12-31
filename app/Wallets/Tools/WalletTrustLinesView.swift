@@ -15,13 +15,13 @@ struct WalletTrustLinesView: View {
     @State private var change: TrustLineChange?
 
     var body: some View {
-        List {
+        SpectraList {
             if let lines {
                 if lines.lines.isEmpty {
                     WalletToolEmptySection(message: AppLocalization.string("No trust lines."))
                 } else {
                     Section {
-                        ForEach(lines.lines, id: \.asset) { row($0) }
+                        SpectraListRows(lines.lines, id: \.asset) { row($0) }
                     } footer: {
                         Text(AppLocalization.format(
                             "Each trust line locks %@ %@ of reserve while it exists.",
@@ -70,23 +70,23 @@ struct WalletTrustLinesView: View {
                     text: AmountPresentation.localizedDecimal(line.balance), isHidden: store.preferences.hideBalances
                 ).font(.subheadline).monospacedDigit().lineLimit(1)
             }
-            Text(verbatim: line.issuer).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            Text(verbatim: line.issuer).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             if !line.authorized {
                 Label(AppLocalization.string("The issuer has not authorized this wallet to hold it."), systemImage: "hand.raised")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
             }
             if line.frozen {
                 Label(AppLocalization.string("The issuer has frozen this line."), systemImage: "snowflake")
-                    .font(.caption).foregroundStyle(Color.spectraWarning)
+                    .font(.footnote).foregroundStyle(Color.spectraWarning)
             }
             if let blocked = line.removalBlocked {
                 Label(AppLocalization.string(blocked), systemImage: "lock")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             } else if !wallet.signing.isWatchOnly {
                 Button(AppLocalization.string("Remove Trust Line"), role: .destructive) {
                     change = TrustLineChange(asset: line.asset, remove: true)
-                }.font(.caption)
+                }.font(.footnote)
             }
         }.padding(.vertical, SpectraLayout.Space.xxs)
     }
@@ -145,7 +145,7 @@ private struct TrustLineChangeView: View {
 
     private func summary(asset: String, reserveTitle: String, reserve: String, note: String) -> some View {
         Section {
-            Text(verbatim: asset).font(.caption.monospaced()).textSelection(.enabled)
+            Text(verbatim: asset).font(.footnote.monospaced()).textSelection(.enabled)
             LabeledContent(reserveTitle, value: store.amounts.formattedNativeAmount(reserve, chain: wallet.chainId))
         } footer: {
             Text(note)

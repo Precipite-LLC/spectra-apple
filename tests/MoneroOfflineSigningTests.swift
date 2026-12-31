@@ -170,7 +170,7 @@ struct MoneroOfflineSigningTests: IsolatedAppStateSuite {
         store.sendFlow.session.progress = progress
         try await show(
             ScrollView {
-                VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+                VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                     SendStagesView(store: store, progress: progress)
                     SendOfflineSigningCard(flow: store.sendFlow)
                 }.spectraScreenPadding()

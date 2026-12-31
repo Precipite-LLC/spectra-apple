@@ -21,7 +21,7 @@ struct SendTransferPartiesView: View {
                     store: store, walletId: walletId, chain: chain,
                     address: sender, isSender: true)
                 Label(AppLocalization.string("Transfer to"), systemImage: "arrow.down")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.leading, SpectraLayout.Space.l)
             }
@@ -53,8 +53,8 @@ private struct SendTransferPartyView: View {
             HStack(spacing: SpectraLayout.Space.m) {
                 Image(systemName: systemImage)
                     .font(.headline)
-                    .foregroundStyle(.tint)
-                    .frame(width: 36, height: 36)
+                    .foregroundStyle(.secondary)
+                    .frame(width: SpectraLayout.Badge.row, height: SpectraLayout.Badge.row)
                     .spectraInsetFill()
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
@@ -64,7 +64,7 @@ private struct SendTransferPartyView: View {
                     // their addresses.
                     if let role {
                         Text(AppLocalization.string(role))
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -90,7 +90,7 @@ private struct SendTransferPartyView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, SpectraLayout.Space.s)
                 }
-                .buttonStyle(.glass)
+                .spectraCardButton()
                 .pageSheet(isPresented: $isSavingContact) {
                     SaveContactSheet(
                         addressBook: store.addressBook, chain: chain,
@@ -132,9 +132,9 @@ private struct SendTransferPartyView: View {
     }
 
     private var systemImage: String {
-        if isSender { return "wallet.bifold" }
+        if isSender { return SystemSymbol.wallet }
         switch holder {
-        case .wallet: return "wallet.bifold"
+        case .wallet: return SystemSymbol.wallet
         case .contact, nil: return "person.crop.circle"
         }
     }

@@ -26,7 +26,7 @@ struct WalletCoinsView: View {
     }
 
     var body: some View {
-        List {
+        SpectraList {
             if let actionError { WalletToolErrorSection(message: actionError) }
             if let coins {
                 content(coins)
@@ -76,7 +76,7 @@ struct WalletCoinsView: View {
             if coins.outputs.isEmpty {
                 Text(AppLocalization.string("No unspent coins.")).foregroundStyle(.secondary)
             }
-            ForEach(coins.outputs, id: \.outpoint) { output in
+            SpectraListRows(coins.outputs, id: \.outpoint) { output in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                     HStack {
                         BalanceText(
@@ -84,23 +84,23 @@ struct WalletCoinsView: View {
                             isHidden: store.preferences.hideBalances)
                             .font(.subheadline.weight(.semibold)).monospacedDigit()
                         Spacer()
-                        Text(output.confirmationsText).font(.caption).foregroundStyle(.secondary)
+                        Text(output.confirmationsText).font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text(verbatim: output.outpoint).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                    Text(verbatim: output.outpoint).font(.caption.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
                     if let hold = output.hold {
                         Label(hold.title, systemImage: hold.systemImage)
-                            .font(.caption).foregroundStyle(Color.spectraWarning)
+                            .font(.footnote).foregroundStyle(Color.spectraWarning)
                         if case let .inscribed(inscriptions) = hold {
                             ForEach(inscriptions, id: \.self) {
-                                Text(verbatim: $0).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                                Text(verbatim: $0).font(.caption.monospaced()).foregroundStyle(.secondary)
                                     .lineLimit(1).truncationMode(.middle)
                             }
                         }
                     }
                     if output.frozen {
                         Label(AppLocalization.string("Frozen"), systemImage: "snowflake")
-                            .font(.caption).foregroundStyle(.tint)
+                            .font(.footnote).foregroundStyle(.tint)
                     }
                     HStack(spacing: SpectraLayout.Space.l) {
                         Button(AppLocalization.string(output.frozen ? "Thaw Coin" : "Freeze Coin")) {
@@ -110,7 +110,7 @@ struct WalletCoinsView: View {
                             Button(AppLocalization.string("Speed Up With a Child Transaction")) { speedingUp = output }
                         }
                     }
-                    .font(.caption.weight(.semibold)).buttonStyle(.borderless)
+                    .font(.footnote.weight(.semibold)).buttonStyle(.borderless)
                 }
             }
         } header: {
@@ -122,11 +122,11 @@ struct WalletCoinsView: View {
     private func addressSection(_ title: String, _ rows: [OwnedAddressCoins], _ coins: WalletCoins) -> some View {
         if !rows.isEmpty {
             Section(title) {
-                ForEach(rows, id: \.address) { row in
+                SpectraListRows(rows, id: \.address) { row in
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
                         HStack {
                             if let index = row.index {
-                                Text(verbatim: "#\(index)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(verbatim: "#\(index)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                             }
                             Spacer()
                             BalanceText(
@@ -136,7 +136,7 @@ struct WalletCoinsView: View {
                         }
                         addressText(row.address)
                         if !row.used {
-                            Text(AppLocalization.string("Unused")).font(.caption2).foregroundStyle(.secondary)
+                            Text(AppLocalization.string("Unused")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -208,7 +208,7 @@ private struct ChildPaysForParentView: View {
     private var coin: some View {
         Section {
             LabeledContent(AppLocalization.string("Coin")) {
-                Text(verbatim: output.outpoint).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: output.outpoint).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
             }
             LabeledContent(AppLocalization.string("Amount"),
                            value: AmountPresentation.exactAmount(output.amount, symbol: wallet.chainId.coinSymbol))

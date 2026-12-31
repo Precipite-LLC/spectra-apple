@@ -20,7 +20,7 @@ struct WalletDeploySafeView: View {
     }
 
     var body: some View {
-        Form {
+        SpectraForm {
             if let rules = multisigSignerRules(scheme: .safe) {
                 MultisigSignerSetSections(
                     store: store, wallet: wallet, rules: rules, title: AppLocalization.string("Owners"),
@@ -100,13 +100,13 @@ struct SafeDeploymentSections: View {
         Section {
             ForEach(owners, id: \.self) { owner in
                 VStack(alignment: .leading, spacing: SpectraLayout.Space.xxs) {
-                    Text(readableAddress(owner, chain: chain)).font(.caption.monospaced())
+                    Text(readableAddress(owner, chain: chain)).font(.footnote.monospaced())
                         .fixedSize(horizontal: false, vertical: true)
                     if let name = store.wallets.first(where: {
                         $0.chainId == chain && $0.address?.lowercased() == owner.lowercased()
                     })?.name {
                         Text(AppLocalization.format("On this device: %@", name))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }

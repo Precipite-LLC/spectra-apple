@@ -30,7 +30,7 @@ struct WalletCopyView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: SpectraLayout.Space.m) {
+            VStack(alignment: .leading, spacing: SpectraLayout.sectionSpacing) {
                 Text(AppLocalization.string(
                     holdsKey
                         ? "The new wallet seals its own copy of this wallet's key, under the same password. Deleting either leaves the other."
@@ -97,7 +97,7 @@ struct WalletCopyView: View {
                         Label(
                             AppLocalization.format("This adds keys to the watched wallet “%@”, keeping its history.", upgrades),
                             systemImage: "key.fill"
-                        ).font(.caption.weight(.medium)).foregroundStyle(.tint)
+                        ).font(.footnote.weight(.medium)).foregroundStyle(.tint)
                     }
                 }
             }
@@ -114,7 +114,7 @@ struct WalletCopyView: View {
                         .font(.headline).frame(maxWidth: .infinity)
                 }
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .disabled(isWorking || (needsPassword && password.isEmpty))
         }
         .padding(SpectraLayout.Space.l).frame(maxWidth: .infinity, alignment: .leading)

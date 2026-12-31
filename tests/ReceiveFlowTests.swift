@@ -35,6 +35,28 @@ struct ReceiveFlowTests: IsolatedAppStateSuite {
         #expect(!state.receiveFlow.opensOnAddress)
     }
 
+    /// Receive is pushed over the page that opened it and no other, so Back
+    /// returns there; closing it from that page closes it for the app.
+    @Test func receiveIsPushedOverThePageThatOpenedIt() {
+        let state = makeState()
+        let wallet = WalletState(name: "First", chainId: .ethereum)
+        state.walletDerivedCache = cache(receiving: [wallet])
+
+        state.beginReceive(walletId: wallet.id, over: wallet.id)
+        let overWallet = state.receiveFlowBinding(over: wallet.id)
+        #expect(overWallet.wrappedValue)
+        #expect(!state.receiveFlowBinding().wrappedValue)
+        #expect(!state.receiveFlowBinding(over: "another page").wrappedValue)
+        overWallet.wrappedValue = false
+        #expect(!state.receiveFlow.isPresented)
+        state.receiveFlow.reset()
+
+        state.beginReceive()
+        #expect(state.receiveFlowBinding().wrappedValue)
+        #expect(!overWallet.wrappedValue)
+        state.receiveFlow.reset()
+    }
+
     private func cache(receiving wallets: [WalletState]) -> WalletDerivedCache {
         var cache = WalletDerivedCache.empty
         cache.walletById = Dictionary(uniqueKeysWithValues: wallets.map { ($0.id, $0) })

@@ -7,7 +7,7 @@ struct SendAmountSummaryView: View {
     let chain: Chain
     let amount: String
     var fiatText: String? = nil
-    /// Where a staged transaction stands; `nil` before one is built.
+    /// Where a submitted transaction stands; `nil` before one is submitted.
     var status: SendStatus? = nil
     var isReceipt = false
 
@@ -46,7 +46,7 @@ struct SendAmountSummaryView: View {
                 networkLabel
             } else if let status {
                 Label(status.title, systemImage: status.systemImage)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(status.color)
                     .padding(.horizontal, SpectraLayout.Space.s)
                     .padding(.vertical, SpectraLayout.Space.xs)
@@ -56,14 +56,14 @@ struct SendAmountSummaryView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(SpectraLayout.Space.xl)
-        .spectraElevatedFill()
+        .spectraCardFill()
     }
 
     private var networkLabel: some View {
         HStack(spacing: SpectraLayout.Space.s) {
             CoinBadge(
                 artworkName: chain.entry?.artworkName, fallbackText: chain.displayName,
-                color: chain.entry?.color.color ?? .gray, size: 24, kind: .chain)
+                color: chain.entry?.color.color ?? .gray, size: SpectraLayout.Badge.inline, kind: .chain)
                 .accessibilityHidden(true)
             Text(verbatim: chain.displayName)
                 .font(.subheadline)

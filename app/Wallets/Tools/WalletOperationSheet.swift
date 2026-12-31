@@ -51,7 +51,7 @@ struct WalletOperationSheet<Fields: View, Summary: View>: View {
     }
 
     var body: some View {
-        Form {
+        SpectraForm {
             if let artifact = session.artifact {
                 summary(artifact)
                 if let fee = artifact.review.networkFee {

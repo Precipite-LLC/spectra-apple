@@ -22,8 +22,8 @@ struct SendOfflineSigningCard: View {
                         saving = await flow.unsignedFile()
                     }
                 }
-                .buttonStyle(.glass).disabled(flow.session.isBusy)
-                SavedFileLabel(name: savedName).font(.caption)
+                .spectraCardButton().disabled(flow.session.isBusy)
+                SavedFileLabel(name: savedName).font(.footnote)
             }
             ExchangeStep(
                 number: 2,
@@ -35,7 +35,7 @@ struct SendOfflineSigningCard: View {
                 AppLocalization.string("This wallet cannot see whom a signed file pays. Only the review on the other device shows it."),
                 systemImage: "exclamationmark.triangle"
             )
-            .font(.caption).foregroundStyle(.spectraWarning)
+            .font(.footnote).foregroundStyle(.spectraWarning)
         }
         .padding(SpectraLayout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)

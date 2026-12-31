@@ -1,6 +1,12 @@
 import Foundation
 import SpectraCore
 
+/// A recipient and the known address it was made to look like.
+struct Lookalike: Equatable {
+    let destination: String
+    let known: KnownAddress
+}
+
 /// The send composer: its form, its preview and the send it stages.
 ///
 /// Transient native flow state; persisted domain data remains in core, which
@@ -72,6 +78,8 @@ final class SendFlowState {
     /// and the recipient are the ones it was read for, whichever wallet pays:
     /// a memo it locks and its expiry go with it.
     private(set) var scannedPayment: ScannedPayment?
+    /// Core's check of the recipient, from the newest quote.
+    var recipientCheck: RecipientCheck?
     /// What core's recipient check says deserves a second look: an address
     /// this wallet has never sent to, one with no history on chain.
     var destinationWarnings: [String] = []
@@ -149,6 +157,9 @@ final class SendFlowState {
     /// The tab whose stack the composer is pushed on: the one it was opened
     /// from, so Back returns to the page that opened it.
     var presentingTab: MainAppTab = .home
+    /// The page of that tab the composer was pushed over, by its id; `nil`
+    /// for the tab's first page.
+    var presentingPage: String?
 
     init(bridge: WalletServiceBridge) {
         self.bridge = bridge
@@ -185,7 +196,36 @@ final class SendFlowState {
         isShowingHighRiskConfirmation = false
     }
 
+    /// The recipient beside the address it was made to look like, while core
+    /// says it was.
+    var lookalike: Lookalike? {
+        guard let known = recipientCheck?.lookalike else { return nil }
+        return Lookalike(destination: currentRecipient?.address ?? address, known: known)
+    }
+    /// The pair the user says they compared group by group: another
+    /// recipient, or another address it looks like, is compared anew.
+    private var comparedLookalike: Lookalike?
+    var hasComparedLookalike: Bool {
+        get { lookalike != nil && comparedLookalike == lookalike }
+        set { comparedLookalike = newValue ? lookalike : nil }
+    }
+
+    /// The build waits until the user says they compared the two.
+    var lookalikeAwaitsComparison: Bool { lookalike != nil && !hasComparedLookalike }
+
+    /// Pay the address the recipient only looks like, as if it had been typed.
+    func useKnownAddress(_ known: KnownAddress) { address = known.address }
+
+    /// Whether the user is asked, before the build, if someone is telling
+    /// them to send: a first payment of a large share of the holding, or any
+    /// first payment while the screen is shared or recorded.
+    func asksAboutPressure(isScreenCaptured: Bool) -> Bool {
+        guard let recipientCheck else { return false }
+        return recipientCheck.largeFirstPayment != nil || (recipientCheck.isNewToWallet && isScreenCaptured)
+    }
+
     func clearDestinationCheck() {
+        recipientCheck = nil
         destinationWarnings = []
         destinationInfoMessage = nil
     }
@@ -223,6 +263,7 @@ final class SendFlowState {
         clearEvmOverrides()
         clearRecipientResolution()
         scannedPayment = nil
+        comparedLookalike = nil
     }
 
     /// The memo as core reads it: none until something is typed.
@@ -317,8 +358,10 @@ final class SendFlowState {
     }
 
     /// The wallet, holding or address changed: ask core about the recipient
-    /// once typing pauses, and quote the form again.
+    /// once typing pauses, and quote the form again. What the last check said
+    /// was of another recipient.
     private func recipientChanged() {
+        clearDestinationCheck()
         scheduleRecipientResolution()
         schedulePreview()
     }

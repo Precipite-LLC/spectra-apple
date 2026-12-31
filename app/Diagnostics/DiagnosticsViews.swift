@@ -7,38 +7,15 @@ struct DiagnosticsHubView: View {
     @State private var diagnosticsNotice: String?
     @State private var lastExportedDiagnosticsURL: URL?
     @State private var searchText: String = ""
-    private struct DiagnosticsDestination: Identifiable {
-        let id: String
-        let title: String
-        let chain: Chain
-    }
-    /// Every mainnet has a diagnostics screen.
-    private var chainDestinations: [DiagnosticsDestination] {
-        Chain.mainnets.map { chain in
-            DiagnosticsDestination(
-                id: chain.id, title: AppLocalization.format("%@ Diagnostics", chain.displayName), chain: chain)
-        }
-    }
-    /// Core's match, as the chain pickers ask it.
-    private func filteredDestinations(_ destinations: [DiagnosticsDestination]) -> [DiagnosticsDestination] {
+    /// Every mainnet has a diagnostics screen; the search is core's match, as
+    /// the chain pickers ask it.
+    private var chains: [Chain] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return destinations }
-        return destinations.filter { chainMatchesSearch(chain: $0.chain, query: query) }
-    }
-    @ViewBuilder
-    private func destinationSection(_ title: String, destinations: [DiagnosticsDestination]) -> some View {
-        Section(title) {
-            ForEach(filteredDestinations(destinations)) { destination in
-                NavigationLink {
-                    StandardChainDiagnosticsView(store: store, chain: destination.chain)
-                } label: {
-                    Text(destination.title)
-                }
-            }
-        }
+        guard !query.isEmpty else { return Chain.mainnets }
+        return Chain.mainnets.filter { chainMatchesSearch(chain: $0, query: query) }
     }
     var body: some View {
-        Form {
+        SpectraForm {
             Section(AppLocalization.string("diagnostics.actionsSectionTitle")) {
                 Button(AppLocalization.string(isCheckingAllEndpoints ? "Running Diagnostics..." : "Run All Endpoint Checks")) {
                     isCheckingAllEndpoints = true
@@ -49,7 +26,15 @@ struct DiagnosticsHubView: View {
                     }
                 }.disabled(isCheckingAllEndpoints)
             }
-            destinationSection(AppLocalization.string("diagnostics.chainsSectionTitle"), destinations: chainDestinations)
+            Section(AppLocalization.string("diagnostics.chainsSectionTitle")) {
+                ForEach(chains) { chain in
+                    NavigationLink {
+                        StandardChainDiagnosticsView(store: store, chain: chain)
+                    } label: {
+                        NetworkRowLabel(chain: chain)
+                    }
+                }
+            }
             Section(AppLocalization.string("Diagnostics Bundle")) {
                 Button(AppLocalization.string("Export Diagnostics Bundle")) {
                     Task {
@@ -70,7 +55,7 @@ struct DiagnosticsHubView: View {
             }
             if let diagnosticsNotice {
                 Section {
-                    Text(diagnosticsNotice).font(.caption).foregroundStyle(.secondary)
+                    Text(diagnosticsNotice).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }.navigationTitle(AppLocalization.string("diagnostics.navigationTitle")).inlineNavigationTitle().searchable(
@@ -95,7 +80,7 @@ struct StandardChainDiagnosticsView: View {
     private var diagnosticsLabel: String { displayChainTitle }
 
     var body: some View {
-        Form {
+        SpectraForm {
             Section(AppLocalization.string("diagnostics.actionsSectionTitle")) {
                 Button(AppLocalization.string(isRefreshing ? "Refreshing..." : "Refresh Balances and History")) {
                     isRefreshing = true
@@ -107,7 +92,7 @@ struct StandardChainDiagnosticsView: View {
                     }
                 }.disabled(isRefreshing)
                 if let refreshNotice {
-                    Text(refreshNotice).font(.caption).foregroundStyle(.secondary)
+                    Text(refreshNotice).font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(
                     isRunningHistory
@@ -142,43 +127,43 @@ struct StandardChainDiagnosticsView: View {
                     }.disabled(isRunningChainRescan)
                 }
                 if let copiedDiagnosticsNotice {
-                    Text(copiedDiagnosticsNotice.text).font(.caption).foregroundStyle(.secondary)
+                    Text(copiedDiagnosticsNotice.text).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             Section(AppLocalization.string("diagnostics.statusSectionTitle")) {
                 if let recordedError {
-                    Text(recordedError).font(.caption).foregroundStyle(.red)
+                    Text(recordedError).font(.footnote).foregroundStyle(.red)
                 }
                 if let ranAt = recorded?.historyRunAtUnix {
-                    Text(AppLocalization.format("diagnostics.lastHistoryRunFormat", formattedTime(ranAt))).font(.caption)
+                    Text(AppLocalization.format("diagnostics.lastHistoryRunFormat", formattedTime(ranAt))).font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(AppLocalization.string("diagnostics.historyNotRunYet")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("diagnostics.historyNotRunYet")).font(.footnote).foregroundStyle(.secondary)
                 }
-                Text(AppLocalization.format("diagnostics.walletDiagnosticsCoveredFormat", String(recorded?.walletCount ?? 0))).font(.caption)
+                Text(AppLocalization.format("diagnostics.walletDiagnosticsCoveredFormat", String(recorded?.walletCount ?? 0))).font(.footnote)
                     .foregroundStyle(.secondary)
                 if let primarySource = historySources.first {
                     Text(AppLocalization.format("diagnostics.mostUsedHistorySourceFormat", primarySource.source, String(primarySource.walletCount)))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let checkedAt = recorded?.endpointsCheckedAtUnix {
-                    Text(AppLocalization.format("diagnostics.lastEndpointCheckFormat", formattedTime(checkedAt))).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.format("diagnostics.lastEndpointCheckFormat", formattedTime(checkedAt))).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !endpoints.isEmpty {
                     let reachableCount = endpoints.filter { $0.checked && $0.reachable }.count
-                    Text(AppLocalization.format("diagnostics.endpointHealthFormat", String(reachableCount), String(endpoints.count))).font(.caption)
+                    Text(AppLocalization.format("diagnostics.endpointHealthFormat", String(reachableCount), String(endpoints.count))).font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
             Section(AppLocalization.format("diagnostics.historySourcesSectionTitleFormat", diagnosticsLabel)) {
                 if historySources.isEmpty {
-                    Text(AppLocalization.string("diagnostics.noHistoryTelemetryYet")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("diagnostics.noHistoryTelemetryYet")).font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach(historySources, id: \.source) { item in
                         HStack {
                             Text(item.source).font(.subheadline.weight(.semibold))
                             Spacer()
-                            Text(AppLocalization.format("diagnostics.countOnly", Int(item.walletCount))).font(.caption.monospacedDigit())
+                            Text(AppLocalization.format("diagnostics.countOnly", Int(item.walletCount))).font(.footnote.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -186,7 +171,7 @@ struct StandardChainDiagnosticsView: View {
             }
             Section(AppLocalization.format("diagnostics.endpointReachabilitySectionTitleFormat", diagnosticsLabel)) {
                 if endpoints.isEmpty {
-                    Text(AppLocalization.string("diagnostics.noEndpointChecksYet")).font(.caption).foregroundStyle(.secondary)
+                    Text(AppLocalization.string("diagnostics.noEndpointChecksYet")).font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach(Array(endpoints.enumerated()), id: \.offset) { _, result in
                         VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
@@ -194,7 +179,7 @@ struct StandardChainDiagnosticsView: View {
                                 Image(systemName: endpointStatusIconName(for: result)).foregroundStyle(endpointStatusColor(for: result))
                                 Text(result.endpoint).font(.subheadline.weight(.semibold))
                             }
-                            Text(result.detail).font(.caption).foregroundStyle(.secondary)
+                            Text(result.detail).font(.footnote).foregroundStyle(.secondary)
                         }.padding(.vertical, SpectraLayout.Space.xxs)
                     }
                 }
@@ -248,23 +233,23 @@ struct StandardChainDiagnosticsView: View {
     @ViewBuilder
     private var chainSpecificSections: some View {
         Section {
-            NavigationLink { EndpointCatalogSettingsView(store: store, chain: chain) } label: {
+            NavigationLink { NetworkEndpointsView(store: store, chain: chain) } label: {
                 Text(AppLocalization.string("endpoints.navigationTitle"))
             }
         }
         Section(AppLocalization.string("Operational Events")) {
             let events = cachedOperationalEvents
             if events.isEmpty {
-                Text(AppLocalization.string("No operational events recorded yet.")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("No operational events recorded yet.")).font(.footnote).foregroundStyle(.secondary)
             } else {
                 ForEach(events.prefix(20)) { log in
                     let event = log.input
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                         Text(event.message).font(.subheadline)
-                        Text(event.level.displayName).font(.caption.weight(.semibold)).foregroundStyle(
+                        Text(event.level.displayName).font(.footnote.weight(.semibold)).foregroundStyle(
                             event.level == .error ? .red : (event.level == .warning ? .spectraWarning : .secondary))
                         if let transactionHash = event.transactionHash, !transactionHash.isEmpty {
-                            Text(transactionHash).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(transactionHash).font(.footnote.monospaced()).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, SpectraLayout.Space.xxs)
                 }
@@ -273,23 +258,23 @@ struct StandardChainDiagnosticsView: View {
         Section(AppLocalization.string("Owned Address Management")) {
             let diagnostics = cachedKeypoolDiagnostics
             if let keypoolError {
-                Text(keypoolError).font(.caption).foregroundStyle(.red)
+                Text(keypoolError).font(.footnote).foregroundStyle(.red)
             } else if diagnostics.isEmpty {
-                Text(AppLocalization.string("No owned-address management state recorded yet.")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLocalization.string("No owned-address management state recorded yet.")).font(.footnote).foregroundStyle(.secondary)
             } else {
                 ForEach(diagnostics) { item in
                     VStack(alignment: .leading, spacing: SpectraLayout.Space.xs) {
                         Text(item.walletName).font(.subheadline.weight(.semibold))
-                        Text(AppLocalization.format("Next receive index: %lld", Int(item.keypool.nextExternalIndex))).font(.caption).foregroundStyle(.secondary)
-                        Text(AppLocalization.format("Next change index: %lld", Int(item.keypool.nextChangeIndex))).font(.caption).foregroundStyle(.secondary)
+                        Text(AppLocalization.format("Next receive index: %lld", Int(item.keypool.nextExternalIndex))).font(.footnote).foregroundStyle(.secondary)
+                        Text(AppLocalization.format("Next change index: %lld", Int(item.keypool.nextChangeIndex))).font(.footnote).foregroundStyle(.secondary)
                         if let reservedReceiveIndex = item.keypool.reservedReceiveIndex {
-                            Text(AppLocalization.format("Reserved receive index: %lld", Int(reservedReceiveIndex))).font(.caption).foregroundStyle(.secondary)
+                            Text(AppLocalization.format("Reserved receive index: %lld", Int(reservedReceiveIndex))).font(.footnote).foregroundStyle(.secondary)
                         }
                         if let reservedReceivePath = item.reservedReceive?.derivationPath, !reservedReceivePath.isEmpty {
-                            Text(reservedReceivePath).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(reservedReceivePath).font(.footnote.monospaced()).foregroundStyle(.secondary)
                         }
                         if let reservedReceiveAddress = item.reservedReceive?.address, !reservedReceiveAddress.isEmpty {
-                            Text(reservedReceiveAddress).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(reservedReceiveAddress).font(.footnote.monospaced()).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, SpectraLayout.Space.xxs)
                 }

@@ -15,7 +15,7 @@ struct WalletMwebFundsView: View {
     @State private var flow: PrivateFundsFlow?
 
     var body: some View {
-        List {
+        SpectraList {
             if let status {
                 scanSection(status)
                 if status.ready {
@@ -64,7 +64,7 @@ struct WalletMwebFundsView: View {
                     .disabled(!status.ready && wallet.signing.requiresPassword && scan.password.isEmpty)
             }
             if let failure = scan.error {
-                Text(failure).font(.caption).foregroundStyle(.red)
+                Text(failure).font(.footnote).foregroundStyle(.red)
             }
         } footer: {
             Text(AppLocalization.string(
@@ -95,7 +95,7 @@ struct WalletMwebFundsView: View {
         Section {
             QRCodeImage(address: address).frame(maxWidth: 220).frame(maxWidth: .infinity)
             CopyButton(value: address, padded: false) {
-                Text(readableAddress(address, chain: wallet.chainId)).font(.caption.monospaced())
+                Text(readableAddress(address, chain: wallet.chainId)).font(.footnote.monospaced())
             }
         } header: {
             Text(AppLocalization.string("MWEB Address"))

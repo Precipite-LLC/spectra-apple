@@ -183,6 +183,7 @@ import SpectraCore
         do {
             if !rules.positionsRequireAuthorization {
                 try await readPositions(wallet: wallet, password: nil, token: token)
+                if positionsError != nil { error = nil }
             }
         } catch {
             if current(token), wallet == walletId { fail(error, at: .positions) }
